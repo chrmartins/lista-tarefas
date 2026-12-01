@@ -1,17 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Todo } from '@lista-tarefas/contracts';
 
-/**
- * Testes de aceite da tela (issue #4), escritos ANTES da implementação (#6).
- *
- * MECANISMO: `test.fixme(condição, motivo)` no corpo do `describe` marca todos
- * os testes do bloco como "fixme" (aparecem como pulados no relatório) enquanto
- * `RUN_ACCEPTANCE` não for `1`. Para ver os testes rodando (e falhando até a #5
- * e a #6 entrarem): `pnpm --filter @lista-tarefas/e2e test:acceptance`.
- *
- * QUEM ENTREGAR A #6: apague a linha `test.fixme(...)` abaixo, no mesmo PR.
- * Os testes passam a rodar no CI e a bloquear o merge.
- */
+/** Testes de aceite da tela (issue #4). Rodam sempre, no CI, junto com a api e o web compilados. */
 
 const VALIDATION_MESSAGE = 'title é obrigatório e deve ter de 1 a 200 caracteres';
 
@@ -20,11 +10,6 @@ const VALIDATION_MESSAGE = 'title é obrigatório e deve ter de 1 a 200 caracter
 // precisa de uma api recém-iniciada. Os demais não dependem uns dos outros.
 
 test.describe('lista de tarefas (tela)', () => {
-  test.fixme(
-    process.env.RUN_ACCEPTANCE !== '1',
-    'Aceite da #4 pendente: depende da API de tarefas (#5) e da tela (#6). Remover esta linha na #6.',
-  );
-
   test('lista vazia mostra "Nenhuma tarefa ainda"', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Nenhuma tarefa ainda')).toBeVisible();

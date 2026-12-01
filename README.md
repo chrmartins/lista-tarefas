@@ -48,12 +48,12 @@ curl localhost:3000/api/health
 
 ## Testes de aceite (issue #4)
 
-Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Ficam **pendentes** para não quebrar o CI:
+Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Ficam **pendentes** para não quebrar o CI (a tela já foi ativada na #6):
 
 - **API** (`apps/api/test/todos.e2e-spec.ts`, vitest + supertest): o bloco usa `describe.skipIf(!runAcceptance)` e fica pulado enquanto `RUN_ACCEPTANCE` não for `1`.
-- **Tela** (`apps/e2e/tests/todos.spec.ts`, Playwright): `test.fixme(RUN_ACCEPTANCE !== '1', ...)` marca o bloco como pendente.
-- **Rodar de verdade:** `pnpm --filter @lista-tarefas/api test:acceptance` e `pnpm --filter @lista-tarefas/e2e test:acceptance` (eles falham até a #5 e a #6 entrarem).
-- **Ao entregar a #5 ou a #6:** remova o marcador do respectivo arquivo, no mesmo PR.
+- **Tela** (`apps/e2e/tests/todos.spec.ts`, Playwright): ativos desde a #6, rodam sempre e bloqueiam o merge.
+- **Rodar de verdade:** `pnpm --filter @lista-tarefas/api test:acceptance` (falha até a #5 entrar).
+- **Ao entregar a #5:** remova o marcador do arquivo da api, no mesmo PR.
 - **E2E:** `apps/e2e` sobe a api e o web já compilados (o turbo roda os builds antes). Num ambiente novo, instale o navegador com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`. O `smoke.spec.ts` não depende da implementação e roda sempre.
 
 ## Scripts (na raiz, todos via turbo)
