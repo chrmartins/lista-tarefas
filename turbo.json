@@ -2,39 +2,92 @@
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
     "dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true
     },
     "@lista-tarefas/api#dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PORT", "PORT"]
+      "passThroughEnv": [
+        "API_PORT",
+        "PORT"
+      ]
     },
     "build": {
-      "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
+      ]
     },
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "typecheck": {
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "@lista-tarefas/web#dev": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PORT"]
+      "passThroughEnv": [
+        "API_PORT"
+      ]
     },
     "@lista-tarefas/web#build": {
-      "dependsOn": ["^build"],
-      "env": ["API_PORT"],
-      "outputs": [".next/**", "!.next/cache/**"]
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "API_PORT"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ]
+    },
+    "@lista-tarefas/e2e#test": {
+      "dependsOn": [
+        "@lista-tarefas/api#build",
+        "@lista-tarefas/web#build"
+      ],
+      "env": [
+        "API_PORT",
+        "RUN_ACCEPTANCE",
+        "CI"
+      ],
+      "outputs": [
+        "playwright-report/**",
+        "test-results/**"
+      ]
+    },
+    "@lista-tarefas/api#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "env": [
+        "RUN_ACCEPTANCE"
+      ]
     }
   }
 }

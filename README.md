@@ -46,6 +46,16 @@ curl localhost:3000/api/health
 - **Testes:** Vitest + Testing Library (jsdom), em `apps/web/src/**/*.test.tsx`. Rode com `pnpm --filter @lista-tarefas/web test`.
 - **Typecheck:** roda `next typegen` antes do `tsc --noEmit` para gerar os tipos das rotas (o `next-env.d.ts` não é versionado).
 
+## Testes de aceite (issue #4)
+
+Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Ficam **pendentes** para não quebrar o CI:
+
+- **API** (`apps/api/test/todos.e2e-spec.ts`, vitest + supertest): o bloco usa `describe.skipIf(!runAcceptance)` e fica pulado enquanto `RUN_ACCEPTANCE` não for `1`.
+- **Tela** (`apps/e2e/tests/todos.spec.ts`, Playwright): `test.fixme(RUN_ACCEPTANCE !== '1', ...)` marca o bloco como pendente.
+- **Rodar de verdade:** `pnpm --filter @lista-tarefas/api test:acceptance` e `pnpm --filter @lista-tarefas/e2e test:acceptance` (eles falham até a #5 e a #6 entrarem).
+- **Ao entregar a #5 ou a #6:** remova o marcador do respectivo arquivo, no mesmo PR.
+- **E2E:** `apps/e2e` sobe a api e o web já compilados (o turbo roda os builds antes). Num ambiente novo, instale o navegador com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`. O `smoke.spec.ts` não depende da implementação e roda sempre.
+
 ## Scripts (na raiz, todos via turbo)
 
 | Comando          | O que faz                           |
@@ -54,6 +64,6 @@ curl localhost:3000/api/health
 | `pnpm build`     | Compila todos os pacotes            |
 | `pnpm lint`      | Roda o oxlint                       |
 | `pnpm typecheck` | Roda o `tsc --noEmit`               |
-| `pnpm test`      | Roda os testes (vitest)             |
+| `pnpm test`      | Roda os testes (vitest e Playwright) |
 
 O CI (`.github/workflows/ci.yml`) roda lint, typecheck, test e build em todo pull request e em todo push na `main`.
