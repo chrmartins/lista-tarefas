@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
-    "test:acceptance": "RUN_ACCEPTANCE=1 playwright test",
     "lint": "oxlint --type-aware -c ../../.oxlintrc.json tests playwright.config.ts",
     "typecheck": "tsc --noEmit"
   },

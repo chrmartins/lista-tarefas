@@ -48,12 +48,11 @@ curl localhost:3000/api/health
 
 ## Testes de aceite (issue #4)
 
-Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Ficam **pendentes** para não quebrar o CI (a tela já foi ativada na #6):
+Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Hoje os dois blocos estão ativos (a api desde a #5, a tela desde a #6):
 
-- **API** (`apps/api/test/todos.e2e-spec.ts`, vitest + supertest): o bloco usa `describe.skipIf(!runAcceptance)` e fica pulado enquanto `RUN_ACCEPTANCE` não for `1`.
+- **API** (`apps/api/test/todos.e2e-spec.ts`, vitest + supertest): o marcador de pendente foi removido pela #5: os testes rodam sempre, no `pnpm test` e no CI.
 - **Tela** (`apps/e2e/tests/todos.spec.ts`, Playwright): ativos desde a #6, rodam sempre e bloqueiam o merge.
-- **Rodar de verdade:** `pnpm --filter @lista-tarefas/api test:acceptance` (falha até a #5 entrar).
-- **Ao entregar a #5:** remova o marcador do arquivo da api, no mesmo PR.
+- **Rodar de verdade** (da raiz): `pnpm test:acceptance` roda a api e a tela, `pnpm test:acceptance:api` só a api e `pnpm test:acceptance:e2e` só a tela. Os três passam pelo turbo com `RUN_ACCEPTANCE=1`, então os builds de `contracts`, api e web rodam (ou vêm do cache, se nada mudou) antes dos testes. Num clone novo não é preciso buildar nada à mão. Não rode `playwright test` ou `vitest run` direto para os aceites: sem o build, a `webServer` não encontra `apps/api/dist/main.js` e o Next, ou testa um build antigo.
 - **E2E:** `apps/e2e` sobe a api e o web já compilados (o turbo roda os builds antes). Num ambiente novo, instale o navegador com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`. O `smoke.spec.ts` não depende da implementação e roda sempre.
 
 ## Scripts (na raiz, todos via turbo)
