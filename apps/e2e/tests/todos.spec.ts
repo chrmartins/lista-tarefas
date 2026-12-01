@@ -85,4 +85,45 @@ test.describe('lista de tarefas (tela)', () => {
     await expect(page.getByRole('listitem').filter({ hasText: 'Estudar Playwright' })).toHaveCount(1);
     await expect(button).toBeEnabled();
   });
+
+  // #22: o GET inicial é segurado só na *resposta* (o servidor já respondeu, a resposta chega
+  // ao navegador depois), sem sleep: o teste libera o GET quando o POST já terminou.
+  test('tarefa adicionada durante o carregamento inicial continua na lista depois do GET (#22)', async ({
+    page,
+    request,
+  }) => {
+    const title = `Corrida ${Date.now()}`;
+    const before = ((await (await request.get('/api/todos')).json()) as Todo[]).length;
+
+    let releaseGet!: () => void;
+    const getGate = new Promise<void>((resolve) => {
+      releaseGet = resolve;
+    });
+    await page.route('**/api/todos', async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      const response = await route.fetch(); // snapshot da lista ANTES do POST
+      await getGate;
+      return route.fulfill({ response });
+    });
+
+    await page.goto('/');
+    await expect(page.getByText('Carregando tarefas…')).toBeVisible();
+
+    await page.getByRole('textbox').fill(title);
+    const created = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/todos' && response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    expect((await created).status()).toBe(201);
+    await expect(page.getByRole('listitem').filter({ hasText: title })).toHaveCount(1);
+    await expect(page.getByText('Carregando tarefas…')).toBeVisible();
+
+    releaseGet();
+
+    await expect(page.getByText('Carregando tarefas…')).toBeHidden();
+    // a tarefa nova continua, uma vez só, junto com as que vieram do servidor
+    await expect(page.getByRole('listitem').filter({ hasText: title })).toHaveCount(1);
+    await expect(page.getByRole('listitem')).toHaveCount(before + 1);
+  });
 });
