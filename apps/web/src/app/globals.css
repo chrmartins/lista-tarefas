@@ -54,3 +54,54 @@ h1 {
     font-size: 2rem;
   }
 }
+
+.todo-form {
+  margin: 1rem 0;
+}
+
+.todo-form label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 600;
+}
+
+.todo-form-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.todo-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+}
+
+.todo-form button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.todo-form button:disabled {
+  cursor: not-allowed;
+}
+
+.todo-error {
+  margin: 0.5rem 0 0;
+  color: var(--warn);
+}
+
+.todo-list {
+  padding-left: 1.25rem;
+}
+
+.todo-list li {
+  overflow-wrap: anywhere;
+}
