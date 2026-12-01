@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light dark;
+  --fg: #111827;
+  --bg: #ffffff;
+  --ok: #166534;
+  --warn: #b91c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f3f4f6;
+    --bg: #111827;
+    --ok: #86efac;
+    --warn: #fca5a5;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+[data-status='ok'] {
+  color: var(--ok);
+}
+
+[data-status='unavailable'] {
+  color: var(--warn);
+}
+
+@media (min-width: 640px) {
+  main {
+    padding: 3rem 1.5rem;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+}

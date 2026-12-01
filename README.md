@@ -3,7 +3,7 @@
 Monorepo com Turborepo e workspaces do pnpm:
 
 - `apps/api`: backend em NestJS (porta 3001, prefixo global `api`)
-- `apps/web`: frontend em Next.js (porta 3000), ainda não criado
+- `apps/web`: frontend em Next.js com App Router (porta 3000)
 - `packages/contracts`: tipos TypeScript compartilhados (`Todo`, `CreateTodoInput`)
 
 Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o contrato da API.
@@ -23,14 +23,28 @@ pnpm dev
 | Serviço | Porta | URL                              |
 | ------- | ----- | -------------------------------- |
 | api     | 3001  | http://localhost:3001/api/health |
-| web     | 3000  | http://localhost:3000 (a criar)  |
+| web     | 3000  | http://localhost:3000            |
 
 ```bash
 curl localhost:3001/api/health
 # {"status":"ok"}
 ```
 
-A porta da api pode ser trocada com a variável `API_PORT` (`API_PORT=4001 pnpm dev`). `PORT` também funciona como alternativa, mas só para a api (o `turbo` não a repassa ao web, que usa a porta 3000).
+A porta da api pode ser trocada com a variável `API_PORT` (`API_PORT=4001 pnpm dev`), que vale para a api e para o rewrite do web. `PORT` também funciona como alternativa, mas só para a api (o `turbo` não a repassa ao web).
+
+## Web (`apps/web`)
+
+Next.js (App Router, TypeScript) na porta 3000. O navegador só fala com a porta 3000: o `next.config.ts` faz o rewrite de `/api/:path*` para `http://localhost:${API_PORT ?? 3001}/api/:path*`.
+
+```bash
+curl localhost:3000/api/health
+# {"status":"ok"}  (repassado pela api)
+```
+
+- **Página inicial:** mostra o título "Lista de tarefas" e o status da api, lido de `GET /api/health` no navegador: "API: ok" ou "API: indisponível" (com a api parada a página continua funcionando).
+- **Trocar a porta da api:** defina `API_PORT`, por exemplo `API_PORT=4001 pnpm dev`: a api sobe nessa porta e o rewrite do web aponta para ela. O `turbo.json` repassa `API_PORT` só para as tasks `dev` e `build` do web. O rewrite é resolvido na hora do build, então o `next build` também precisa da variável.
+- **Testes:** Vitest + Testing Library (jsdom), em `apps/web/src/**/*.test.tsx`. Rode com `pnpm --filter @lista-tarefas/web test`.
+- **Typecheck:** roda `next typegen` antes do `tsc --noEmit` para gerar os tipos das rotas (o `next-env.d.ts` não é versionado).
 
 ## Scripts (na raiz, todos via turbo)
 
