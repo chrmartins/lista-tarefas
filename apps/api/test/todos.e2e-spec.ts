@@ -4,7 +4,6 @@ import request from 'supertest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
-import { runAcceptance } from './support/acceptance.js';
 
 const VALIDATION_ERROR = {
   statusCode: 400,
@@ -12,7 +11,7 @@ const VALIDATION_ERROR = {
   error: 'Bad Request',
 };
 
-describe.skipIf(!runAcceptance)('/api/todos (aceite, issue #4)', () => {
+describe('/api/todos (aceite, issue #4)', () => {
   let app: INestApplication;
 
   // Uma instância nova da api por teste: os dados ficam em memória, então o
