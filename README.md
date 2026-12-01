@@ -30,7 +30,7 @@ curl localhost:3001/api/health
 # {"status":"ok"}
 ```
 
-A porta da api pode ser trocada com a variável `PORT` (`PORT=4001 pnpm dev`). Veja a seção do web para apontar o proxy para a nova porta.
+A porta da api pode ser trocada com a variável `API_PORT` (`API_PORT=4001 pnpm dev`), que vale para a api e para o rewrite do web. `PORT` também funciona como alternativa, mas só para a api (o `turbo` não a repassa ao web).
 
 ## Web (`apps/web`)
 
@@ -42,7 +42,7 @@ curl localhost:3000/api/health
 ```
 
 - **Página inicial:** mostra o título "Lista de tarefas" e o status da api, lido de `GET /api/health` no navegador: "API: ok" ou "API: indisponível" (com a api parada a página continua funcionando).
-- **Trocar a porta da api:** defina `API_PORT` com o mesmo valor da porta da api, por exemplo `PORT=4001 API_PORT=4001 pnpm dev`. O `turbo.json` repassa `API_PORT` só para as tasks `dev` e `build` do web. O rewrite é resolvido na hora do build, então o `next build` também precisa da variável.
+- **Trocar a porta da api:** defina `API_PORT`, por exemplo `API_PORT=4001 pnpm dev`: a api sobe nessa porta e o rewrite do web aponta para ela. O `turbo.json` repassa `API_PORT` só para as tasks `dev` e `build` do web. O rewrite é resolvido na hora do build, então o `next build` também precisa da variável.
 - **Testes:** Vitest + Testing Library (jsdom), em `apps/web/src/**/*.test.tsx`. Rode com `pnpm --filter @lista-tarefas/web test`.
 - **Typecheck:** roda `next typegen` antes do `tsc --noEmit` para gerar os tipos das rotas (o `next-env.d.ts` não é versionado).
 
