@@ -7,7 +7,7 @@ import type { Todo } from '@lista-tarefas/contracts';
  * MECANISMO: `test.fixme(condição, motivo)` no corpo do `describe` marca todos
  * os testes do bloco como "fixme" (aparecem como pulados no relatório) enquanto
  * `RUN_ACCEPTANCE` não for `1`. Para ver os testes rodando (e falhando até a #5
- * e a #6 entrarem): `pnpm --filter @lista-tarefas/e2e test:acceptance`.
+ * e a #6 entrarem): `pnpm test:acceptance:e2e`.
  *
  * QUEM ENTREGAR A #6: apague a linha `test.fixme(...)` abaixo, no mesmo PR.
  * Os testes passam a rodar no CI e a bloquear o merge.
