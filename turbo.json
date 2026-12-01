@@ -16,6 +16,17 @@
     },
     "typecheck": {
       "dependsOn": ["^build"]
+    },
+    "@lista-tarefas/web#dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["API_PORT"]
+    },
+    "@lista-tarefas/web#build": {
+      "dependsOn": ["^build"],
+      "env": ["API_PORT"],
+      "outputs": [".next/**", "!.next/cache/**"]
     }
   }
 }
