@@ -52,7 +52,7 @@ Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Ficam *
 
 - **API** (`apps/api/test/todos.e2e-spec.ts`, vitest + supertest): o marcador de pendente foi removido pela #5: os testes rodam sempre, no `pnpm test` e no CI.
 - **Tela** (`apps/e2e/tests/todos.spec.ts`, Playwright): `test.fixme(RUN_ACCEPTANCE !== '1', ...)` marca o bloco como pendente.
-- **Rodar de verdade:** `pnpm --filter @lista-tarefas/e2e test:acceptance` (falha até a #6 entrar; a API já roda no `pnpm test`).
+- **Rodar de verdade** (da raiz; a api já passa, a tela falha até a #6 entrar): `pnpm test:acceptance` roda a api e a tela, `pnpm test:acceptance:api` só a api e `pnpm test:acceptance:e2e` só a tela. Os três passam pelo turbo com `RUN_ACCEPTANCE=1`, então os builds de `contracts`, api e web rodam (ou vêm do cache, se nada mudou) antes dos testes. Num clone novo não é preciso buildar nada à mão. Não rode `playwright test` ou `vitest run` direto para os aceites: sem o build, a `webServer` não encontra `apps/api/dist/main.js` e o Next, ou testa um build antigo.
 - **Ao entregar a #5 ou a #6:** remova o marcador do respectivo arquivo, no mesmo PR.
 - **E2E:** `apps/e2e` sobe a api e o web já compilados (o turbo roda os builds antes). Num ambiente novo, instale o navegador com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`. O `smoke.spec.ts` não depende da implementação e roda sempre.
 

@@ -7,7 +7,7 @@ import type { Todo } from '@lista-tarefas/contracts';
  * MECANISMO: `test.fixme(condição, motivo)` no corpo do `describe` marca todos
  * os testes do bloco como "fixme" (aparecem como pulados no relatório) enquanto
  * `RUN_ACCEPTANCE` não for `1`. Para ver os testes rodando (e falhando até a #5
- * e a #6 entrarem): `pnpm --filter @lista-tarefas/e2e test:acceptance`.
+ * e a #6 entrarem): `pnpm test:acceptance:e2e`.
  *
  * QUEM ENTREGAR A #6: apague a linha `test.fixme(...)` abaixo, no mesmo PR.
  * Os testes passam a rodar no CI e a bloquear o merge.
@@ -51,9 +51,17 @@ test.describe('lista de tarefas (tela)', () => {
     await expect(items).toHaveCount(before);
 
     await page.getByRole('textbox').fill('   ');
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/todos' &&
+        response.request().method() === 'POST',
+    );
     await page.getByRole('button', { name: 'Adicionar' }).click();
-
-    await expect(page.getByText(VALIDATION_MESSAGE)).toBeVisible();
+    const response = await responsePromise;
+    expect(response.status()).toBe(400);
+    const error = (await response.json()) as { message: string };
+    expect(error.message).toBe(VALIDATION_MESSAGE);
+    await expect(page.getByText(error.message)).toBeVisible();
     await expect(items).toHaveCount(before);
     const todos = (await (await request.get('/api/todos')).json()) as Todo[];
     expect(todos).toHaveLength(before);
