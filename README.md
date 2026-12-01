@@ -30,7 +30,7 @@ curl localhost:3001/api/health
 # {"status":"ok"}
 ```
 
-A porta da api pode ser trocada com a variável `PORT` (`PORT=4001 pnpm dev`).
+A porta da api pode ser trocada com a variável `API_PORT` (`API_PORT=4001 pnpm dev`). `PORT` também funciona como alternativa, mas só para a api (o `turbo` não a repassa ao web, que usa a porta 3000).
 
 ## Scripts (na raiz, todos via turbo)
 
