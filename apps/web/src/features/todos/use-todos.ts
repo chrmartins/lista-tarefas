@@ -81,7 +81,8 @@ export function useTodos() {
       }
       const created: unknown = await response.json();
       if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
-      setTodos((current) => [...current, created]);
+      // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
+      setTodos((current) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
       return true;
     } catch {
       setError(SUBMIT_ERROR);

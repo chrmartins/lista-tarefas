@@ -103,6 +103,19 @@ describe('#22 — corrida entre o GET inicial e o POST', () => {
 
     expect(titles()).toEqual(['A', 'Primeira', 'Segunda']);
   });
+
+  it('ordem inversa: o GET traz a tarefa antes da resposta do POST chegar e ela aparece uma vez só', async () => {
+    const post = deferred<Response>();
+    mockApi({ get: () => Promise.resolve(Response.json([todo(1, 'A'), todo(10, 'Nova')])), post: () => post.promise });
+    render(<TodosPanel />);
+    await waitFor(() => expect(screen.queryByText(LOADING)).not.toBeInTheDocument());
+
+    submit('Nova');
+    post.resolve(Response.json(todo(10, 'Nova'), { status: 201 }));
+    await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
+
+    expect(titles()).toEqual(['A', 'Nova']);
+  });
 });
 
 describe('#22 — envio duplo', () => {
