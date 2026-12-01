@@ -51,9 +51,17 @@ test.describe('lista de tarefas (tela)', () => {
     await expect(items).toHaveCount(before);
 
     await page.getByRole('textbox').fill('   ');
+    const responsePromise = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/todos' &&
+        response.request().method() === 'POST',
+    );
     await page.getByRole('button', { name: 'Adicionar' }).click();
-
-    await expect(page.getByText(VALIDATION_MESSAGE)).toBeVisible();
+    const response = await responsePromise;
+    expect(response.status()).toBe(400);
+    const error = (await response.json()) as { message: string };
+    expect(error.message).toBe(VALIDATION_MESSAGE);
+    await expect(page.getByText(error.message)).toBeVisible();
     await expect(items).toHaveCount(before);
     const todos = (await (await request.get('/api/todos')).json()) as Todo[];
     expect(todos).toHaveLength(before);
