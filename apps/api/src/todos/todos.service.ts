@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Todo } from '@lista-tarefas/contracts';
 
 export const MAX_TITLE_LENGTH = 200;
@@ -23,6 +23,22 @@ export class TodosService {
     };
     this.todos.push(todo);
     return todo;
+  }
+
+  update(id: string, input: unknown): Todo {
+    const numericId = Number(id);
+    if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
+      throw new BadRequestException('id deve ser um inteiro positivo');
+    }
+    const done = typeof input === 'object' && input !== null ? (input as { done?: unknown }).done : undefined;
+    if (typeof done !== 'boolean') {
+      throw new BadRequestException('done é obrigatório e deve ser booleano');
+    }
+    const index = this.todos.findIndex((todo) => todo.id === numericId);
+    if (index === -1) throw new NotFoundException('Tarefa não encontrada');
+    const updated = { ...this.todos[index], done };
+    this.todos[index] = updated;
+    return updated;
   }
 
   /** Aplica o trim e valida (1 a 200 caracteres) antes de qualquer efeito, para um erro não consumir o id. */

@@ -9,3 +9,7 @@ export interface Todo {
 export interface CreateTodoInput {
   title: string;
 }
+
+export interface UpdateTodoInput {
+  done: boolean;
+}

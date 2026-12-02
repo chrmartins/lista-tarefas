@@ -24,6 +24,7 @@ Todos abaixo rodam da raiz:
 - Tipos: `pnpm typecheck` (inclui `next typegen` no web).
 - Testes: `pnpm test` (Vitest da API/web e Playwright).
 - Aceite: `pnpm test:acceptance`; use `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e` para rodar uma parte.
+- Se as portas padrão do Playwright estiverem ocupadas, use portas livres nos dois serviços, por exemplo: `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. Defina `API_PORT` na execução do Turbo, pois o rewrite do Next é incorporado ao build da web.
 - Em máquina nova, instale Chromium com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`.
 
 Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contracts, API e web antes de subir os servidores.

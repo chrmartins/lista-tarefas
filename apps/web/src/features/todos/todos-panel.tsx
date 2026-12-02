@@ -4,8 +4,12 @@ import { useId, useState, type FormEvent } from 'react';
 import { LOAD_ERROR, useTodos } from './use-todos';
 
 export function TodosPanel() {
-  const { todos, status, submitting, error, addTodo } = useTodos();
+  const { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError } = useTodos();
   const [title, setTitle] = useState('');
+  const [filter, setFilter] = useState<'Todas' | 'Pendentes' | 'Concluídas'>('Todas');
+  const filteredTodos = todos.filter((todo) =>
+    filter === 'Todas' || (filter === 'Concluídas' ? todo.done : !todo.done),
+  );
   const inputId = useId();
   const errorId = useId();
 
@@ -48,12 +52,35 @@ export function TodosPanel() {
       )}
       {status === 'ready' && todos.length === 0 && <p>Nenhuma tarefa ainda</p>}
       {todos.length > 0 && (
-        <ul aria-label="Tarefas" className="todo-list">
-          {todos.map((todo) => (
-            <li key={todo.id}>{todo.title}</li>
-          ))}
-        </ul>
+        <>
+          <div role="group" aria-label="Filtrar tarefas">
+            {(['Todas', 'Pendentes', 'Concluídas'] as const).map((option) => (
+              <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}>
+                {option}
+              </button>
+            ))}
+          </div>
+          {filteredTodos.length === 0 ? (
+            <p>Nenhuma tarefa corresponde ao filtro</p>
+          ) : (
+            <ul aria-label="Tarefas" className="todo-list">
+              {filteredTodos.map((todo) => (
+                <li key={todo.id}>
+                  <input
+                    type="checkbox"
+                    aria-label={todo.title}
+                    checked={todo.done}
+                    disabled={updatingIds.has(todo.id)}
+                    onChange={(event) => void updateTodo(todo.id, event.target.checked)}
+                  />
+                  {todo.title}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
+      {updateError && <p role="alert" className="todo-error">{updateError}</p>}
     </section>
   );
 }

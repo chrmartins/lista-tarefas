@@ -73,6 +73,7 @@
       ],
       "env": [
         "API_PORT",
+        "WEB_PORT",
         "RUN_ACCEPTANCE",
         "CI"
       ],

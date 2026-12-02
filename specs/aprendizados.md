@@ -1,0 +1,3 @@
+- [TESTE-1 · implementar] O aceite Playwright precisa de portas livres para servidores novos; use `WEB_PORT` e `API_PORT` alternativos juntos quando 3000 ou 3001 estiverem ocupadas.
+- [TESTE-1 · implementar] Em checkbox controlado que só muda após PATCH, use `click()` e aguarde `toBeChecked()`; `check()` exige mudança imediata.
+- [TESTE-1 · verificar] O rewrite do Next incorpora `API_PORT` no build; defina a porta alternativa também na execução do Turbo que compila a web para o Playwright.

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const WEB_PORT = 3000;
+const WEB_PORT = Number(process.env.WEB_PORT ?? 3000);
 const API_PORT = Number(process.env.API_PORT ?? 3001);
 
 export default defineConfig({

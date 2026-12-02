@@ -28,6 +28,25 @@ test.describe('lista de tarefas (tela)', () => {
     await expect(page.getByText('Nenhuma tarefa ainda')).toBeHidden();
   });
 
+  test('cria e conclui tarefa que aparece em Concluídas e não em Pendentes', async ({ page }) => {
+    const title = `Concluir ${Date.now()}`;
+    await page.goto('/');
+    await page.getByRole('textbox', { name: 'Nova tarefa' }).fill(title);
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    const checkbox = page.getByRole('checkbox', { name: title });
+    await expect(checkbox).not.toBeChecked();
+    const patched = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && /\/api\/todos\/\d+$/.test(new URL(response.url()).pathname),
+    );
+    await checkbox.click();
+    expect((await patched).status()).toBe(200);
+    await expect(checkbox).toBeChecked();
+    await page.getByRole('button', { name: 'Concluídas' }).click();
+    await expect(checkbox).toBeChecked();
+    await page.getByRole('button', { name: 'Pendentes' }).click();
+    await expect(checkbox).toHaveCount(0);
+  });
+
   test('enviar só espaços mostra o erro da API e não muda a lista', async ({ page, request }) => {
     await page.goto('/');
     const items = page.getByRole('listitem');

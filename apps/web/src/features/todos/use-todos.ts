@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CreateTodoInput, Todo } from '@lista-tarefas/contracts';
+import type { CreateTodoInput, Todo, UpdateTodoInput } from '@lista-tarefas/contracts';
 
 export const TODOS_URL = '/api/todos';
 export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novamente.';
+export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
 
@@ -77,6 +78,11 @@ export function useTodos() {
   const [status, setStatus] = useState<TodosStatus>('loading');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updatingIds, setUpdatingIds] = useState<Set<number>>(() => new Set());
+  const updatingRef = useRef(new Set<number>());
+  // Um GET iniciado antes do PATCH pode trazer uma versão antiga da tarefa.
+  const updatedRef = useRef(new Map<number, Todo>());
   // Trava síncrona: o estado `submitting` só muda no re-render, tarde para um Enter/clique duplo.
   const sendingRef = useRef(false);
   // Já houve um POST bem-sucedido: o GET que falhar depois disso não pode trazer o erro de carga de volta.
@@ -92,7 +98,7 @@ export function useTodos() {
         // Mescla pelo id: servidor primeiro, depois as criadas na sessão que ele ainda não conhece.
         setTodos((current) => {
           const known = new Set(fromServer.map((todo) => todo.id));
-          return [...fromServer, ...current.filter((todo) => !known.has(todo.id))];
+          return [...fromServer.map((todo) => updatedRef.current.get(todo.id) ?? todo), ...current.filter((todo) => !known.has(todo.id))];
         });
         setStatus('ready');
       } catch {
@@ -138,5 +144,30 @@ export function useTodos() {
     }
   }, []);
 
-  return { todos, status, submitting, error, addTodo };
+  const updateTodo = useCallback(async (id: number, done: boolean): Promise<void> => {
+    if (updatingRef.current.has(id)) return;
+    updatingRef.current.add(id);
+    setUpdatingIds(new Set(updatingRef.current));
+    setUpdateError(null);
+    try {
+      const input: UpdateTodoInput = { done };
+      const response = await fetch(`${TODOS_URL}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error(UPDATE_ERROR);
+      const updated: unknown = await response.json();
+      if (!isTodo(updated) || updated.id !== id || updated.done !== done) throw new Error(UPDATE_ERROR);
+      updatedRef.current.set(id, updated);
+      setTodos((current) => current.map((todo) => (todo.id === id ? updated : todo)));
+    } catch {
+      setUpdateError(UPDATE_ERROR);
+    } finally {
+      updatingRef.current.delete(id);
+      setUpdatingIds(new Set(updatingRef.current));
+    }
+  }, []);
+
+  return { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError };
 }
