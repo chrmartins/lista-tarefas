@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -30,6 +30,7 @@ function submit(text: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -49,9 +50,14 @@ describe('TodosPanel', () => {
   });
 
   it('erro ao carregar: avisa com role="alert"', async () => {
+    vi.useFakeTimers();
     mockApi(new TypeError('fetch failed'));
     render(<TodosPanel />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
+    // O GET tenta 3 vezes (esperas de 1 s e 2 s) antes de mostrar o erro.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
   });
 
   it('sucesso: envia o title no POST, adiciona na lista e limpa o campo', async () => {

@@ -51,6 +51,7 @@ function submit(text: string) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -192,11 +193,16 @@ describe('#22 — GET inicial com erro HTTP', () => {
     // Comportamento visível (alerta) hoje já aparece; o que ainda falha é o critério literal:
     // response.ok é checado ANTES de response.json(), então o corpo de um erro HTTP nem é lido.
     const readBody = vi.spyOn(response, 'json');
+    vi.useFakeTimers();
+    // 5xx é repetido (3 tentativas, esperas de 1 s e 2 s); cada tentativa recebe a mesma resposta.
     mockApi({ get: () => Promise.resolve(response) });
 
     render(<TodosPanel />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(LOAD_ERROR);
+    expect(screen.getByRole('alert')).toHaveTextContent(LOAD_ERROR);
     expect(screen.queryByText(LOADING)).not.toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
     expect(readBody).not.toHaveBeenCalled();
