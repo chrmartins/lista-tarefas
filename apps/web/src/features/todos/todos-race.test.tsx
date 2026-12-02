@@ -119,6 +119,47 @@ describe('#22 — corrida entre o GET inicial e o POST', () => {
   });
 });
 
+describe('#21 — GET pendente × POST bem-sucedido', () => {
+  const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+  it('com o GET pendente, uma tarefa criada fica na tela e o GET que falha 3×503 depois não mostra o erro de carga', async () => {
+    vi.useFakeTimers();
+    const first = deferred<Response>();
+    let gets = 0;
+    mockApi({
+      get: () => (++gets === 1 ? first.promise : Promise.resolve(new Response(null, { status: 503 }))),
+      post: created(10),
+    });
+    render(<TodosPanel />);
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
+
+    submit('Nova');
+    await advance(0);
+    expect(titles()).toEqual(['Nova']);
+
+    first.resolve(new Response(null, { status: 503 }));
+    await advance(0);
+    await advance(1000);
+    await advance(2000);
+
+    expect(gets).toBe(3);
+    expect(screen.queryByText(LOAD_ERROR)).not.toBeInTheDocument();
+    expect(screen.queryByText(LOADING)).not.toBeInTheDocument();
+    expect(titles()).toEqual(['Nova']);
+  });
+
+  it('sem POST, as três falhas do GET continuam mostrando o erro de carga', async () => {
+    vi.useFakeTimers();
+    mockApi({ get: () => Promise.resolve(new Response(null, { status: 503 })) });
+    render(<TodosPanel />);
+    await advance(0);
+    await advance(1000);
+    await advance(2000);
+
+    expect(screen.getByText(LOAD_ERROR)).toBeInTheDocument();
+  });
+});
+
 describe('#22 — envio duplo', () => {
   async function renderReady() {
     const gate = deferred<void>();

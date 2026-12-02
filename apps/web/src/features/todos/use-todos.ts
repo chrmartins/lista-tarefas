@@ -79,6 +79,8 @@ export function useTodos() {
   const [error, setError] = useState<string | null>(null);
   // Trava síncrona: o estado `submitting` só muda no re-render, tarde para um Enter/clique duplo.
   const sendingRef = useRef(false);
+  // Já houve um POST bem-sucedido: o GET que falhar depois disso não pode trazer o erro de carga de volta.
+  const createdRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,8 +96,7 @@ export function useTodos() {
         });
         setStatus('ready');
       } catch {
-        // Se um POST já deixou a tela em `ready`, uma falha tardia do GET não a derruba.
-        if (!controller.signal.aborted) setStatus((current) => (current === 'ready' ? current : 'error'));
+        if (!controller.signal.aborted) setStatus(createdRef.current ? 'ready' : 'error');
       }
     }
     void load();
@@ -123,7 +124,9 @@ export function useTodos() {
       if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
       // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
       setTodos((current) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
-      // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading`.
+      // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading` e,
+      // se ele falhar depois, o catch do GET usa `createdRef` para não mostrar o erro.
+      createdRef.current = true;
       setStatus((current) => (current === 'error' ? 'ready' : current));
       return true;
     } catch {
