@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CreateTodoInput, Todo } from '@lista-tarefas/contracts';
 
 export const TODOS_URL = '/api/todos';
@@ -36,15 +36,23 @@ export function useTodos() {
   const [status, setStatus] = useState<TodosStatus>('loading');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Trava síncrona: o estado `submitting` só muda no re-render, tarde para um Enter/clique duplo.
+  const sendingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
       try {
         const response = await fetch(TODOS_URL, { signal: controller.signal, cache: 'no-store' });
+        if (!response.ok) throw new Error(LOAD_ERROR);
         const body: unknown = await response.json();
-        if (!response.ok || !Array.isArray(body)) throw new Error(LOAD_ERROR);
-        setTodos(body.filter(isTodo));
+        if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
+        const fromServer = body.filter(isTodo);
+        // Mescla pelo id: servidor primeiro, depois as criadas na sessão que ele ainda não conhece.
+        setTodos((current) => {
+          const known = new Set(fromServer.map((todo) => todo.id));
+          return [...fromServer, ...current.filter((todo) => !known.has(todo.id))];
+        });
         setStatus('ready');
       } catch {
         if (!controller.signal.aborted) setStatus('error');
@@ -56,6 +64,8 @@ export function useTodos() {
 
   /** Devolve `true` quando a tarefa foi criada; em falha, `error` traz a mensagem. */
   const addTodo = useCallback(async (title: string): Promise<boolean> => {
+    if (sendingRef.current) return false;
+    sendingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
@@ -71,12 +81,14 @@ export function useTodos() {
       }
       const created: unknown = await response.json();
       if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
-      setTodos((current) => [...current, created]);
+      // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
+      setTodos((current) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
       return true;
     } catch {
       setError(SUBMIT_ERROR);
       return false;
     } finally {
+      sendingRef.current = false;
       setSubmitting(false);
     }
   }, []);
