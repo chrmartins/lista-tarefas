@@ -109,9 +109,9 @@ export function useTodos() {
     return () => controller.abort();
   }, []);
 
-  /** Devolve `true` quando a tarefa foi criada; em falha, `error` traz a mensagem. */
-  const addTodo = useCallback(async (title: string): Promise<boolean> => {
-    if (sendingRef.current) return false;
+  /** Devolve a tarefa criada; em falha, `error` traz a mensagem. */
+  const addTodo = useCallback(async (title: string, beforeConfirm?: (created: Todo) => void): Promise<Todo | null> => {
+    if (sendingRef.current) return null;
     sendingRef.current = true;
     setSubmitting(true);
     setError(null);
@@ -124,28 +124,29 @@ export function useTodos() {
       });
       if (!response.ok) {
         setError(await readErrorMessage(response));
-        return false;
+        return null;
       }
       const created: unknown = await response.json();
       if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
+      beforeConfirm?.(created);
       // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
       setTodos((current) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
       // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading` e,
       // se ele falhar depois, o catch do GET usa `createdRef` para não mostrar o erro.
       createdRef.current = true;
       setStatus((current) => (current === 'error' ? 'ready' : current));
-      return true;
+      return created;
     } catch {
       setError(SUBMIT_ERROR);
-      return false;
+      return null;
     } finally {
       sendingRef.current = false;
       setSubmitting(false);
     }
   }, []);
 
-  const updateTodo = useCallback(async (id: number, done: boolean): Promise<void> => {
-    if (updatingRef.current.has(id)) return;
+  const updateTodo = useCallback(async (id: number, done: boolean, beforeConfirm?: (updated: Todo) => void): Promise<boolean> => {
+    if (updatingRef.current.has(id)) return false;
     updatingRef.current.add(id);
     setUpdatingIds(new Set(updatingRef.current));
     setUpdateError(null);
@@ -159,10 +160,13 @@ export function useTodos() {
       if (!response.ok) throw new Error(UPDATE_ERROR);
       const updated: unknown = await response.json();
       if (!isTodo(updated) || updated.id !== id || updated.done !== done) throw new Error(UPDATE_ERROR);
+      beforeConfirm?.(updated);
       updatedRef.current.set(id, updated);
       setTodos((current) => current.map((todo) => (todo.id === id ? updated : todo)));
+      return true;
     } catch {
       setUpdateError(UPDATE_ERROR);
+      return false;
     } finally {
       updatingRef.current.delete(id);
       setUpdatingIds(new Set(updatingRef.current));

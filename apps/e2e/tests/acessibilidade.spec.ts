@@ -1,0 +1,419 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import type { Todo } from '@lista-tarefas/contracts';
+
+// Acessibilidade e layout que só o navegador consegue provar (CA-3, CA-10, CA-11 e CA-12 do TESTE-2).
+const item = (id: number, title: string, done = false): Todo => ({
+  id,
+  title,
+  done,
+  createdAt: `2026-01-0${(id % 8) + 1}T00:00:00.000Z`,
+});
+
+async function respond(route: Route, value: unknown, status = 200) {
+  await route.fulfill({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(value),
+  });
+}
+
+async function seedTodos(page: Page, initial: Todo[]) {
+  let current = [...initial];
+  let nextId = Math.max(100, ...initial.map(({ id }) => id)) + 1;
+  await page.route('**/api/todos', async (route) => {
+    const request = route.request();
+    if (request.method() === 'GET') return respond(route, current);
+    if (request.method() === 'POST') {
+      const { title } = request.postDataJSON() as { title: string };
+      const created = item(nextId++, title);
+      current = [...current, created];
+      return respond(route, created, 201);
+    }
+    return route.continue();
+  });
+  await page.route('**/api/todos/*', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue();
+    const id = Number(new URL(route.request().url()).pathname.split('/').pop());
+    const { done } = route.request().postDataJSON() as { done: boolean };
+    const updated = current.find((todo) => todo.id === id);
+    if (!updated) return respond(route, { message: 'not found' }, 404);
+    const result = { ...updated, done };
+    current = current.map((todo) => (todo.id === id ? result : todo));
+    return respond(route, result);
+  });
+}
+
+test.describe('acessibilidade da lista de tarefas', () => {
+  test('CA-3: mantém título longo e controles utilizáveis sem overflow em larguras estreitas', async ({ page }) => {
+    const title = 'T'.repeat(200);
+    await seedTodos(page, [item(1, title)]);
+    for (const width of [320, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const checkbox = page.getByRole('checkbox', { name: title });
+      await expect(checkbox).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Nova tarefa' })).toBeVisible();
+      const measurements = await page.evaluate(() => ({
+        document: document.documentElement.scrollWidth,
+        viewport: document.documentElement.clientWidth,
+        title: document.querySelector('.todo-item')!.textContent,
+        titleWidth: document.querySelector('.todo-item')!.clientWidth,
+        titleScrollWidth: document.querySelector('.todo-item')!.scrollWidth,
+      }));
+      expect(measurements.document).toBeLessThanOrEqual(measurements.viewport);
+      expect(measurements.title).toBe(title);
+      expect(measurements.titleScrollWidth).toBeLessThanOrEqual(measurements.titleWidth + 1);
+      const titleStyle = await page.getByRole('listitem').evaluate((node) => {
+        const style = getComputedStyle(node);
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const box = node.getBoundingClientRect();
+        return {
+          fontSize: Number.parseFloat(style.fontSize),
+          lineHeight: Number.parseFloat(style.lineHeight),
+          overflow: style.overflow,
+          clamp: style.getPropertyValue('-webkit-line-clamp'),
+          rectsInside: [...range.getClientRects()].every((rect) =>
+            rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1),
+        };
+      });
+      expect(titleStyle.fontSize).toBeGreaterThanOrEqual(16);
+      expect(titleStyle.lineHeight).toBeGreaterThan(titleStyle.fontSize);
+      expect(titleStyle.overflow).toBe('visible');
+      expect(titleStyle.clamp).toBe('none');
+      expect(titleStyle.rectsInside).toBe(true);
+      if (width === 320) {
+        const height = await page.getByRole('textbox', { name: 'Nova tarefa' })
+          .evaluate((node) => node.getBoundingClientRect().height);
+        expect(height).toBeLessThan(80);
+      }
+      await checkbox.click();
+      await expect(checkbox).toBeChecked();
+      await page.getByRole('button', { name: 'Pendentes' }).click();
+      await expect(checkbox).toBeHidden();
+      await page.getByRole('button', { name: 'Todas' }).click();
+      await expect(checkbox).toBeChecked();
+      await checkbox.click();
+      await expect(checkbox).not.toBeChecked();
+    }
+    // Zoom 400% numa janela de 1280px deixa 320 CSS pixels para reflow.
+    await page.setViewportSize({ width: 320, height: 225 });
+    await page.goto('/');
+    await expect(page.getByRole('checkbox', { name: title })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Criada no reflow');
+    await page.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Criada no reflow' })).toBeVisible();
+  });
+
+  test('CA-10: elimina movimento sob preferência reduzida e mantém as ações disponíveis', async ({ page }) => {
+    let releaseGet!: () => void;
+    const getGate = new Promise<void>((resolve) => { releaseGet = resolve; });
+    await page.route('**/api/todos', async (route) => {
+      if (route.request().method() === 'GET') {
+        await getGate;
+        return respond(route, [item(1, 'Com movimento reduzido')]);
+      }
+      if (route.request().method() === 'POST') {
+        const { title } = route.request().postDataJSON() as { title: string };
+        return respond(route, item(2, title), 201);
+      }
+      return route.continue();
+    });
+    await page.route('**/api/todos/*', async (route) => {
+      const id = Number(new URL(route.request().url()).pathname.split('/').pop());
+      const { done } = route.request().postDataJSON() as { done: boolean };
+      return respond(route, item(id, id === 1 ? 'Com movimento reduzido' : 'Sem movimento', done));
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+    await page.addInitScript(() => {
+      const observed = window as Window & { __reducedMotionEvents?: string[] };
+      observed.__reducedMotionEvents = [];
+      document.addEventListener('animationstart', (event) => {
+        observed.__reducedMotionEvents?.push(`animation:${(event as AnimationEvent).animationName}`);
+      }, true);
+      document.addEventListener('transitionrun', (event) => {
+        observed.__reducedMotionEvents?.push(`transition:${(event as TransitionEvent).propertyName}`);
+      }, true);
+    });
+    await page.goto('/');
+    const assertNoMotion = async () => {
+      const motion = await page.evaluate(() => {
+        const events = (window as Window & { __reducedMotionEvents?: string[] }).__reducedMotionEvents ?? [];
+        const elements = [...document.querySelectorAll('*')];
+        const durations = elements.flatMap((element) => {
+          const style = getComputedStyle(element);
+          return [...style.animationDuration.split(','), ...style.transitionDuration.split(',')]
+            .map((duration) => Number.parseFloat(duration) || 0);
+        });
+        return {
+          events,
+          durations,
+          activeAnimations: document.getAnimations().length,
+        };
+      });
+      expect(motion.events).toEqual([]);
+      expect(motion.durations.every((duration) => duration <= 0.0001)).toBe(true);
+      expect(motion.activeAnimations).toBe(0);
+    };
+    const card = page.locator('.todos-card');
+    const transition = await card.evaluate((node) => getComputedStyle(node).transitionDuration);
+    expect(transition.split(',').every((duration) => Number.parseFloat(duration) <= 0.0001)).toBe(true);
+    await expect(page.locator('.todo-skeleton')).toBeVisible();
+    const pulse = await page.locator('.skeleton-row i').first().evaluate((node) => getComputedStyle(node).animationDuration);
+    expect(Number.parseFloat(pulse)).toBeLessThanOrEqual(0.0001);
+    await assertNoMotion();
+    releaseGet();
+    await expect(page.getByRole('checkbox', { name: 'Com movimento reduzido' })).toBeVisible();
+    const input = page.getByRole('textbox', { name: 'Nova tarefa' });
+    await input.fill('Sem movimento');
+    const addButton = page.getByRole('button', { name: 'Adicionar' });
+    await addButton.hover();
+    await assertNoMotion();
+    await page.mouse.down();
+    await assertNoMotion();
+    await page.mouse.up();
+    await expect(page.getByRole('checkbox', { name: 'Sem movimento' })).toBeVisible();
+    await assertNoMotion();
+    const creationMotion = await page.getByRole('listitem').filter({ hasText: 'Sem movimento' })
+      .evaluate((node) => getComputedStyle(node).animationDuration);
+    expect(Number.parseFloat(creationMotion)).toBeLessThanOrEqual(0.0001);
+    const checkbox = page.getByRole('checkbox', { name: 'Com movimento reduzido' });
+    await checkbox.hover();
+    await assertNoMotion();
+    await page.mouse.down();
+    await assertNoMotion();
+    await page.mouse.up();
+    await expect(checkbox).toBeChecked();
+    await assertNoMotion();
+    const pendingFilter = page.getByRole('button', { name: 'Pendentes' });
+    await pendingFilter.hover();
+    await assertNoMotion();
+    await page.mouse.down();
+    await assertNoMotion();
+    await page.mouse.up();
+    await expect(page.getByRole('checkbox', { name: 'Com movimento reduzido' })).toBeHidden();
+    await expect(page.locator('.todo-item').filter({ hasText: 'Com movimento reduzido' })).toHaveCount(0);
+    await assertNoMotion();
+    await page.getByRole('checkbox', { name: 'Sem movimento' }).click();
+    await expect(page.locator('.todo-item').filter({ hasText: 'Sem movimento' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Concluídas' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Com movimento reduzido' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Sem movimento' })).toBeChecked();
+    await expect(page.locator('.todo-item')).toHaveCount(2);
+    await assertNoMotion();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('.todos-card')).toHaveCSS('background-color', 'rgb(27, 40, 34)');
+    await assertNoMotion();
+  });
+
+  test('CA-11: mantém contraste AA de texto, componentes e foco nos dois temas', async ({ page }) => {
+    await seedTodos(page, [item(1, 'Contraste')]);
+    await page.route('**/api/health', (route) => respond(route, { status: 'unavailable' }, 503));
+    await page.route('**/api/todos', async (route) => {
+      if (route.request().method() === 'GET') return respond(route, [item(1, 'Contraste')]);
+      if (route.request().method() === 'POST') return respond(route, { message: 'Título inválido' }, 400);
+      return route.continue();
+    });
+    const contrastSamples = async () => page.evaluate(() => {
+      const parse = (value: string) => value.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+      const luminance = (color: string) => {
+        const channels = parse(color).map((channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+      };
+      const ratio = (a: string, b: string) => {
+        const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+        return (values[0] + 0.05) / (values[1] + 0.05);
+      };
+      const solidBackground = (element: Element) => {
+        let current: Element | null = element;
+        while (current) {
+          const color = getComputedStyle(current).backgroundColor;
+          if (!color.startsWith('rgba') || Number(color.split(',')[3]?.replace(')', '')) > 0) return color;
+          current = current.parentElement;
+        }
+        return getComputedStyle(document.documentElement).backgroundColor;
+      };
+      const nodes = [
+        document.querySelector('h1')!,
+        document.querySelector('.todo-item')!,
+        document.querySelector('.todo-form label')!,
+        document.querySelector('[data-status]')!,
+        document.querySelector('.todo-filters button[aria-pressed="true"]')!,
+        document.querySelector('.todo-item input')!,
+        document.querySelector('.todo-error')!,
+      ];
+      return nodes.map((node) => ({
+        ratio: ratio(getComputedStyle(node).color, solidBackground(node)),
+        fontSize: Number.parseFloat(getComputedStyle(node).fontSize),
+        borderRatio: ratio(getComputedStyle(node).borderTopColor, solidBackground(node.parentElement ?? node)),
+      }));
+    });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/');
+      await expect(page.getByRole('checkbox', { name: 'Contraste' })).toBeVisible();
+      await expect(page.getByText('API: indisponível')).toBeVisible();
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Inválida');
+      await page.getByRole('button', { name: 'Adicionar' }).click();
+      await expect(page.getByText('Título inválido')).toBeVisible();
+      const samples = await contrastSamples();
+      for (const [index, sample] of samples.entries()) {
+        if (index === 5) {
+          expect(sample.borderRatio, `${colorScheme} checkbox`).toBeGreaterThanOrEqual(3);
+          continue;
+        }
+        expect(sample.ratio, `${colorScheme} text sample ${index}`).toBeGreaterThanOrEqual(sample.fontSize >= 24 ? 3 : 4.5);
+        if (index === 4) {
+          expect(sample.borderRatio, `${colorScheme} component ${index}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+      const input = page.getByRole('textbox', { name: 'Nova tarefa' });
+      await input.focus();
+      const focus = await input.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const channels = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
+        const luminance = (color: string) => channels(color).map((channel) => {
+          const value = channel / 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+        const values = [luminance(style.outlineColor), luminance(style.backgroundColor)].sort((a, b) => b - a);
+        return {
+          width: Number.parseFloat(style.outlineWidth),
+          color: style.outlineColor,
+          background: style.backgroundColor,
+          ratio: (values[0] + 0.05) / (values[1] + 0.05),
+        };
+      });
+      expect(focus.width).toBeGreaterThanOrEqual(2);
+      expect(focus.color).not.toBe(focus.background);
+      expect(focus.ratio).toBeGreaterThanOrEqual(3);
+      const additional = await page.evaluate(() => {
+        const ratio = (a: string, b: string) => {
+          const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+            .map((channel) => {
+              const s = channel / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+          const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
+          return (high + 0.05) / (low + 0.05);
+        };
+        const input = document.querySelector<HTMLInputElement>('.todo-form input')!;
+        const card = getComputedStyle(document.querySelector('.todos-card')!).backgroundColor;
+        const field = getComputedStyle(input);
+        const controls = [...document.querySelectorAll('.todo-filters button, .add-button')];
+        const check = document.querySelector<HTMLInputElement>('.todo-item input')!;
+        return {
+          placeholder: ratio(getComputedStyle(input, '::placeholder').color, field.backgroundColor),
+          value: ratio(field.color, field.backgroundColor),
+          fieldBorder: ratio(field.borderTopColor, card),
+          controls: controls.map((node) => {
+            const style = getComputedStyle(node);
+            return { text: ratio(style.color, style.backgroundColor), edge: ratio(style.borderTopColor, card) };
+          }),
+          checkbox: ratio(getComputedStyle(check).borderTopColor, getComputedStyle(check.parentElement!).backgroundColor),
+        };
+      });
+      expect(additional.placeholder, `${colorScheme} placeholder`).toBeGreaterThanOrEqual(4.5);
+      expect(additional.value, `${colorScheme} input`).toBeGreaterThanOrEqual(4.5);
+      expect(additional.fieldBorder, `${colorScheme} borda do campo`).toBeGreaterThanOrEqual(3);
+      for (const control of additional.controls) {
+        expect(control.text, `${colorScheme} texto do controle`).toBeGreaterThanOrEqual(4.5);
+        expect(control.edge, `${colorScheme} borda do controle`).toBeGreaterThanOrEqual(3);
+      }
+      expect(additional.checkbox, `${colorScheme} checkbox`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test('CA-12: opera formulário, filtros e conclusão por teclado em ambos os temas', async ({ page }) => {
+    let current: Todo[] = [];
+    await page.route('**/api/todos', async (route) => {
+      if (route.request().method() === 'GET') return respond(route, current);
+      if (route.request().method() === 'POST') {
+        const { title } = route.request().postDataJSON() as { title: string };
+        const created = item(20, title);
+        current = [...current, created];
+        return respond(route, created, 201);
+      }
+      return route.continue();
+    });
+    await page.route('**/api/todos/*', async (route) => {
+      const id = Number(new URL(route.request().url()).pathname.split('/').pop());
+      const { done } = route.request().postDataJSON() as { done: boolean };
+      const todo = current.find((candidate) => candidate.id === id)!;
+      const updated = { ...todo, done };
+      current = current.map((candidate) => candidate.id === id ? updated : candidate);
+      return respond(route, updated);
+    });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      current = [item(1, 'Teclado')];
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/');
+      const input = page.getByRole('textbox', { name: 'Nova tarefa' });
+      await input.focus();
+      await expect(input).toBeFocused();
+      const visibleFocus = async (control: typeof input) => {
+        const outline = await control.evaluate((node) => {
+          const style = getComputedStyle(node);
+          let parent = node.parentElement;
+          while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
+          const background = getComputedStyle(parent ?? document.body).backgroundColor;
+          const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+            .map((channel) => {
+              const s = channel / 255;
+              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+          const [high, low] = [light(style.outlineColor), light(background)].sort((a, b) => b - a);
+          return { width: Number.parseFloat(style.outlineWidth), style: style.outlineStyle, ratio: (high + 0.05) / (low + 0.05) };
+        });
+        expect(outline.width).toBeGreaterThanOrEqual(2);
+        expect(outline.style).not.toBe('none');
+        expect(outline.ratio).toBeGreaterThanOrEqual(3);
+      };
+      await visibleFocus(input);
+      await expect(input).toHaveAccessibleName('Nova tarefa');
+      await input.fill(`Enter ${colorScheme}`);
+      await input.press('Enter');
+      await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeVisible();
+      await input.focus();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Adicionar' })).toBeFocused();
+      await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Todas' })).toBeFocused();
+      await visibleFocus(page.getByRole('button', { name: 'Todas' }));
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Pendentes' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Concluídas' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('checkbox', { name: 'Teclado' })).toBeFocused();
+      await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeFocused();
+      await page.getByRole('button', { name: 'Pendentes' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Pendentes' })).toHaveAttribute('aria-pressed', 'true');
+      const checkbox = page.getByRole('checkbox', { name: `Enter ${colorScheme}` });
+      await checkbox.focus();
+      await expect(checkbox).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(checkbox).toBeHidden();
+      const completedFilter = page.getByRole('button', { name: 'Concluídas' });
+      await completedFilter.focus();
+      await page.keyboard.press('Enter');
+      await expect(checkbox).toBeChecked();
+      await expect(checkbox).toHaveAccessibleName(`Enter ${colorScheme}`);
+      await checkbox.focus();
+      await page.keyboard.press('Space');
+      await expect(checkbox).toBeHidden();
+      const pendingFilter = page.getByRole('button', { name: 'Pendentes' });
+      await pendingFilter.focus();
+      await page.keyboard.press('Enter');
+      await expect(checkbox).not.toBeChecked();
+    }
+  });
+});
