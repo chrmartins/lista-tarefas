@@ -12,7 +12,7 @@ export default function HomePage() {
         </div>
         <ApiStatus />
       </header>
-      <TodosPanel />
+      <TodosPanel includeOverdue />
     </main>
   );
 }

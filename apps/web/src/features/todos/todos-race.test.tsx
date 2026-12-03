@@ -14,7 +14,7 @@ import { TodosPanel } from './todos-panel';
 const LOADING = 'Carregando tarefas…';
 const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 
-const todo = (id: number, title: string): Todo => ({ id, title, done: false, createdAt: '2026-01-01T00:00:00.000Z' });
+const todo = (id: number, title: string): Todo => ({ id, title, done: false, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' });
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -44,7 +44,7 @@ function mockApi({ get, post = () => Promise.reject(new Error('sem POST')) }: Ap
 /** Cria a tarefa `id` com o title enviado (201), como a api faria. */
 const created = (id: number) => (title: string) => Promise.resolve(Response.json(todo(id, title), { status: 201 }));
 
-const titles = () => screen.queryAllByRole('listitem').map((item) => item.textContent);
+const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
 
 function submit(text: string) {
   fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: text } });

@@ -16,3 +16,16 @@
 - [TESTE-3 · implementar] Nos testes web com relógio falso, o scheduler padrão de notificações do TanStack Query adiciona um timer; `notifyManager.setScheduler(queueMicrotask)` no setup mantém as expectativas temporais sem alterar a aplicação.
 - [TESTE-3 · implementar] Tailwind v4 pode importar apenas `theme.css` e `utilities.css`, sem preflight, para manter o reset anterior; regras base não podem sobrescrever as utilidades fora de uma camada.
 - [TESTE-3 · verificar] As capturas usam `fullPage: true`: a altura do PNG pode superar a altura do viewport; compare as dimensões e os pixels de cada par, não apenas o viewport configurado.
+- [TESTE-4 · implementar] A página Next é pré-renderizada no build: inicialize o dia local após hidratar e não consulte a API enquanto a data estiver vazia.
+- [TESTE-4 · implementar] `setQueryData` antes do primeiro GET cria cache considerado válido; preserve POSTs de outros dias fora da consulta até reconciliar por ID, sem ocultar erro de carga.
+- [TESTE-4 · implementar] A página ativa a consulta completa com `TodosPanel includeOverdue`; atualize `today` e `date` em uma única publicação do store na meia-noite para não renderizar uma lista parcial entre os estados.
+- [TESTE-4 · implementar] Um PATCH de tarefa projetada precisa registrar a confirmação também na sessão de `plannedDate`; `setQueriesData` não reconcilia um GET de origem ainda sem dados.
+
+- [TESTE-4/04 · implementar] Testing Library getByRole não aceita `exact` (só Playwright): use regex `/^Semana$/`. `pnpm test:e2e <arquivo> --repeat-each=2` repassa argumentos ao Playwright; `pnpm test:acceptance:e2e` não. Na jornada, ache o marcador "Atrasada desde" pelo listitem da tarefa (execuções repetidas acumulam atrasadas da mesma data). telas.spec.ts gera Dia e Semana; apague do diretório novo as imagens que não são da spec.
+
+- [TESTE-4/05 · implementar] `pnpm test:telas --grep "mes-"` repassa o filtro (sem `^`: o título inclui o arquivo) e gera só os estados do Mês; `input type="month"` mostra o mês em inglês no Chromium (locale do navegador), por isso o título do mês em português fica ao lado. Mock de fetch pendente não pode reutilizar um mesmo `Response` entre consultas: o corpo só lê uma vez.
+
+## Dívidas encontradas
+
+- [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.
+- [TESTE-4 · implementar] `apps/e2e/tests/acessibilidade.spec.ts` já mede estilos e animação no navegador; avaliar cobertura apropriada em componente e inspeção visual.

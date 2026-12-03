@@ -2,12 +2,13 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from '../../test-utils';
 import { useTodos } from './use-todos';
+import { localDate } from './filter-store';
 
 function Observer({ name }: { name: string }) {
   const { todos, status, addTodo } = useTodos();
   return (
     <section aria-label={name}>
-      <button onClick={() => void addTodo('Compartilhada')}>Criar</button>
+      <button onClick={() => void addTodo({ title: 'Compartilhada', plannedDate: localDate() })}>Criar</button>
       <span>{status}</span>
       {todos.map((todo) => <p key={todo.id}>{todo.title}</p>)}
     </section>
@@ -19,7 +20,7 @@ afterEach(() => {
 });
 
 it('CA-1: escrita confirmada atualiza os dois observadores do cache compartilhado', async () => {
-  const created = { id: 1, title: 'Compartilhada', done: false, createdAt: '2026-01-01T00:00:00.000Z' };
+  const created = { id: 1, title: 'Compartilhada', done: false, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' };
   const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
     Promise.resolve(init?.method === 'POST' ? Response.json(created, { status: 201 }) : Response.json([])),
   );

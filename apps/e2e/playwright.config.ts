@@ -19,6 +19,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
+    locale: 'pt-BR',
     trace: 'retain-on-failure',
     launchOptions: { slowMo: SLOWMO },
   },

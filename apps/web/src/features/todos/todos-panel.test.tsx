@@ -3,6 +3,7 @@ import { render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
+import { localDate } from './filter-store';
 
 const VALIDATION = {
   statusCode: 400,
@@ -10,7 +11,7 @@ const VALIDATION = {
   error: 'Bad Request',
 };
 
-const todo = (id: number, title: string): Todo => ({ id, title, done: false, createdAt: '2026-01-01T00:00:00.000Z' });
+const todo = (id: number, title: string): Todo => ({ id, title, done: false, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' });
 
 /** Responde GET com `list` e POST com `post()`; devolve o mock para inspeção. */
 function mockApi(list: Todo[] | Error, post: () => Promise<Response> = () => Promise.reject(new Error('sem POST'))) {
@@ -69,11 +70,11 @@ describe('TodosPanel', () => {
     submit('Comprar pão');
 
     expect(await screen.findByRole('listitem')).toHaveTextContent('Comprar pão');
-    expect(screen.getByLabelText('Nova tarefa')).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
     expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/todos',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ title: 'Comprar pão' }) }),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ title: 'Comprar pão', plannedDate: localDate(), priority: 'media' }) }),
     );
   });
 
@@ -97,7 +98,7 @@ describe('TodosPanel', () => {
     const fetchMock = mockApi([todo(1, 'Primeira'), { ...todo(2, 'Segunda'), done: true }]);
     render(<TodosPanel />);
     await screen.findByRole('checkbox', { name: 'Segunda' });
-    const itemsBefore = screen.getAllByRole('listitem').map((item) => item.textContent);
+    const itemsBefore = screen.getAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
     expect(itemsBefore).toEqual(['Primeira', 'Segunda']);
     expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
@@ -109,7 +110,7 @@ describe('TodosPanel', () => {
     expect(input).toHaveValue('   ');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription(VALIDATION.message);
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(itemsBefore);
+    expect(screen.getAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'))).toEqual(itemsBefore);
     expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledTimes(1);

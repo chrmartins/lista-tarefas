@@ -2,16 +2,27 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { createTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo } from '@lista-tarefas/contracts';
+import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo, type TodoPriority } from '@lista-tarefas/contracts';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
+import { Select } from '../../components/ui/select';
 import { LOAD_ERROR, useTodos } from './use-todos';
-import { FILTERS, useTodoFilter, type TodoFilter } from './filter-store';
+import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
-function matchesFilter(todo: Todo, filter: TodoFilter) {
-  return filter === 'Todas' || (filter === 'Concluídas' ? todo.done : !todo.done);
+const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+function matchesFilter(todo: Todo, filter: TodoFilter, priority: TodoPriority | 'Todas') {
+  return (filter === 'Todas' || (filter === 'Concluídas' ? todo.done : !todo.done))
+    && (priority === 'Todas' || todo.priority === priority);
 }
+
+function formatPlannedDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
+}
+
+const PRIORITY_ORDER: Record<TodoPriority, number> = { alta: 0, media: 1, baixa: 2 };
 
 function EmptyIllustration({ filtered = false }: { filtered?: boolean }) {
   return (
@@ -36,15 +47,22 @@ function LoadingSkeleton() {
   );
 }
 
-export function TodosPanel() {
-  const { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError } = useTodos();
-  const { register, getValues, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
-    defaultValues: { title: '' },
+export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolean } = {}) {
+  const { date, today, view, setDate, setView, filter, setFilter, priorityFilter, setPriorityFilter } = useTodoFilter();
+  const isMonth = view === 'Mês';
+  const range = date ? (view === 'Semana' ? weekRange(date) : isMonth ? monthRange(date) : undefined) : undefined;
+  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
+  const { register, getValues, setValue, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
+    defaultValues: { title: '', plannedDate: date, priority: 'media' },
   });
   const formError = errors.title?.message ?? error;
-  const { filter, setFilter } = useTodoFilter();
+  const currentWeek = Boolean(range && today && range.start <= today && today <= range.end);
+  const blockPartialList = includeOverdue && !isMonth && (view === 'Semana' ? currentWeek : date === today) && status !== 'ready';
   const filterRef = useRef<TodoFilter>(filter);
+  const priorityFilterRef = useRef(priorityFilter);
+  const dateRef = useRef(date);
   const todosRef = useRef(todos);
+  const [yearDraft, setYearDraft] = useState<string | null>(null);
   const [createdIds, setCreatedIds] = useState<Set<number>>(() => new Set());
   const [exitingIds, setExitingIds] = useState<Set<number>>(() => new Set());
   const itemRefs = useRef(new Map<number, HTMLLIElement>());
@@ -52,8 +70,18 @@ export function TodosPanel() {
   const movements = useRef(new Set<Animation>());
   const inputId = useId();
   const errorId = useId();
-  const filteredTodos = todos.filter((todo) => matchesFilter(todo, filter));
-  const displayedTodos = todos.filter((todo) => matchesFilter(todo, filter) || exitingIds.has(todo.id));
+  const dateId = useId();
+  const dateErrorId = useId();
+  const priorityId = useId();
+  const filteredTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter));
+  const displayedTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter) || exitingIds.has(todo.id))
+    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt));
+  const weekDays = range ? Array.from({ length: 7 }, (_, index) => shiftDate(range.start, index)) : [];
+
+  useEffect(() => {
+    setValue('plannedDate', date);
+    clearErrors('plannedDate');
+  }, [date, setValue, clearErrors]);
 
   useEffect(() => {
     const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -77,6 +105,8 @@ export function TodosPanel() {
 
   useLayoutEffect(() => {
     filterRef.current = filter;
+    priorityFilterRef.current = priorityFilter;
+    dateRef.current = date;
     todosRef.current = todos;
     const oldRects = previousRects.current;
     previousRects.current = new Map();
@@ -109,33 +139,39 @@ export function TodosPanel() {
     event.preventDefault();
     if (submitting) return;
     const values = getValues();
-    if (!createTodoSchema.safeParse(values).success) {
-      setError('title', { type: 'validate', message: INVALID_TITLE_MESSAGE });
+    const parsed = finalCreateTodoSchema.safeParse(values);
+    if (!parsed.success) {
+      if (!finalCreateTodoSchema.shape.title.safeParse(values.title).success) {
+        setError('title', { type: 'validate', message: INVALID_TITLE_MESSAGE });
+      }
+      if (!finalCreateTodoSchema.shape.plannedDate.safeParse(values.plannedDate).success) {
+        setError('plannedDate', { type: 'validate', message: 'Informe uma data válida.' });
+      }
       return;
     }
-    clearErrors('title');
-    const { title } = values;
-    const created = await addTodo(title, (confirmed) => {
-      if (!todosRef.current.some((todo) => todo.id === confirmed.id) &&
+    clearErrors();
+    const created = await addTodo(parsed.data, (confirmed) => {
+      if (parsed.data.plannedDate === dateRef.current && !todosRef.current.some((todo) => todo.id === confirmed.id) &&
           !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         setCreatedIds((current) => new Set(current).add(confirmed.id));
       }
     });
     if (created) {
-      reset();
+      reset({ title: '', plannedDate: dateRef.current, priority: 'media' });
     }
   }
 
-  function changeFilter(nextFilter: TodoFilter) {
-    if (nextFilter === filter) return;
+  function changeFilter(nextFilter: TodoFilter, nextPriority = priorityFilter) {
+    if (nextFilter === filter && nextPriority === priorityFilter) return;
     rememberPositions();
     filterRef.current = nextFilter;
+    priorityFilterRef.current = nextPriority;
     const leaving = todos.filter(
-      (todo) => matchesFilter(todo, filter) && !matchesFilter(todo, nextFilter),
+      (todo) => matchesFilter(todo, filter, priorityFilter) && !matchesFilter(todo, nextFilter, nextPriority),
     );
     setExitingIds((current) => {
       const next = new Set([...current].filter((id) =>
-        !todos.some((todo) => todo.id === id && matchesFilter(todo, nextFilter)),
+        !todos.some((todo) => todo.id === id && matchesFilter(todo, nextFilter, nextPriority)),
       ));
       if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         for (const todo of leaving) next.add(todo.id);
@@ -143,6 +179,7 @@ export function TodosPanel() {
       return next;
     });
     setFilter(nextFilter);
+    setPriorityFilter(nextPriority);
   }
 
   function finishExit(event: AnimationEvent<HTMLLIElement>, id: number) {
@@ -156,14 +193,121 @@ export function TodosPanel() {
   }
 
   async function handleToggle(todo: Todo, done: boolean) {
-    const updated = await updateTodo(todo.id, done, (confirmed) => {
+    const updated = await updateTodo(todo.id, { done }, (confirmed) => {
       rememberPositions();
-      if (matchesFilter(todo, filterRef.current) && !matchesFilter(confirmed, filterRef.current) &&
+      if (matchesFilter(todo, filterRef.current, priorityFilterRef.current) && !matchesFilter(confirmed, filterRef.current, priorityFilterRef.current) &&
           !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
         setExitingIds((current) => new Set(current).add(todo.id));
       }
     });
     if (!updated) previousRects.current.clear();
+  }
+
+  function openMonth(value: string) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || value.startsWith('0000')) return;
+    setView('Mês');
+    setDate(`${value}-01`);
+  }
+
+  function changeYear(value: string) {
+    setYearDraft(value);
+    if (/^\d{4}$/.test(value)) {
+      openMonth(`${value}-${date.slice(5, 7)}`);
+      setYearDraft(null);
+    }
+  }
+
+  function openDay(day: string) {
+    setView('Dia');
+    setDate(day);
+  }
+
+  const monthCells = range && isMonth ? (() => {
+    const first = weekdayOf(range.start);
+    const lead = (first + 6) % 7;
+    const total = Number(range.end.slice(8));
+    return [
+      ...Array.from({ length: lead }, () => null),
+      ...Array.from({ length: total }, (_, index) => {
+        const day = `${range.start.slice(0, 8)}${String(index + 1).padStart(2, '0')}`;
+        const items = todos.filter((todo) => todo.plannedDate === day);
+        return {
+          day,
+          total: items.length,
+          done: items.filter((todo) => todo.done).length,
+          high: items.some((todo) => todo.priority === 'alta' && !todo.done),
+        };
+      }),
+    ];
+  })() : [];
+  const monthLabel = range && isMonth
+    ? new Date(Number(range.start.slice(0, 4)), Number(range.start.slice(5, 7)) - 1, 1)
+      .toLocaleDateString('pt-BR', { month: 'long' }).replace(/^./, (letter) => letter.toUpperCase()) + ` de ${range.start.slice(0, 4)}`
+    : '';
+
+  function moveDay(offset: number) {
+    setDate(shiftDate(date, offset));
+  }
+
+  function renderTodoItem(todo: Todo, isOverdue: boolean, exiting = false) {
+    return (
+      <li
+        key={todo.id}
+        ref={(element) => {
+          if (element) itemRefs.current.set(todo.id, element);
+          else itemRefs.current.delete(todo.id);
+        }}
+        className={`todo-item${todo.done ? ' is-done' : ''}${createdIds.has(todo.id) ? ' is-entering' : ''}${exiting ? ' is-exiting' : ''}`}
+        data-exiting={exiting || undefined}
+        aria-hidden={exiting || undefined}
+        onAnimationEnd={(event) => {
+          if (exiting) finishExit(event, todo.id);
+          if (event.animationName === 'todo-enter') {
+            setCreatedIds((current) => {
+              const next = new Set(current);
+              next.delete(todo.id);
+              return next;
+            });
+          }
+        }}
+      >
+        <input
+          type="checkbox"
+          aria-label={todo.title}
+          checked={todo.done}
+          disabled={updatingIds.has(todo.id) || exiting}
+          onChange={(event) => void handleToggle(todo, event.target.checked)}
+        />
+        {todo.title}
+        {isOverdue && (
+          <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
+        )}
+        <select
+          aria-label={`Importância de ${todo.title}`}
+          data-priority={todo.priority}
+          value={todo.priority}
+          disabled={updatingIds.has(todo.id) || exiting}
+          onChange={(event) => {
+            rememberPositions();
+            void updateTodo(todo.id, { priority: event.target.value as TodoPriority });
+          }}
+        >
+          <option value="alta">Alta</option>
+          <option value="media">Média</option>
+          <option value="baixa">Baixa</option>
+        </select>
+      </li>
+    );
+  }
+
+  function weekTasks(day: string) {
+    const tasks = filteredTodos.filter((todo) => todo.plannedDate === day);
+    if (day === today && currentWeek) {
+      for (const todo of filteredTodos) {
+        if (overdueIds.has(todo.id) && !tasks.some((task) => task.id === todo.id)) tasks.push(todo);
+      }
+    }
+    return tasks.sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt));
   }
 
   return (
@@ -176,7 +320,64 @@ export function TodosPanel() {
         <span className="heading-spark" aria-hidden="true">✳</span>
       </div>
 
-      <form className="todo-form" onSubmit={(event) => void submitTodo(event)} aria-busy={submitting}>
+      <div className="view-switch" role="group" aria-label="Visão da agenda">
+        {(['Dia', 'Semana', 'Mês'] as const satisfies readonly AgendaView[]).map((option) => (
+          <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => setView(option)}>
+            {option}
+          </Button>
+        ))}
+      </div>
+      <nav className="day-navigation" aria-label={isMonth ? 'Navegação do mês' : view === 'Semana' ? 'Navegação da semana' : 'Navegação do dia'}>
+        {isMonth ? (
+          <>
+            <button type="button" disabled={!date} onClick={() => setDate(shiftMonth(date, -1))}>Mês anterior</button>
+            <time dateTime={range?.start.slice(0, 7)} aria-live="polite" className="month-title">{monthLabel || 'Carregando data…'}</time>
+            <button type="button" disabled={!date} onClick={() => setDate(shiftMonth(date, 1))}>Próximo mês</button>
+            <button type="button" onClick={() => setDate(localDate())}>Este mês</button>
+          </>
+        ) : view === 'Semana' ? (
+          <>
+            <button type="button" disabled={!date} onClick={() => moveDay(-7)}>Semana anterior</button>
+            <time dateTime={range?.start} aria-live="polite">
+              {range ? `Semana de ${range.start.split('-').reverse().join('/')} a ${range.end.split('-').reverse().join('/')}` : 'Carregando data…'}
+            </time>
+            <button type="button" disabled={!date} onClick={() => moveDay(7)}>Próxima semana</button>
+            <button type="button" onClick={() => setDate(localDate())}>Esta semana</button>
+          </>
+        ) : (
+          <>
+            <button type="button" disabled={!date} onClick={() => moveDay(-1)}>Dia anterior</button>
+            <time dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
+            <button type="button" disabled={!date} onClick={() => moveDay(1)}>Próximo dia</button>
+            <button type="button" onClick={() => setDate(localDate())}>Hoje</button>
+          </>
+        )}
+      </nav>
+      <div className="month-picker" role="group" aria-label="Mês e ano">
+        <label>
+          Mês
+          <Select value={date.slice(5, 7)} disabled={!date} onChange={(event) => openMonth(`${date.slice(0, 4)}-${event.target.value}`)}>
+            {MONTH_NAMES.map((name, index) => (
+              <option key={name} value={String(index + 1).padStart(2, '0')}>{name}</option>
+            ))}
+          </Select>
+        </label>
+        <label>
+          Ano
+          <Input
+            className="month-year"
+            type="text"
+            inputMode="numeric"
+            maxLength={4}
+            value={yearDraft ?? date.slice(0, 4)}
+            disabled={!date}
+            onChange={(event) => changeYear(event.target.value)}
+            onBlur={() => setYearDraft(null)}
+          />
+        </label>
+      </div>
+
+      {!isMonth && <form className="todo-form" onSubmit={(event) => void submitTodo(event)} aria-busy={submitting} noValidate>
         <label htmlFor={inputId}>Nova tarefa</label>
         <div className="todo-form-row">
           <Input
@@ -193,12 +394,22 @@ export function TodosPanel() {
           </Button>
         </div>
         {formError && <p id={errorId} role="alert" className="todo-error">{formError}</p>}
-      </form>
+        <label htmlFor={dateId}>Data planejada</label>
+        <input id={dateId} type="date" {...register('plannedDate')} aria-invalid={errors.plannedDate ? true : undefined}
+          aria-describedby={errors.plannedDate ? dateErrorId : undefined} />
+        {errors.plannedDate && <p id={dateErrorId} role="alert" className="todo-error">{errors.plannedDate.message}</p>}
+        <label htmlFor={priorityId}>Importância</label>
+        <select id={priorityId} {...register('priority')}>
+          <option value="alta">Alta</option>
+          <option value="media">Média</option>
+          <option value="baixa">Baixa</option>
+        </select>
+      </form>}
 
-      <div className="list-heading">
+      {!isMonth && <div className="list-heading">
         <h3>Minha lista</h3>
-        {todos.length > 0 && <span className="task-count">{todos.length} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
-      </div>
+        {!blockPartialList && todos.length > 0 && <span className="task-count">{todos.length} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
+      </div>}
 
       {status === 'loading' && (
         <div className="loading-area">
@@ -207,7 +418,7 @@ export function TodosPanel() {
         </div>
       )}
       {status === 'error' && <p role="alert" className="todo-error load-error">{LOAD_ERROR}</p>}
-      {status === 'ready' && todos.length === 0 && (
+      {view === 'Dia' && status === 'ready' && todos.length === 0 && (
         <div className="empty-state">
           <EmptyIllustration />
           <p>Nenhuma tarefa ainda</p>
@@ -215,7 +426,7 @@ export function TodosPanel() {
         </div>
       )}
 
-      {todos.length > 0 && (
+      {!blockPartialList && !isMonth && todos.length > 0 && (
         <>
           <div className="todo-filters" role="group" aria-label="Filtrar tarefas">
             {FILTERS.map((option) => (
@@ -233,6 +444,15 @@ export function TodosPanel() {
               </Button>
             ))}
           </div>
+          <label className="priority-filter">
+            Filtrar importância
+            <select value={priorityFilter} onChange={(event) => changeFilter(filter, event.target.value as TodoPriority | 'Todas')}>
+              <option value="Todas">Todas</option>
+              <option value="alta">Alta</option>
+              <option value="media">Média</option>
+              <option value="baixa">Baixa</option>
+            </select>
+          </label>
           {filteredTodos.length === 0 && (
             <div className="empty-state filtered-empty">
               <EmptyIllustration filtered />
@@ -240,45 +460,63 @@ export function TodosPanel() {
               <span>Experimente outra opção acima.</span>
             </div>
           )}
-          {displayedTodos.length > 0 && (
+          {view === 'Dia' && displayedTodos.length > 0 && (
             <ul aria-label="Tarefas" className="todo-list" aria-hidden={filteredTodos.length === 0 || undefined}>
-              {displayedTodos.map((todo) => {
-                const exiting = exitingIds.has(todo.id) && !matchesFilter(todo, filter);
-                return (
-                  <li
-                    key={todo.id}
-                    ref={(element) => {
-                      if (element) itemRefs.current.set(todo.id, element);
-                      else itemRefs.current.delete(todo.id);
-                    }}
-                    className={`todo-item${todo.done ? ' is-done' : ''}${createdIds.has(todo.id) ? ' is-entering' : ''}${exiting ? ' is-exiting' : ''}`}
-                    data-exiting={exiting || undefined}
-                    aria-hidden={exiting || undefined}
-                    onAnimationEnd={(event) => {
-                      if (exiting) finishExit(event, todo.id);
-                      if (event.animationName === 'todo-enter') {
-                        setCreatedIds((current) => {
-                          const next = new Set(current);
-                          next.delete(todo.id);
-                          return next;
-                        });
-                      }
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      aria-label={todo.title}
-                      checked={todo.done}
-                      disabled={updatingIds.has(todo.id) || exiting}
-                      onChange={(event) => void handleToggle(todo, event.target.checked)}
-                    />
-                    {todo.title}
-                  </li>
-                );
-              })}
+              {displayedTodos.map((todo) => renderTodoItem(todo, overdueIds.has(todo.id) && today === date,
+                exitingIds.has(todo.id) && !matchesFilter(todo, filter, priorityFilter)))}
             </ul>
           )}
         </>
+      )}
+      {isMonth && status === 'ready' && (
+        <>
+          {todos.length === 0 && <p className="week-empty-note">Nenhuma tarefa neste mês.</p>}
+          <div className="month-grid" role="group" aria-label={`Calendário de ${monthLabel}`}>
+            {['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map((name) => (
+              <span key={name} className="month-weekday" aria-hidden="true">{name}</span>
+            ))}
+            {monthCells.map((cell, index) => cell ? (
+              <button
+                key={cell.day}
+                type="button"
+                className="month-day"
+                data-high={cell.high || undefined}
+                data-today={cell.day === today || undefined}
+                aria-label={`${cell.day.split('-').reverse().join('/')}: ${cell.total} ${cell.total === 1 ? 'tarefa' : 'tarefas'}, ${cell.done} ${cell.done === 1 ? 'concluída' : 'concluídas'}${cell.high ? ', com tarefa de alta importância pendente' : ''}`}
+                onClick={() => openDay(cell.day)}
+              >
+                <span className="month-day-number" aria-hidden="true">{Number(cell.day.slice(8))}</span>
+                {cell.total > 0 && <span className="month-day-count" aria-hidden="true">{cell.done}/{cell.total}</span>}
+                {cell.high && <span className="month-day-high" aria-hidden="true">▲ alta</span>}
+              </button>
+            ) : <span key={`vazio-${index}`} className="month-blank" aria-hidden="true" />)}
+          </div>
+          <p className="month-legend">Em cada dia: concluídas/total. ▲ alta marca tarefa de alta importância pendente. Os filtros não alteram o calendário.</p>
+        </>
+      )}
+      {view === 'Semana' && !blockPartialList && status === 'ready' && (
+        <div className="week-grid" aria-label="Dias da semana">
+          {weekDays.map((day) => {
+            const tasks = weekTasks(day);
+            const weekday = new Date(`${day}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long' });
+            return (
+              <section key={day} className="week-day" aria-label={`${weekday}, ${day.split('-').reverse().join('/')}`}>
+                <h4>
+                  <span>{weekday}</span>
+                  <time dateTime={day}>{day.split('-').reverse().join('/')}</time>
+                </h4>
+                {tasks.length > 0 ? (
+                  <ul className="todo-list week-day-list" aria-label={`Tarefas de ${weekday}`}>
+                    {tasks.map((todo) => renderTodoItem(todo, day === today && overdueIds.has(todo.id)))}
+                  </ul>
+                ) : <p className="week-day-empty">Sem tarefas</p>}
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {view === 'Semana' && status === 'ready' && todos.length === 0 && (
+        <p className="week-empty-note">Nenhuma tarefa ainda nesta semana.</p>
       )}
       {updateError && <p role="alert" className="todo-error update-error">{updateError}</p>}
     </Card>
