@@ -1,0 +1,32 @@
+---
+name: testes
+description: Orienta a criação e execução de testes Vitest, HTTP e Playwright neste monorepo. Use ao cobrir comportamento de API, UI ou fluxos completos.
+---
+
+# Testes
+
+1. Para regra isolada da API, adicione `*.spec.ts` ao lado do código em `apps/api/src/`.
+2. Para contrato HTTP da API, adicione `*.e2e-spec.ts` em `apps/api/test/`; crie uma aplicação Nest por teste e feche-a em `afterEach`.
+3. Para componentes/hooks web, coloque `*.test.tsx` junto à feature e use Vitest + Testing Library. Verifique comportamento visível e acessível. Para checkbox controlado que só atualiza após resposta assíncrona, use `click()` e aguarde o estado esperado com `waitFor`/`toBeChecked()`; `check()` espera uma mudança imediata.
+4. Para jornadas reais do navegador, use `apps/e2e/tests/*.spec.ts`. Sincronize com eventos/respostas, não com sleeps.
+5. Rode `pnpm test` da raiz para Vitest e Playwright. O Turbo compila dependências antes dos testes.
+6. Rode os aceites com `pnpm test:acceptance`, `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e`. Não invoque Playwright diretamente: exige builds e servidores corretos.
+7. Se as portas padrão do aceite Playwright estiverem ocupadas, escolha portas livres e rode, por exemplo, `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. O `API_PORT` precisa estar definido também no comando Turbo, pois o rewrite do Next é incorporado ao build da web.
+
+## Referências e exemplo
+
+- Unitário da API: `apps/api/src/todos/todos.service.spec.ts`
+- HTTP da API: `apps/api/test/todos.e2e-spec.ts`
+- UI: `apps/web/src/features/todos/todos-panel.test.tsx`
+- Corridas e submissão dupla: `apps/web/src/features/todos/todos-race.test.tsx`
+- Navegador: `apps/e2e/tests/todos.spec.ts`
+- Setup Playwright: `apps/e2e/playwright.config.ts`
+
+Em `todos.spec.ts`, um `page.route()` segura o POST até o teste confirmar que o botão está desabilitado; libera a resposta e verifica a lista.
+
+## Evite
+
+- Compartilhar estado entre testes que precisam começar com a API vazia.
+- Sleeps para sincronizar estado de UI ou rede.
+- Testes de UI que dependem de estado privado do hook quando o resultado observável basta.
+- Executar `playwright test` sem o build que os scripts raiz do Turbo providenciam.

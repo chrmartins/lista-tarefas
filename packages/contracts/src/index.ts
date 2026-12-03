@@ -1,1 +1,1 @@
-export type { CreateTodoInput, Todo } from './todo.js';
+export type { CreateTodoInput, Todo, UpdateTodoInput } from './todo.js';

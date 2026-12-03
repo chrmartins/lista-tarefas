@@ -121,6 +121,50 @@ describe('/api/todos (aceite, issue #4)', () => {
 
         expect((res.body as Todo).id).toBe(1);
       });
+
+      describe('PATCH /api/todos/:id', () => {
+        it('CA-1: conclui uma tarefa pendente e o GET posterior mantém a conclusão', async () => {
+          const original = (await request(server()).post('/api/todos').send({ title: 'A' }).expect(201)).body as Todo;
+          const expected = { ...original, done: true };
+          await request(server()).patch(`/api/todos/${original.id}`).send({ done: true }).expect(200).expect(expected);
+          expect(await listTodos()).toEqual([expected]);
+        });
+
+        it('CA-2: reabre uma tarefa concluída e o GET posterior mantém o estado pendente', async () => {
+          const original = (await request(server()).post('/api/todos').send({ title: 'A' }).expect(201)).body as Todo;
+          await request(server()).patch(`/api/todos/${original.id}`).send({ done: true }).expect(200);
+          await request(server()).patch(`/api/todos/${original.id}`).send({ done: false }).expect(200).expect(original);
+          expect(await listTodos()).toEqual([original]);
+        });
+
+        it('CA-3: rejeita done ausente ou não booleano sem alterar o estado', async () => {
+          await request(server()).post('/api/todos').send({ title: 'A' }).expect(201);
+          await request(server()).patch('/api/todos/1').send({ done: true }).expect(200);
+          const before = await listTodos();
+          for (const body of [{}, { done: null }, { done: 0 }, { done: 'true' }, { done: [] }, { done: {} }]) {
+            await request(server()).patch('/api/todos/1').send(body).expect(400);
+            expect(await listTodos()).toEqual(before);
+          }
+          await request(server()).patch('/api/todos/1').expect(400);
+          expect(await listTodos()).toEqual(before);
+        });
+
+        it('CA-4: rejeita identificadores inválidos ou não positivos sem alterar tarefas', async () => {
+          await request(server()).post('/api/todos').send({ title: 'A' }).expect(201);
+          const before = await listTodos();
+          for (const id of ['abc', '0', '-1', '1.5', '1e0', '9007199254740992']) {
+            await request(server()).patch(`/api/todos/${id}`).send({ done: true }).expect(400);
+            expect(await listTodos()).toEqual(before);
+          }
+        });
+
+        it('CA-5: retorna 404 para identificador positivo inexistente sem alterar tarefas', async () => {
+          await request(server()).post('/api/todos').send({ title: 'A' }).expect(201);
+          const before = await listTodos();
+          await request(server()).patch('/api/todos/999').send({ done: true }).expect(404);
+          expect(await listTodos()).toEqual(before);
+        });
+      });
     });
   });
 });

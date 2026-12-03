@@ -1,0 +1,12 @@
+- [TESTE-1 · implementar] O aceite Playwright precisa de portas livres para servidores novos; use `WEB_PORT` e `API_PORT` alternativos juntos quando 3000 ou 3001 estiverem ocupadas.
+- [TESTE-1 · implementar] Em checkbox controlado que só muda após PATCH, use `click()` e aguarde `toBeChecked()`; `check()` exige mudança imediata.
+- [TESTE-1 · verificar] O rewrite do Next incorpora `API_PORT` no build; defina a porta alternativa também na execução do Turbo que compila a web para o Playwright.
+- [TESTE-2 · implementar] Testes de componente existentes consultam texto com `getByText(..., { selector: 'li' })`; manter o título como texto direto do `<li>` para preservar essa convenção, com nome acessível no checkbox.
+- [TESTE-2 · verificar] Como os testes Playwright compartilham a API em memória, a jornada real deixa tarefas persistidas; execute a suíte nova depois dos testes legados que exigem estado inicial vazio.
+- [TESTE-2 · verificar] `pnpm test` também roda Playwright; se as portas padrão estiverem ocupadas, use `WEB_PORT` e `API_PORT` alternativos também nessa suíte.
+- [TESTE-2 · implementar] `animation: none` cancela a animação sem `animationend`; limpe estados de saída ao ativar movimento reduzido e não crie saídas dependentes desse evento enquanto ele estiver ativo.
+- [TESTE-2 · verificar] No checkbox marcado, borda e preenchimento podem ser da mesma cor; medir a borda contra a tarefa adjacente e o símbolo de check contra o preenchimento, não a borda contra o próprio preenchimento.
+- [TESTE-2 · implementar] Um filtro selecionado que só muda de cor precisa também de indicação visual não cromática, sem contaminar seu nome acessível (por exemplo, check decorativo com `aria-hidden`).
+- [TESTE-2 · verificar] Ao verificar eventos de transição por texto do botão, permita conteúdo decorativo `aria-hidden` (como o check visual do filtro), que também entra em `textContent` e não altera seu nome acessível.
+- [TESTE-2 · implementar] Animações criadas com `element.animate()` não são canceladas pela regra CSS de movimento reduzido; é necessário cancelar as instâncias ativas ao mudar a preferência.
+- [TESTE-2 · verificar] Ao comparar feedback de checkbox desabilitado após hover, aguarde também o fim da transição de `box-shadow`; a de `transform` pode terminar antes.
