@@ -5,11 +5,7 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <header className="hero">
-        <div>
-          <span className="brand-mark" aria-hidden="true">✳</span>
-          <p className="hero-kicker">ROTINA COM MAIS LEVEZA</p>
-          <h1>Lista de tarefas</h1>
-        </div>
+        <h1>Lista de tarefas</h1>
         <ApiStatus />
       </header>
       <TodosPanel includeOverdue />

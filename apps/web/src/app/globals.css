@@ -9,40 +9,48 @@
   --color-ui-muted: var(--color-muted);
   --color-ui-faint: var(--color-faint);
   --color-ui-primary: var(--color-primary);
+  --color-ui-on-primary: var(--color-on-primary);
+  --color-ui-canvas: var(--color-canvas);
+  --color-ui-field: var(--color-field);
+  --color-ui-line: var(--color-line);
   --radius-control: var(--radius-sm);
   --radius-card: var(--radius-lg);
   --radius-pill: 999px;
 }
 
 :root {
-  color-scheme: light;
+  /* O app é sempre escuro: não há tema claro. */
+  color-scheme: dark;
   /* Escala a interface sem interferir no zoom ou no tamanho preferido do navegador. */
   font-size: 80%;
-  --font-ui: "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", sans-serif;
   --type-caption: 0.72rem;
   --type-small: 0.84rem;
   --type-body: 1rem;
   --type-heading: clamp(1.55rem, 4.8vw, 2rem);
   --type-display: clamp(2rem, 6.4vw, 3.25rem);
   --weight-medium: 600;
-  --weight-label: 700;
-  --weight-strong: 750;
-  --color-canvas: #f3f5ef;
-  --color-surface: #ffffff;
-  --color-surface-raised: #fbfcf9;
-  --color-ink: #1c2a24;
-  --color-muted: #52645b;
-  --color-faint: #62736a;
-  --color-line: #dce4dc;
-  --color-primary: #17684f;
-  --color-primary-hover: #10563f;
-  --color-primary-soft: #e5f3ec;
-  --color-accent: #d7eee3;
-  --color-danger: #a52c27;
-  --color-danger-surface: #fff0ed;
-  --color-focus: #12684f;
-  --color-shadow: 26 49 37;
+  --weight-label: 600;
+  --weight-strong: 600;
+  /* Paleta escura (blocos preenchidos). */
+  --color-canvas: #212433;
+  --color-surface: #2b3042;
+  --color-surface-raised: #2b3042;
+  --color-surface-hover: #363a4b;
+  --color-field: #444d61;
+  --color-ink: #e4ded8;
+  --color-muted: #939da3;
+  --color-faint: #939da3;
+  --color-placeholder: #c9c3be;
+  /* Borda discreta só nos controles: 3,04:1 sobre a superfície e 3,57:1 sobre o fundo. */
+  --color-line: #717a8d;
+  --color-primary: #b99b7d;
+  --color-on-primary: #212433;
+  --color-primary-hover: #c0a68c;
+  --color-danger: #ffaaa0;
+  --color-danger-surface: #482b29;
+  --color-focus: #b99b7d;
+  --color-shadow: 0 0 0;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -53,34 +61,13 @@
   --space-10: 2.5rem;
   --space-row: 0.85rem;
   --space-control-inline: 0.9rem;
-  --radius-sm: 0.625rem;
+  --radius-sm: 6px;
   --radius-md: 1rem;
-  --radius-lg: 1.5rem;
+  --radius-lg: 12px;
   --radius-pill: 999px;
   --duration-fast: 150ms;
   --duration-normal: 240ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --color-canvas: #111a16;
-    --color-surface: #1b2822;
-    --color-surface-raised: #22312a;
-    --color-ink: #eef4ef;
-    --color-muted: #c1cec5;
-    --color-faint: #a8b8ad;
-    --color-line: #3a4b41;
-    --color-primary: #a2dfc1;
-    --color-primary-hover: #c1f0d7;
-    --color-primary-soft: #294438;
-    --color-accent: #2b4939;
-    --color-danger: #ffaaa0;
-    --color-danger-surface: #482b29;
-    --color-focus: #a2dfc1;
-    --color-shadow: 0 0 0;
-  }
 }
 
 * {
@@ -95,9 +82,7 @@ body {
   min-height: 100vh;
   margin: 0;
   color: var(--color-ink);
-  background:
-    radial-gradient(ellipse at 12% 6%, color-mix(in srgb, var(--color-accent) 72%, transparent), transparent 28rem),
-    var(--color-canvas);
+  background: var(--color-canvas);
   font-family: var(--font-ui);
   font-size: var(--type-body);
   line-height: 1.55;
@@ -106,7 +91,8 @@ body {
 
 @layer base {
   button,
-  input {
+  input,
+  select {
     font: inherit;
   }
 }
@@ -118,60 +104,28 @@ input:focus-visible {
 }
 
 .page-shell {
-  width: min(100% - 2rem, 48rem);
+  /* ~1200 px: a raiz usa font-size 80%. */
+  width: min(100% - 2rem, 94rem);
   margin-inline: auto;
-  padding-block: clamp(2rem, 6.4vh, 5.5rem) 4rem;
-}
-
-/* Semana e Mês precisam de largura para sete colunas legíveis. */
-.page-shell:has(.view-switch [aria-pressed="true"][data-view="Semana"]),
-.page-shell:has(.view-switch [aria-pressed="true"][data-view="Mês"]) {
-  width: min(100% - 2rem, 80rem);
+  padding-block: clamp(1rem, 3vh, 2rem) 3rem;
 }
 
 .hero {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-4);
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   padding-inline: var(--space-2);
-}
-
-.hero > div {
-  min-width: 0;
-}
-
-.brand-mark {
-  display: grid;
-  width: 2.65rem;
-  height: 2.65rem;
-  margin-bottom: var(--space-5);
-  place-items: center;
-  border-radius: 0.9rem;
-  color: var(--color-primary-hover);
-  background: var(--color-accent);
-  font-size: 1.45rem;
-  line-height: 1;
-}
-
-.hero-kicker,
-.eyebrow {
-  margin: 0 0 var(--space-2);
-  color: var(--color-muted);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-strong);
-  letter-spacing: 0.15em;
-  line-height: 1.4;
 }
 
 .hero h1 {
   max-width: 100%;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--type-display);
+  font-family: var(--font-ui);
+  font-size: var(--type-heading);
   font-weight: var(--weight-medium);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   line-height: 1.08;
   overflow-wrap: anywhere;
 }
@@ -181,14 +135,14 @@ input:focus-visible {
   flex: 0 0 auto;
   align-items: center;
   gap: 0.45rem;
-  margin: 0.4rem 0 0;
+  margin: 0;
   padding: 0.4rem 0.7rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--color-muted);
   background: var(--color-surface);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   transition: color var(--duration-normal), background-color var(--duration-normal), border-color var(--duration-normal);
 }
@@ -202,53 +156,48 @@ input:focus-visible {
 }
 
 [data-status="ok"] {
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-line));
-  color: var(--color-primary-hover);
-  background: var(--color-primary-soft);
+  color: var(--color-ink);
+  background: var(--color-surface);
 }
 
 [data-status="unavailable"] {
-  border-color: color-mix(in srgb, var(--color-danger) 35%, var(--color-line));
+  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
   color: var(--color-danger);
   background: var(--color-danger-surface);
 }
 
+/* Cartão sem borda nem sombra: as tarefas (superfície) aparecem sobre o fundo. */
 .todos-card {
-  border-color: color-mix(in srgb, var(--color-line) 82%, transparent);
-  box-shadow: 0 1.5rem 4rem rgb(var(--color-shadow) / 0.09), 0 0.15rem 0.5rem rgb(var(--color-shadow) / 0.04);
-  transition: background-color var(--duration-normal), border-color var(--duration-normal), box-shadow var(--duration-normal);
-}
-
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.eyebrow {
-  color: var(--color-primary-hover);
-  font-size: 0.68rem;
-}
-
-.section-heading h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--type-heading);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.035em;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.heading-spark {
-  color: var(--color-primary);
-  font-size: 2rem;
-  line-height: 1;
+  border-color: transparent;
+  background: var(--color-canvas);
+  box-shadow: none;
 }
 
 .todo-form {
-  margin-block: var(--space-8) var(--space-8);
+  margin-block: var(--space-4);
+}
+
+/* Barra: Dia/Semana/Mês e mês/ano à esquerda; filtros à direita. */
+.agenda-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.agenda-bar-start,
+.agenda-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.agenda-bar-end {
+  margin-left: auto;
+  justify-content: flex-end;
 }
 
 .day-navigation {
@@ -256,30 +205,148 @@ input:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
+}
+
+.day-navigation[data-view="Dia"] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.day-controls,
+.day-strip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.day-strip-row {
+  align-items: stretch;
+}
+
+.icon-button {
+  min-width: 2.4rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.day-strip {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(7, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.day-strip-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: var(--space-2);
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.day-strip-day:hover {
+  background: var(--color-surface-hover);
+}
+
+.day-strip-day[data-today] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.day-strip-day[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.day-strip-day:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.day-strip-weekday {
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  text-transform: uppercase;
+}
+
+.day-strip-number {
+  font-size: 1.25rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.1;
+}
+
+.day-strip-count {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-strip-high {
+  padding: 0 0.3rem;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--weight-strong);
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-high {
+  color: var(--color-primary);
+  background: var(--color-on-primary);
 }
 
 .view-switch {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-5);
 }
 
 .view-switch button[aria-pressed="true"] {
   border-color: var(--color-primary);
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary);
 }
 
-.day-navigation button,
+.day-navigation button {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.day-navigation button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.day-navigation button:disabled,
+.view-switch button:disabled,
+.todo-filters button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Campos: fundo próprio e borda discreta. */
 .todo-form input[type="date"],
 .todo-form select,
 .priority-filter select,
 .todo-item select {
   font: inherit;
   color: var(--color-ink);
-  background: var(--color-surface-raised);
+  background: var(--color-field);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
@@ -299,9 +366,9 @@ input:focus-visible {
 .week-day {
   min-width: 0;
   padding: var(--space-2);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-surface);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  background: var(--color-canvas);
 }
 
 .week-day h4 {
@@ -310,7 +377,7 @@ input:focus-visible {
   min-height: 3.2rem;
   margin: 0 0 var(--space-2);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-surface);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
@@ -329,8 +396,10 @@ input:focus-visible {
 }
 
 .week-day-list .todo-item {
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
   padding: var(--space-2);
   font-size: 0.9rem;
 }
@@ -341,10 +410,15 @@ input:focus-visible {
 }
 
 .week-day-list .todo-item select {
+  grid-column: 3;
+  grid-row: 1;
   margin-left: 0;
 }
 
 .week-day-list .todo-overdue-label {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  justify-self: start;
   font-size: 0.66rem;
   white-space: normal;
 }
@@ -363,10 +437,9 @@ input:focus-visible {
 
 .month-picker {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-3);
   font-weight: var(--weight-label);
 }
 
@@ -384,6 +457,23 @@ input:focus-visible {
   width: 6rem;
   flex: none;
   text-align: center;
+}
+
+/* Mesma altura dos botões da barra (filtros e Dia/Semana/Mês). */
+.agenda-bar .month-picker select,
+.agenda-bar .month-picker .month-year,
+.agenda-bar .priority-filter select {
+  box-sizing: border-box;
+  height: 2.55rem;
+  min-height: 2.55rem;
+  padding-block: 0.45rem;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+.agenda-bar .month-picker label,
+.agenda-bar .priority-filter {
+  align-items: center;
 }
 
 .month-grid {
@@ -418,7 +508,7 @@ input:focus-visible {
 }
 
 .month-day:hover {
-  background: var(--color-surface-raised);
+  background: var(--color-surface-hover);
 }
 
 .month-day[data-today] {
@@ -439,7 +529,7 @@ input:focus-visible {
 .month-day-high {
   width: fit-content;
   padding: 0 0.3rem;
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary);
   border-radius: var(--radius-sm);
   font-size: 0.72rem;
@@ -452,17 +542,10 @@ input:focus-visible {
   font-size: var(--type-small);
 }
 
-.todo-form input[type="date"],
-.todo-form select {
-  display: block;
-  margin-bottom: var(--space-3);
-}
-
 .priority-filter {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
   font-weight: var(--weight-label);
 }
 
@@ -470,6 +553,7 @@ input:focus-visible {
 .todo-item select {
   appearance: none;
   field-sizing: content;
+  flex: 0 0 auto;
   min-width: 3.6rem;
   margin-left: auto;
   padding: 0.15rem 0.65rem;
@@ -481,15 +565,28 @@ input:focus-visible {
   cursor: pointer;
 }
 
+/* Selos: Alta em destaque, Média no campo, Baixa no fundo da página (sem borda). */
 .todo-item select[data-priority="alta"] {
-  color: var(--color-danger);
-  background: var(--color-danger-surface);
-  border-color: var(--color-danger);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: transparent;
+  /* ▲ como na faixa e no Mês (decorativo: não altera valor nem nome acessível). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1 9.5 9h-9z' fill='%23212433'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0.5rem center;
+  background-size: 0.6rem 0.6rem;
+  padding-inline-start: 1.4rem;
 }
 
 .todo-item select[data-priority="media"] {
-  color: var(--color-primary);
-  background: var(--color-primary-soft);
+  color: var(--color-ink);
+  background: var(--color-field);
+  border-color: transparent;
+}
+
+.todo-item select[data-priority="baixa"] {
+  color: var(--color-muted);
+  background: var(--color-canvas);
   border-color: transparent;
 }
 
@@ -502,17 +599,26 @@ input:focus-visible {
 }
 
 .todo-form label {
-  display: block;
-  margin-bottom: var(--space-2);
   color: var(--color-ink);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .todo-form-row {
   display: flex;
   align-items: stretch;
   gap: var(--space-3);
+}
+
+.todo-form-row input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.todo-form input[type="date"],
+.todo-form select {
+  flex: 0 0 auto;
+  align-self: center;
 }
 
 .todo-form input[type="text"] {
@@ -522,7 +628,7 @@ input:focus-visible {
 }
 
 .todo-form input[type="text"]::placeholder {
-  color: var(--color-faint);
+  color: var(--color-placeholder);
   opacity: 1;
 }
 
@@ -546,7 +652,7 @@ input:focus-visible {
 
 .add-button:hover:not(:disabled) {
   border-color: var(--color-primary-hover);
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-primary-hover);
   box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
 }
@@ -580,47 +686,43 @@ input:focus-visible {
   gap: var(--space-3);
   margin-bottom: var(--space-3);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-surface);
 }
 
 .list-heading h3 {
   margin: 0;
   font-size: 1rem;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .task-count {
   color: var(--color-muted);
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .todo-filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-block: var(--space-4);
 }
 
 .todo-filters button {
   transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
 }
 
-.todo-filters button:hover {
-  border-color: var(--color-primary);
-  color: var(--color-primary-hover);
-  background: var(--color-primary-soft);
+.todo-filters button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
 }
 
 .todo-filters button[aria-pressed="true"] {
-  border-color: var(--color-primary);
-  color: var(--color-surface);
-  background: var(--color-primary);
-  box-shadow: 0 0.2rem 0.7rem rgb(var(--color-shadow) / 0.12);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+  background: var(--color-field);
 }
 
 .filter-selected-mark {
-  font-weight: 850;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -639,10 +741,10 @@ input:focus-visible {
   min-height: 3.4rem;
   padding: var(--space-row) var(--space-4);
   min-width: 0;
-  border: 1px solid var(--color-line);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-ink);
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
   font-size: 1.25rem;
   overflow-wrap: anywhere;
   text-decoration-color: transparent;
@@ -654,10 +756,10 @@ input:focus-visible {
 .todo-overdue-label {
   flex: 0 1 auto;
   padding: 0.18rem 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-line));
+  border: 1px solid transparent;
   border-radius: 999px;
-  color: var(--color-primary-hover);
-  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  background: transparent;
   font-size: 0.72rem;
   font-weight: var(--weight-label);
   line-height: 1.35;
@@ -665,8 +767,7 @@ input:focus-visible {
 }
 
 .todo-item:hover:not(.is-exiting) {
-  border-color: color-mix(in srgb, var(--color-primary) 52%, var(--color-line));
-  background: var(--color-surface);
+  background: var(--color-surface-hover);
 }
 
 .todo-item.is-entering {
@@ -687,7 +788,7 @@ input:focus-visible {
   appearance: none;
   border: 1.5px solid var(--color-faint);
   border-radius: 0.38rem;
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   background: var(--color-surface);
   cursor: pointer;
   transition: border-color var(--duration-fast), background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast);
@@ -698,10 +799,10 @@ input:focus-visible {
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--color-surface);
+  color: var(--color-on-primary);
   content: "✓";
   font-size: 0.85rem;
-  font-weight: 850;
+  font-weight: 600;
   opacity: 0;
   transform: scale(0.35) rotate(-18deg);
   transition: opacity var(--duration-fast), transform var(--duration-fast) var(--ease-out);
@@ -755,18 +856,18 @@ input:focus-visible {
 }
 
 .empty-art-shadow {
-  fill: var(--color-primary-soft);
+  fill: var(--color-surface);
 }
 
 .empty-art-paper {
-  fill: var(--color-surface-raised);
-  stroke: var(--color-line);
+  fill: var(--color-surface);
+  stroke: var(--color-faint);
   stroke-width: 2;
 }
 
 .empty-art-fold {
   fill: none;
-  stroke: var(--color-line);
+  stroke: var(--color-faint);
   stroke-linejoin: round;
   stroke-width: 2;
 }
@@ -784,7 +885,7 @@ input:focus-visible {
 
 .empty-art-mark {
   fill: none;
-  stroke: var(--color-primary-hover);
+  stroke: var(--color-primary);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 3;
@@ -792,7 +893,7 @@ input:focus-visible {
 
 .empty-state p {
   margin: 0;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .empty-state > span {
@@ -831,9 +932,9 @@ input:focus-visible {
   gap: var(--space-3);
   min-height: 3.4rem;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-surface-raised);
+  background: var(--color-surface);
 }
 
 .skeleton-row i,
@@ -875,13 +976,98 @@ input:focus-visible {
 
 @media (max-width: 480px) {
   .page-shell {
-    width: min(100% - 1.25rem, 48rem);
-    padding-top: 1.5rem;
+    width: min(100% - 1.25rem, 94rem);
+    padding-top: 1rem;
   }
 
   .hero {
-    align-items: flex-start;
     padding-inline: 0.25rem;
+  }
+
+  /* Duas linhas: Dia/Semana/Mês + mês/ano em cima; filtros + importância embaixo (o DOM não muda). */
+  .agenda-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .agenda-bar-start,
+  .agenda-bar-end {
+    display: contents;
+  }
+
+  .agenda-bar .view-switch {
+    grid-row: 1;
+    grid-column: 1;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .agenda-bar .month-picker {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .agenda-bar .todo-filters,
+  .agenda-bar .priority-filter {
+    grid-row: 2;
+  }
+
+  .agenda-bar .todo-filters {
+    grid-column: 1;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .agenda-bar .priority-filter {
+    grid-column: 2;
+    justify-self: stretch;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 0;
+  }
+
+  .agenda-bar .priority-filter select {
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
+  .agenda-bar .view-switch button,
+  .agenda-bar .todo-filters button {
+    padding-inline: 0.55rem;
+  }
+
+  .agenda-bar .month-picker label {
+    min-width: 0;
+  }
+
+  .agenda-bar-end .month-picker select {
+    min-width: 0;
+    width: 5.6rem;
+    padding-inline: 0.35rem;
+  }
+
+  .agenda-bar-end .month-picker .month-year {
+    width: 3.4rem;
+    padding-inline: 0.25rem;
+  }
+
+  .day-strip {
+    grid-template-columns: repeat(7, 4.5rem);
+  }
+
+  .todo-form-row {
+    flex-wrap: wrap;
+  }
+
+  .todo-form-row input[type="text"] {
+    flex: 1 1 100%;
   }
 
   [data-status] {
@@ -889,16 +1075,8 @@ input:focus-visible {
     white-space: normal;
   }
 
-  .todo-form-row {
-    flex-direction: column;
-  }
-
-  .todo-form input[type="text"] {
-    flex-basis: auto;
-  }
-
   .add-button {
-    width: 100%;
+    flex: 1 1 auto;
   }
 }
 

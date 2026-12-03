@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { render } from '../../test-utils';
+import { render, withoutWeekStrip } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -37,7 +37,7 @@ function mockApi({ get, post = () => Promise.reject(new Error('sem POST')) }: Ap
     const { title } = JSON.parse(init.body as string) as { title: string };
     return post(title, posts);
   });
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
   return { posts: () => posts };
 }
 

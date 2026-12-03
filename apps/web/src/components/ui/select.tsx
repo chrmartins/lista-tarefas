@@ -6,7 +6,7 @@ function Select({ className, ...props }: React.ComponentProps<'select'>) {
   return (
     <select
       data-slot="select"
-      className={cn('w-full min-w-0 min-h-[3.2rem] px-[var(--space-control-inline)] py-[0.7rem] border border-solid border-ui-faint rounded-control text-ui-ink bg-ui-surface-raised', className)}
+      className={cn('w-full min-w-0 min-h-[3.2rem] px-[var(--space-control-inline)] py-[0.7rem] border border-solid border-ui-line rounded-control text-ui-ink bg-ui-field', className)}
       {...props}
     />
   );

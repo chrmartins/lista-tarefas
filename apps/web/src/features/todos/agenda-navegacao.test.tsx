@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { render } from '../../test-utils';
+import { render, withoutWeekStrip } from '../../test-utils';
 import { localDate } from './filter-store';
 import { TodosPanel } from './todos-panel';
 
@@ -41,7 +41,7 @@ it('CA-1: apresenta dados e data corretos ao retroceder e voltar a Hoje usando o
     expect(params.get('to')).toBe(date);
     return Promise.resolve(Response.json([{ id: date === today ? 1 : date === previous ? 2 : 3, title: titles[date], done: false, createdAt: `${date}T12:00:00Z`, plannedDate: date, priority: 'media' }]));
   });
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
   render(<TodosPanel />);
   const nav = within(screen.getByRole('navigation', { name: 'Navegação do dia' }));
   const assertDate = (date: string) => expect(nav.getByText(date.split('-').reverse().join('/'))).toHaveAttribute('datetime', date);

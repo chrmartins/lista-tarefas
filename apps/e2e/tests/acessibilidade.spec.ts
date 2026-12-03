@@ -128,7 +128,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       const { done } = route.request().postDataJSON() as { done: boolean };
       return respond(route, item(id, id === 1 ? 'Com movimento reduzido' : 'Sem movimento', done));
     });
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
     await page.addInitScript(() => {
       const observed = window as Window & { __reducedMotionEvents?: string[] };
       observed.__reducedMotionEvents = [];
@@ -206,11 +206,11 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await expect(page.locator('.todo-item')).toHaveCount(2);
     await assertNoMotion();
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(page.locator('.todos-card')).toHaveCSS('background-color', 'rgb(27, 40, 34)');
+    await expect(page.locator('.todos-card')).toHaveCSS('background-color', 'rgb(33, 36, 51)');
     await assertNoMotion();
   });
 
-  test('CA-11: mantém contraste AA de texto, componentes e foco nos dois temas', async ({ page }) => {
+  test('CA-11: mantém contraste AA de texto, componentes e foco no tema escuro', async ({ page }) => {
     await seedTodos(page, [item(1, 'Contraste')]);
     await page.route('**/api/health', (route) => respond(route, { status: 'unavailable' }, 503));
     await page.route((url) => url.pathname === '/api/todos', async (route) => {
@@ -255,7 +255,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
         borderRatio: ratio(getComputedStyle(node).borderTopColor, solidBackground(node.parentElement ?? node)),
       }));
     });
-    for (const colorScheme of ['light', 'dark'] as const) {
+    for (const colorScheme of ['dark'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto('/');
       await expect(page.getByRole('checkbox', { name: 'Contraste' })).toBeVisible();
@@ -331,7 +331,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
     }
   });
 
-  test('CA-12: opera formulário, filtros e conclusão por teclado em ambos os temas', async ({ page }) => {
+  test('CA-12: opera formulário, filtros e conclusão por teclado no tema escuro', async ({ page }) => {
     let current: Todo[] = [];
     await page.route((url) => url.pathname === '/api/todos', async (route) => {
       if (route.request().method() === 'GET') return respond(route, current);
@@ -351,7 +351,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       current = current.map((candidate) => candidate.id === id ? updated : candidate);
       return respond(route, updated);
     });
-    for (const colorScheme of ['light', 'dark'] as const) {
+    for (const colorScheme of ['dark'] as const) {
       current = [item(1, 'Teclado')];
       await page.emulateMedia({ colorScheme });
       await page.goto('/');
@@ -381,30 +381,40 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await input.fill(`Enter ${colorScheme}`);
       await input.press('Enter');
       await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeVisible();
-      await input.focus();
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Adicionar' })).toBeFocused();
-      await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
-      await page.keyboard.press('Tab');
-      await expect(page.getByLabel('Data planejada')).toBeFocused();
+      // A ordem do Tab segue a ordem visual, com mês e ano na ponta direita da barra (mudança intencional de layout do TESTE-5).
+      const tab = async (control: ReturnType<Page['locator']>) => {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+      };
+      await page.getByRole('button', { name: 'Dia', exact: true }).focus();
+      await tab(page.getByRole('button', { name: 'Semana', exact: true }));
+      await tab(page.getByRole('button', { name: 'Mês', exact: true }));
+      await tab(page.getByRole('button', { name: 'Todas' }));
+      await visibleFocus(page.getByRole('button', { name: 'Todas' }));
+      await tab(page.getByRole('button', { name: 'Pendentes' }));
+      await tab(page.getByRole('button', { name: 'Concluídas' }));
+      await tab(page.getByLabel('Filtrar importância'));
+      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês'));
+      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano'));
+      const nav = page.getByRole('navigation', { name: 'Navegação do dia' });
+      await tab(nav.getByRole('button', { name: 'Dia anterior' }));
+      await tab(nav.getByRole('button', { name: 'Próximo dia' }));
+      await tab(nav.getByRole('button', { name: 'Hoje' }));
+      await tab(nav.getByRole('button', { name: 'Semana anterior' }));
+      const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');
+      for (let index = 0; index < 7; index++) await tab(dias.nth(index));
+      await tab(nav.getByRole('button', { name: 'Próxima semana' }));
+      await tab(input);
+      await tab(page.getByLabel('Data planejada'));
+      // O campo de data tem vários segmentos de Tab no Chromium: segue direto para a importância.
       await page.getByLabel('Importância', { exact: true }).focus();
       await expect(page.getByLabel('Importância', { exact: true })).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Todas' })).toBeFocused();
-      await visibleFocus(page.getByRole('button', { name: 'Todas' }));
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Pendentes' })).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('button', { name: 'Concluídas' })).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.getByLabel('Filtrar importância')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('checkbox', { name: 'Teclado' })).toBeFocused();
+      await tab(page.getByRole('button', { name: 'Adicionar' }));
+      await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
+      await tab(page.getByRole('checkbox', { name: 'Teclado' }));
       await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('combobox', { name: 'Importância de Teclado' })).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeFocused();
+      await tab(page.getByRole('combobox', { name: 'Importância de Teclado' }));
+      await tab(page.getByRole('checkbox', { name: `Enter ${colorScheme}` }));
       await page.getByRole('button', { name: 'Pendentes' }).focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Pendentes' })).toHaveAttribute('aria-pressed', 'true');

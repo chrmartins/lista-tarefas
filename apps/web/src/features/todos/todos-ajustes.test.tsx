@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { render } from '../../test-utils';
+import { render, withoutWeekStrip } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TodosPanel } from './todos-panel';
 
@@ -50,7 +50,7 @@ describe('#21 — recuperação do carregamento', () => {
         ? Promise.reject(new TypeError('rede indisponível'))
         : Promise.resolve(new Response(null, { status: 503 })))
       .mockResolvedValueOnce(Response.json([valid]));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
     render(<TodosPanel />);
     await advance(0);
 
@@ -70,7 +70,7 @@ describe('#21 — recuperação do carregamento', () => {
     const fetchMock = vi.fn(() => failure === 'rede'
       ? Promise.reject(new TypeError('rede indisponível'))
       : Promise.resolve(new Response(null, { status: 500 })));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
     render(<TodosPanel />);
     await advance(0);
 
@@ -97,7 +97,7 @@ describe('#21 — recuperação do carregamento', () => {
       .mockRejectedValueOnce(new TypeError('rede indisponível'))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(Response.json([valid]));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
     render(<TodosPanel />);
     await advance(0);
     await advance(1000);
@@ -111,7 +111,7 @@ describe('#21 — recuperação do carregamento', () => {
   it('não repete GET 4xx', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 403 }));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
     render(<TodosPanel />);
     await advance(0);
     expect(screen.getByText(LOAD_ERROR)).toBeInTheDocument();
@@ -122,7 +122,7 @@ describe('#21 — recuperação do carregamento', () => {
   it('desmontar cancela as tentativas pendentes', async () => {
     vi.useFakeTimers();
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('rede indisponível'));
-    vi.stubGlobal('fetch', fetchMock);
+    vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
     const { unmount } = render(<TodosPanel />);
     await advance(0);
     expect(screen.getByText(LOADING)).toBeInTheDocument();
