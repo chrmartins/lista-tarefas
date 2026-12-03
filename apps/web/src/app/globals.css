@@ -34,6 +34,7 @@
   --weight-strong: 600;
   /* Paleta escura (blocos preenchidos). */
   --color-canvas: #212433;
+  --color-backdrop: #161616; /* fundo da página e do cartão principal */
   --color-surface: #2b3042;
   --color-surface-raised: #2b3042;
   --color-surface-hover: #363a4b;
@@ -75,14 +76,14 @@
 }
 
 html {
-  background: var(--color-canvas);
+  background: var(--color-backdrop);
 }
 
 body {
   min-height: 100vh;
   margin: 0;
   color: var(--color-ink);
-  background: var(--color-canvas);
+  background: var(--color-backdrop);
   font-family: var(--font-ui);
   font-size: var(--type-body);
   line-height: 1.55;
@@ -169,7 +170,7 @@ input:focus-visible {
 /* Cartão sem borda nem sombra: as tarefas (superfície) aparecem sobre o fundo. */
 .todos-card {
   border-color: transparent;
-  background: var(--color-canvas);
+  background: var(--color-backdrop);
   box-shadow: none;
 }
 
@@ -245,12 +246,19 @@ input:focus-visible {
 }
 
 .day-strip-day {
+  /* Altura do campo de texto: dia da semana e número à esquerda, contagem e ▲ à direita. */
   display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.1rem;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "weekday . count"
+    "number  . high";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: 0;
   min-width: 0;
-  padding: var(--space-2);
+  min-height: 3.5rem; /* ≈ 45 px, a altura do campo de texto */
+  padding: 0.15rem var(--space-3);
+  text-align: left;
   font: inherit;
   color: var(--color-ink);
   background: var(--color-surface);
@@ -280,23 +288,31 @@ input:focus-visible {
 }
 
 .day-strip-weekday {
-  font-size: var(--type-small);
+  grid-area: weekday;
+  font-size: var(--type-caption);
+  line-height: 1.1;
   font-weight: var(--weight-strong);
   text-transform: uppercase;
 }
 
 .day-strip-number {
+  grid-area: number;
   font-size: 1.25rem;
   font-weight: var(--weight-strong);
-  line-height: 1.1;
+  line-height: 1;
 }
 
 .day-strip-count {
+  grid-area: count;
+  justify-self: end;
+  line-height: 1;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
 .day-strip-high {
+  grid-area: high;
+  justify-self: end;
   padding: 0 0.3rem;
   color: var(--color-on-primary);
   background: var(--color-primary);
@@ -331,8 +347,19 @@ input:focus-visible {
   padding: var(--space-2) var(--space-3);
 }
 
+.day-navigation .day-strip-day {
+  /* Vence o padding genérico dos botões da navegação, para caber na altura do campo. */
+  padding: 0.15rem var(--space-3);
+}
+
 .day-navigation button:hover:not(:disabled) {
   background: var(--color-surface-hover);
+}
+
+/* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
+.day-navigation .day-strip-day[aria-pressed="true"]:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 .day-navigation button:disabled,
@@ -400,7 +427,7 @@ input:focus-visible {
 
 .week-day-list .todo-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.2rem 0.4rem;
   padding: var(--space-2);
@@ -412,8 +439,13 @@ input:focus-visible {
   height: 1.35rem;
 }
 
-.week-day-list .todo-item select {
+.week-day-list .todo-item .todo-details-button {
   grid-column: 3;
+  grid-row: 1;
+}
+
+.week-day-list .todo-item select {
+  grid-column: 4;
   grid-row: 1;
   margin-left: 0;
 }
@@ -621,7 +653,9 @@ input:focus-visible {
 .todo-form input[type="date"],
 .todo-form select {
   flex: 0 0 auto;
-  align-self: center;
+  /* Mesma altura do campo de texto e do Adicionar. */
+  align-self: stretch;
+  min-height: 3.2rem;
 }
 
 .todo-form input[type="text"] {
@@ -636,10 +670,11 @@ input:focus-visible {
 }
 
 .todo-form input[type="text"]:focus-visible {
+  /* Uma linha só: o contorno de 2 px fica sobre a própria borda do campo. */
   border-color: var(--color-focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-focus) 24%, transparent);
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+  box-shadow: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
 }
 
 .add-button {
@@ -739,6 +774,7 @@ input:focus-visible {
 
 .todo-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-row);
   min-height: 3.4rem;
@@ -1062,7 +1098,8 @@ input:focus-visible {
   }
 
   .day-strip {
-    grid-template-columns: repeat(7, 4.5rem);
+    /* Dia da semana e número à esquerda, contagem à direita: precisa de um pouco mais de largura. */
+    grid-template-columns: repeat(7, 5.6rem);
   }
 
   .todo-form-row {
@@ -1122,4 +1159,333 @@ input:focus-visible {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Botão Detalhes: contorno de botão (1 px #7b8498, 6 px, alvo mínimo 24 x 24) com folha e seta; aberto, borda caramelo. */
+.todo-details-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  min-height: 24px;
+  gap: 0.1rem;
+  margin-left: auto;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid #7b8498;
+  border-radius: 6px;
+  color: #8791a6;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.todo-details-button + select {
+  margin-left: 0;
+}
+
+.todo-details-button[data-has-description] {
+  color: var(--color-primary);
+}
+
+.todo-details-button[aria-expanded="true"] {
+  border-color: #b99b7d;
+}
+
+.todo-details-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-details-button .chevron {
+  width: 0.6rem;
+  height: 0.6rem;
+  stroke-width: 1.6;
+}
+
+/* Painel de detalhes: abaixo da linha, alinhado ao título; a descrição rola e o rodapé fica fixo. */
+.todo-details {
+  display: flex;
+  flex: 1 0 calc(100% - 1.875rem - var(--space-row));
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 70vh;
+  margin-left: calc(1.875rem + var(--space-row));
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: #262b3c;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  /* float não muda o layout num item flex, mas impede o risco da tarefa concluída de atravessar o painel. */
+  float: left;
+  cursor: default;
+}
+
+.todo-details:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-body {
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.todo-description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.todo-description.is-empty {
+  color: var(--color-muted);
+}
+
+.todo-description a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.todo-description a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  /* 11 px (a raiz é 80%): rótulos e valores no mesmo tamanho e peso. */
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.todo-details-footer dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem var(--space-4);
+  margin: 0;
+}
+
+.todo-details-footer div {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.todo-details-footer dt,
+.todo-details-footer dd {
+  margin: 0;
+}
+
+.todo-details-footer dd {
+  color: var(--color-ink);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Edição no painel: mesma linguagem da leitura (fundo #262b3c, traços de 1 px, fonte de 12 px). */
+.todo-edit {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.todo-edit-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.todo-edit-field {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.todo-edit-body > .todo-edit-field {
+  flex: 0 0 auto;
+}
+
+.todo-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.todo-edit-field input,
+.todo-edit-field select,
+.todo-edit-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 24px;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #7b8498;
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.todo-edit-field textarea {
+  resize: vertical;
+  /* Cresce com o texto até cerca de 70% da altura da tela (como o painel) e só então rola. */
+  field-sizing: content;
+  min-height: 6rem;
+  max-height: calc(70dvh - 9rem);
+  white-space: pre-wrap;
+}
+
+/* Importância: mesmo seletor da criação (seta nativa, texto à esquerda), acima do selo `.todo-item select`. */
+.todo-item .todo-edit-field select {
+  appearance: auto;
+  field-sizing: fixed;
+  margin-left: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #7b8498;
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: var(--color-field);
+  background-image: none;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.todo-edit-field select option {
+  color: #111;
+}
+
+.todo-edit-field input:focus-visible,
+.todo-edit-field select:focus-visible,
+.todo-edit-field textarea:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.todo-edit-field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.todo-edit-counter {
+  min-height: 1em;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  text-align: right;
+}
+
+.todo-edit-counter:empty {
+  display: none;
+}
+
+.todo-edit-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.todo-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.todo-edit-footer {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+.todo-edit-actions button,
+.todo-edit-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #7b8498;
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.todo-edit-actions button.todo-save-button {
+  min-height: 24px;
+  padding: 0.2rem 0.9rem;
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.todo-edit-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.todo-edit-actions button:focus-visible,
+.todo-edit-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-discard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.todo-discard p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Seletores com respiro à direita: seta própria a 0,9rem da borda (a nativa ficava colada). */
+.todo-form select,
+.priority-filter select,
+.month-picker select,
+.todo-edit-field select {
+  appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E4DED8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.95rem;
 }

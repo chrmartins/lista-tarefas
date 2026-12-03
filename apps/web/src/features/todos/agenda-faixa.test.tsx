@@ -212,3 +212,28 @@ it('CA-8: o placeholder traz o dia da semana aberto e o nome acessível segue "N
   await settle();
   expect(screen.getByRole('textbox', { name: 'Nova tarefa' })).toHaveAttribute('placeholder', 'O que você vai fazer no domingo?');
 });
+
+it('faixa rolável: leva o dia aberto ao centro ao carregar e ao mudar de dia, sem animação com movimento reduzido', async () => {
+  const scroll = vi.fn();
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+  Element.prototype.scrollIntoView = function (this: Element, options?: ScrollIntoViewOptions) {
+    scroll(this.getAttribute('aria-label'), options);
+  };
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  try {
+    await open([todo(1, 'A', '2026-01-01')]);
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('quinta-feira, 01/01/2026'), { inline: 'center', block: 'nearest', behavior: 'auto' });
+
+    fireEvent.click(dia('2026-01-04'));
+    await settle();
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('domingo, 04/01/2026'), { inline: 'center', block: 'nearest', behavior: 'auto' });
+
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    fireEvent.click(dia('2026-01-02'));
+    await settle();
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('sexta-feira, 02/01/2026'), { inline: 'center', block: 'nearest', behavior: 'smooth' });
+  } finally {
+    if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  }
+});

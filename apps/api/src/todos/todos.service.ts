@@ -1,5 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { createTodoSchema, todoDateRangeSchema, updateTodoSchema, INVALID_TITLE_MESSAGE, type Todo } from '@lista-tarefas/contracts';
+import {
+  createTodoSchema, editTodoSchema, todoDateRangeSchema, updateTodoSchema, EDIT_TODO_KEYS,
+  INVALID_DESCRIPTION_MESSAGE, INVALID_TITLE_MESSAGE, type Todo,
+} from '@lista-tarefas/contracts';
 
 export { INVALID_TITLE_MESSAGE, MAX_TITLE_LENGTH } from '@lista-tarefas/contracts';
 
@@ -23,6 +26,9 @@ export class TodosService {
       if (!createTodoSchema.pick({ title: true }).safeParse(input).success) {
         throw new BadRequestException(INVALID_TITLE_MESSAGE);
       }
+      if (!createTodoSchema.pick({ description: true }).safeParse(input).success) {
+        throw new BadRequestException(INVALID_DESCRIPTION_MESSAGE);
+      }
       throw new BadRequestException('plannedDate ou priority inválida');
     }
     const createdAt = new Date().toISOString();
@@ -33,6 +39,7 @@ export class TodosService {
       createdAt,
       plannedDate: parsed.data.plannedDate,
       priority: parsed.data.priority ?? 'media',
+      ...(parsed.data.description ? { description: parsed.data.description } : {}),
     };
     this.todos.push(todo);
     return todo;
@@ -44,13 +51,28 @@ export class TodosService {
       throw new BadRequestException('id deve ser um inteiro positivo');
     }
     const parsed = updateTodoSchema.safeParse(input);
-    if (!parsed.success) {
-      throw new BadRequestException('done é obrigatório e deve ser booleano');
-    }
+    if (!parsed.success) throw new BadRequestException(this.updateErrorMessage(input));
     const index = this.todos.findIndex((todo) => todo.id === numericId);
     if (index === -1) throw new NotFoundException('Tarefa não encontrada');
-    const updated = { ...this.todos[index], ...parsed.data };
+    const { description, ...rest } = { ...this.todos[index], ...parsed.data } as Todo;
+    // Monta a tarefa inteira antes de substituir: nada de mutação parcial.
+    const updated: Todo = description ? { ...rest, description } : rest;
     this.todos[index] = updated;
     return updated;
+  }
+
+  private updateErrorMessage(input: unknown): string {
+    const doneMessage = 'done é obrigatório e deve ser booleano';
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return doneMessage;
+    const body = input as Record<string, unknown>;
+    const keys = Object.keys(body);
+    const editKeys = keys.filter((key) => (EDIT_TODO_KEYS as readonly string[]).includes(key));
+    if (editKeys.length === 0) return doneMessage;
+    if (editKeys.length !== keys.length) return 'corpo inválido';
+    const fieldIsValid = (key: (typeof EDIT_TODO_KEYS)[number]) =>
+      key in body ? editTodoSchema.safeParse({ [key]: body[key] }).success : true;
+    if (!fieldIsValid('title')) return INVALID_TITLE_MESSAGE;
+    if (!fieldIsValid('description')) return INVALID_DESCRIPTION_MESSAGE;
+    return 'plannedDate ou priority inválida';
   }
 }

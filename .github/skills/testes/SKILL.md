@@ -24,6 +24,9 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - Mock de `fetch` pendente não pode reutilizar o mesmo `Response` entre consultas: o corpo só lê uma vez.
 - Teste de componente que conta chamadas de `fetch` deve envolver o mock em `withoutWeekStrip` (`apps/web/src/test-utils.tsx`): na visão Dia, a faixa de dias faz uma GET extra da semana, que sem o helper entra na contagem.
 - Ao aguardar `page.once('close', ...)` em `Promise<void>`, use `() => resolve()`: o evento passa a página ao callback.
+- O jsdom não aplica `maxLength` com `fireEvent.change`: o `onChange` também precisa cortar (como o `slice` do editor de descrição). Teste o corte pelo componente, com texto colado maior que o limite.
+- Testes de componente localizam a tarefa por `getByText(título, { selector: 'li' })`: o título continua texto direto do `<li>`, e o nome acessível fica no checkbox.
+- Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo
 

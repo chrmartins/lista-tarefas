@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo, type TodoPriority } from '@lista-tarefas/contracts';
+import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo, type TodoPriority, type UpdateTodoInput } from '@lista-tarefas/contracts';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
+import { TodoDetails, type SaveResult } from './todo-details';
 import { DayStrip, newTodoPlaceholder } from './day-strip';
-import { LOAD_ERROR, useTodos, useWeekTodos } from './use-todos';
+import { LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
 const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -68,10 +69,18 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const [yearDraft, setYearDraft] = useState<string | null>(null);
   const [createdIds, setCreatedIds] = useState<Set<number>>(() => new Set());
   const [exitingIds, setExitingIds] = useState<Set<number>>(() => new Set());
+  const [openId, setOpenId] = useState<number | null>(null);
+  // Pedido de sair do painel aberto com edição suja: `to` é a tarefa a abrir (null = só fechar).
+  const [leave, setLeave] = useState<{ from: number; to: number | null } | null>(null);
+  const editDirty = useRef(false);
+  const pendingFocus = useRef<{ id: number; target: 'panel' | 'button' } | null>(null);
+  const panelRefs = useRef(new Map<number, HTMLElement>());
+  const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
   const itemRefs = useRef(new Map<number, HTMLLIElement>());
   const previousRects = useRef(new Map<number, DOMRect>());
   const movements = useRef(new Set<Animation>());
   const inputId = useId();
+  const panelBaseId = useId();
   const errorId = useId();
   const dateId = useId();
   const dateErrorId = useId();
@@ -105,6 +114,14 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       activeMovements.clear();
     };
   }, []);
+
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    const element = pending && (pending.target === 'panel' ? panelRefs : buttonRefs).current.get(pending.id);
+    if (!element) return;
+    pendingFocus.current = null;
+    element.focus();
+  });
 
   useLayoutEffect(() => {
     filterRef.current = filter;
@@ -220,6 +237,50 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     }
   }
 
+  function toggleDetails(id: number) {
+    if (openId !== null && editDirty.current) {
+      setLeave({ from: openId, to: openId === id ? null : id });
+      return;
+    }
+    applyToggle(id);
+  }
+
+  function discardLeave() {
+    if (!leave) return;
+    const { to, from } = leave;
+    setLeave(null);
+    editDirty.current = false;
+    applyToggle(to ?? from);
+  }
+
+  async function saveDetails(todo: Todo, changes: UpdateTodoInput): Promise<SaveResult> {
+    let message: string | null = null;
+    const ok = await updateTodo(todo.id, changes, undefined, (text) => { message = text; });
+    if (!ok) return { ok: false, message: message ?? UPDATE_ERROR };
+    if ('plannedDate' in changes && changes.plannedDate && changes.plannedDate !== date) {
+      // A tela segue a tarefa: abre o Dia novo com o painel em leitura.
+      pendingFocus.current = { id: todo.id, target: 'panel' };
+      setDate(changes.plannedDate);
+    }
+    return { ok: true };
+  }
+
+  function applyToggle(id: number) {
+    if (openId === id) {
+      setOpenId(null);
+      pendingFocus.current = { id, target: 'button' };
+    } else {
+      setOpenId(id);
+      pendingFocus.current = { id, target: 'panel' };
+    }
+  }
+
+  function showDetailsInDay(todo: Todo) {
+    openDay(todo.plannedDate);
+    setOpenId(todo.id);
+    pendingFocus.current = { id: todo.id, target: 'panel' };
+  }
+
   function openDay(day: string) {
     setView('Dia');
     setDate(day);
@@ -259,6 +320,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   }
 
   function renderTodoItem(todo: Todo, isOverdue: boolean, exiting = false) {
+    const detailsId = `${panelBaseId}-${todo.id}`;
+    const expanded = view === 'Dia' && openId === todo.id;
     return (
       <li
         key={todo.id}
@@ -269,7 +332,11 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         className={`todo-item${todo.done ? ' is-done' : ''}${createdIds.has(todo.id) ? ' is-entering' : ''}${exiting ? ' is-exiting' : ''}`}
         data-exiting={exiting || undefined}
         aria-hidden={exiting || undefined}
+        onClick={(event) => {
+          if (view === 'Dia' && !exiting && event.target === event.currentTarget) toggleDetails(todo.id);
+        }}
         onAnimationEnd={(event) => {
+          if (event.target !== event.currentTarget) return;
           if (exiting) finishExit(event, todo.id);
           if (event.animationName === 'todo-enter') {
             setCreatedIds((current) => {
@@ -291,6 +358,28 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         {isOverdue && (
           <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
         )}
+        <button
+          type="button"
+          ref={(element) => {
+            if (element) buttonRefs.current.set(todo.id, element);
+            else buttonRefs.current.delete(todo.id);
+          }}
+          className="todo-details-button"
+          aria-label={`Detalhes de ${todo.title}${todo.description ? ' (com descrição)' : ''}`}
+          aria-expanded={expanded}
+          aria-controls={expanded ? detailsId : undefined}
+          data-has-description={todo.description ? true : undefined}
+          disabled={exiting}
+          onClick={() => (view === 'Dia' ? toggleDetails(todo.id) : showDetailsInDay(todo))}
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path className="sheet" d="M5 2.5h7l3.5 3.5v11a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
+            {todo.description && <path className="lines" d="M7 9.5h6M7 12.5h6M7 15h3.5" />}
+          </svg>
+          <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+            <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
+          </svg>
+        </button>
         <select
           aria-label={`Importância de ${todo.title}`}
           data-priority={todo.priority}
@@ -305,6 +394,21 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
           <option value="media">Média</option>
           <option value="baixa">Baixa</option>
         </select>
+        {expanded && (
+          <TodoDetails
+            todo={todo}
+            id={detailsId}
+            dirtyRef={editDirty}
+            leaving={leave?.from === todo.id}
+            onDiscard={discardLeave}
+            onKeepEditing={() => setLeave(null)}
+            onSave={(changes) => saveDetails(todo, changes)}
+            ref={(element) => {
+              if (element) panelRefs.current.set(todo.id, element);
+              else panelRefs.current.delete(todo.id);
+            }}
+          />
+        )}
       </li>
     );
   }

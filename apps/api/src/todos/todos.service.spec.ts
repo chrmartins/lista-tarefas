@@ -43,4 +43,19 @@ describe('TodosService', () => {
 
     expect(service.findAll()).toHaveLength(1);
   });
+
+  it('CA-4: update com campo inválido não altera os campos válidos do mesmo corpo', () => {
+    const original = service.create({ title: 'A', plannedDate: '2026-01-01', description: 'd' });
+    const before = structuredClone(service.findAll());
+    for (const body of [
+      { title: 'B', priority: 'x' },
+      { title: 'B', description: 1 },
+      { plannedDate: '2026-02-03', title: '' },
+      { description: 'novo', plannedDate: '2026-02-30' },
+      { done: true, title: 'B' },
+    ]) {
+      expect(() => service.update(String(original.id), body)).toThrow(BadRequestException);
+      expect(service.findAll()).toEqual(before);
+    }
+  });
 });

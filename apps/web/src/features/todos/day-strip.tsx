@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Todo } from '@lista-tarefas/contracts';
 import { shiftDate, weekdayOf, weekRange } from './filter-store';
 
@@ -22,6 +23,12 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
   weekTodos: Todo[] | undefined;
   onSelect: (day: string) => void;
 }) {
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Na faixa rolável (celular), traz o dia aberto para o centro; sem animação com movimento reduzido.
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    selectedRef.current?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [date]);
   const { start } = weekRange(date);
   const days = Array.from({ length: 7 }, (_, index) => shiftDate(start, index));
   return (
@@ -35,6 +42,7 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
         return (
           <button
             key={day}
+            ref={day === date ? selectedRef : undefined}
             type="button"
             className="day-strip-day"
             data-high={high || undefined}
@@ -47,7 +55,7 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
             <span className="day-strip-weekday" aria-hidden="true">{SHORT_WEEKDAYS[weekday]}</span>
             <span className="day-strip-number" aria-hidden="true">{Number(day.slice(8))}</span>
             {items && <span className="day-strip-count" aria-hidden="true">{items.length}</span>}
-            {high && <span className="day-strip-high" aria-hidden="true">▲ alta</span>}
+            {high && <span className="day-strip-high" aria-hidden="true">▲</span>}
           </button>
         );
       })}

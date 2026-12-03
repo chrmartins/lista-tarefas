@@ -206,7 +206,30 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await expect(page.locator('.todo-item')).toHaveCount(2);
     await assertNoMotion();
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(page.locator('.todos-card')).toHaveCSS('background-color', 'rgb(33, 36, 51)');
+    // Contraste (não a cor exata) dos textos e dos controles sobre o cartão: 4,5:1 no texto, 3:1 nas bordas.
+    const sobreOCartao = await page.evaluate(() => {
+      const luz = (cor: string) => cor.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+        .map((canal) => {
+          const s = canal / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        }).reduce((soma, canal, indice) => soma + canal * [0.2126, 0.7152, 0.0722][indice], 0);
+      const razao = (a: string, b: string) => {
+        const [alto, baixo] = [luz(a), luz(b)].sort((x, y) => y - x);
+        return (alto + 0.05) / (baixo + 0.05);
+      };
+      const fundo = getComputedStyle(document.querySelector('.todos-card')!).backgroundColor;
+      const estilo = (seletor: string) => getComputedStyle(document.querySelector(seletor)!);
+      return {
+        titulo: razao(estilo('.list-heading h3').color, fundo),
+        contagem: razao(estilo('.task-count').color, fundo),
+        campo: razao(estilo('.todo-form input[type="text"]').borderTopColor, fundo),
+        filtro: razao(estilo('.todo-filters button').borderTopColor, fundo),
+      };
+    });
+    expect(sobreOCartao.titulo).toBeGreaterThanOrEqual(4.5);
+    expect(sobreOCartao.contagem).toBeGreaterThanOrEqual(4.5);
+    expect(sobreOCartao.campo).toBeGreaterThanOrEqual(3);
+    expect(sobreOCartao.filtro).toBeGreaterThanOrEqual(3);
     await assertNoMotion();
   });
 
@@ -331,6 +354,62 @@ test.describe('acessibilidade da lista de tarefas', () => {
     }
   });
 
+  test('CA-11: o ícone Detalhes e o texto do painel passam AA e o foco do botão é visível', async ({ page }) => {
+    const hoje = new Date();
+    const plannedDate = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+    const tarefas: Todo[] = [
+      { ...item(1, 'Sem texto'), plannedDate },
+      { ...item(2, 'Com texto'), plannedDate, description: 'Veja https://exemplo.com/a e leia.' },
+    ];
+    await page.route('**/api/health', (route) => respond(route, { status: 'ok' }));
+    await page.route((url) => url.pathname === '/api/todos', (route) => respond(route, tarefas));
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto('/');
+    const razao = (alvo: ReturnType<Page['locator']>) => alvo.evaluate((node) => {
+      const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+        .map((channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+      let parent: Element | null = node;
+      while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
+      const [high, low] = [light(getComputedStyle(node).color), light(getComputedStyle(parent ?? document.body).backgroundColor)].sort((a, b) => b - a);
+      return (high + 0.05) / (low + 0.05);
+    });
+    for (const nome of ['Detalhes de Sem texto', 'Detalhes de Com texto (com descrição)']) {
+      const botao = page.getByRole('button', { name: nome });
+      await expect(botao).toBeVisible();
+      expect(await razao(botao), `${nome} na linha`).toBeGreaterThanOrEqual(3);
+      await botao.hover();
+      await expect.poll(() => razao(botao), { message: `${nome} no hover` }).toBeGreaterThanOrEqual(3);
+    }
+    await page.getByRole('button', { name: 'Detalhes de Com texto (com descrição)' }).click();
+    const painel = page.getByRole('region', { name: 'Detalhes de Com texto' });
+    await expect(painel).toBeFocused();
+    for (const alvo of [painel.locator('.todo-description'), painel.getByRole('link'), painel.locator('.todo-details-footer dt').first(), painel.locator('.todo-details-footer dd').first()]) {
+      expect(await razao(alvo)).toBeGreaterThanOrEqual(4.5);
+    }
+    const botao = page.getByRole('button', { name: 'Detalhes de Sem texto' });
+    await botao.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(botao).toBeFocused();
+    const foco = await botao.evaluate((node) => {
+      const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+        .map((channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
+      const style = getComputedStyle(node);
+      const background = getComputedStyle(node.closest('li')!).backgroundColor;
+      const [high, low] = [light(style.outlineColor), light(background)].sort((a, b) => b - a);
+      return { width: Number.parseFloat(style.outlineWidth), estilo: style.outlineStyle, ratio: (high + 0.05) / (low + 0.05) };
+    });
+    expect(foco.width).toBeGreaterThanOrEqual(2);
+    expect(foco.estilo).not.toBe('none');
+    expect(foco.ratio).toBeGreaterThanOrEqual(3);
+  });
+
   test('CA-12: opera formulário, filtros e conclusão por teclado no tema escuro', async ({ page }) => {
     let current: Todo[] = [];
     await page.route((url) => url.pathname === '/api/todos', async (route) => {
@@ -411,6 +490,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
       await tab(page.getByRole('checkbox', { name: 'Teclado' }));
       await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
+      await tab(page.getByRole('button', { name: 'Detalhes de Teclado' }));
+      await visibleFocus(page.getByRole('button', { name: 'Detalhes de Teclado' }));
       await tab(page.getByRole('combobox', { name: 'Importância de Teclado' }));
       await tab(page.getByRole('checkbox', { name: `Enter ${colorScheme}` }));
       await page.getByRole('button', { name: 'Pendentes' }).focus();
@@ -434,5 +515,23 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await page.keyboard.press('Enter');
       await expect(checkbox).not.toBeChecked();
     }
+  });
+
+  test('faixa de dias no celular: o dia aberto fica visível dentro da faixa, ao carregar e ao mudar de dia', async ({ page }) => {
+    await page.route((url) => url.pathname === '/api/todos', (route) => respond(route, []));
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const faixa = page.getByRole('group', { name: 'Faixa de dias' });
+    const aberto = faixa.getByRole('button', { pressed: true });
+    const dentro = async () => {
+      const [area, dia] = await Promise.all([faixa.boundingBox(), aberto.boundingBox()]);
+      expect(dia!.x).toBeGreaterThanOrEqual(area!.x - 1);
+      expect(dia!.x + dia!.width).toBeLessThanOrEqual(area!.x + area!.width + 1);
+    };
+    await expect(aberto).toBeVisible();
+    await expect(async () => { await dentro(); }).toPass();
+    await faixa.getByRole('button', { name: /^domingo/ }).click();
+    await expect(aberto).toHaveAccessibleName(/^domingo/);
+    await expect(async () => { await dentro(); }).toPass();
   });
 });

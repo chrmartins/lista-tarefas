@@ -20,6 +20,7 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 - Um filtro selecionado não deve depender apenas da cor: o atual inclui marca decorativa `aria-hidden`, preservando o nome acessível.
 - A página Next é pré-renderizada no build: inicialize o dia local depois de hidratar e não consulte a API enquanto a data estiver vazia.
 - `setQueryData` antes do primeiro GET cria cache considerado válido: preserve POSTs de outros dias fora da consulta até reconciliar por ID, sem ocultar erro de carga. Um PATCH de tarefa projetada (atrasada no Dia ou na Semana) também registra a confirmação na sessão de `plannedDate`; `setQueriesData` não reconcilia um GET de origem ainda sem dados.
+- `setQueryData` também passa pelo `structuralSharing`, que retém o que o cache já tinha: para tirar de um dia em cache a tarefa que mudou de data, marque-a em `session.moved` antes e filtre no merge (`mergeWithSession` e `applyToCaches` em `use-todos.ts`). Só remover do array não basta.
 - Na virada da meia-noite, atualize `today` e `date` numa única publicação do store, para não renderizar lista parcial entre os estados. A página usa `TodosPanel includeOverdue` para a consulta completa.
 - `input type="month"` mostra o mês no idioma do navegador (inglês no Chromium sem locale); mantenha o título do mês em português ao lado.
 

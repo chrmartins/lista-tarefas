@@ -26,9 +26,15 @@
 - [TESTE-4/05 · implementar] `pnpm test:telas --grep "mes-"` repassa o filtro (sem `^`: o título inclui o arquivo) e gera só os estados do Mês; `input type="month"` mostra o mês em inglês no Chromium (locale do navegador), por isso o título do mês em português fica ao lado. Mock de fetch pendente não pode reutilizar um mesmo `Response` entre consultas: o corpo só lê uma vez.
 - [TESTE-5 · implementar] `pnpm test` usa as portas 3000/3001 por padrão no Playwright; com elas ocupadas rode `WEB_PORT=3100 API_PORT=3101 pnpm test`. Testes de componente que contam `fetch` devem passar o mock por `withoutWeekStrip` (`test-utils.tsx`), pois a faixa de dias faz uma GET extra da semana.
 
+- [TESTE-7 · implementar] `setQueryData` também roda o `structuralSharing` (que retém o que o cache já tinha): para tirar uma tarefa que mudou de data de um dia em cache, é preciso marcá-la em `session.moved` antes e filtrar no merge; só remover do array não basta.
+- [TESTE-7 · implementar] O jsdom não aplica `maxLength` com `fireEvent.change`: o texto colado maior é cortado também no `onChange` (`slice`), além do atributo.
+
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.
 - [TESTE-4 · implementar] `apps/e2e/tests/acessibilidade.spec.ts` já mede estilos e animação no navegador; avaliar cobertura apropriada em componente e inspeção visual.
 - [TESTE-5 · revisar] 4 warnings de lint `no-base-to-string` já existentes na base: `apps/web/src/features/todos/agenda-criacao.test.tsx` (linhas 13, 79, 96: `init.body`) e `agenda-semana.test.tsx` (linha 151: `url`); tipar o mock de fetch ou usar `String(...)` explícito.
 - [TESTE-5 · implementar] CA-11 lê cores computadas como RGB: use hex nos tokens de hover (color-mix vira oklab e quebra a medição).
+- [TESTE-7 · implementar] `pnpm test`/`test:acceptance` da raiz sobem o e2e em 3000/3001 por padrão (ocupadas no dev): rode com `WEB_PORT=3100 API_PORT=3101`.
+- [TESTE-7 · implementar] text-decoration (risco de .is-done) atravessa filhos flex do li; só `float` no filho interrompe a propagação em Chromium (inline-flex, overflow, contain não).
+- [TESTE-7 · implementar] `getByRole('region')` casa também o Card "Suas tarefas"; filtre por name /^Detalhes de/. Sem @testing-library/user-event: Enter/Espaço em botão só no e2e.

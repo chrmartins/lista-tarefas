@@ -137,4 +137,104 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(page.getByRole('navigation', { name: 'Navegação do dia' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dia', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
+  const detalhada = `Detalhes ${randomUUID()}`;
+  const linha = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: detalhada }) });
+  const botaoDetalhes = page.getByRole('button', { name: `Detalhes de ${detalhada} (com descrição)` });
+  const painel = page.getByRole('region', { name: `Detalhes de ${detalhada}` });
+
+  await test.step('cria uma tarefa com descrição pela API e vê "(com descrição)" no botão', async () => {
+    const hoje = (await nav.locator('time').getAttribute('datetime'))!;
+    const resposta = await page.request.post('/api/todos', {
+      data: { title: detalhada, plannedDate: hoje, description: 'Primeira linha\nVeja https://exemplo.com/guia.' },
+    });
+    expect(resposta.ok()).toBeTruthy();
+    await page.reload();
+    await expect(botaoDetalhes).toBeVisible();
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  await test.step('abre os detalhes pelo teclado e vê o link seguro', async () => {
+    await botaoDetalhes.focus();
+    await page.keyboard.press('Enter');
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'true');
+    await expect(painel).toBeFocused();
+    const link = painel.getByRole('link', { name: 'https://exemplo.com/guia' });
+    await expect(link).toHaveAttribute('href', 'https://exemplo.com/guia');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  await test.step('fecha com Espaço e o foco volta ao botão', async () => {
+    await botaoDetalhes.focus();
+    await page.keyboard.press('Space');
+    await expect(botaoDetalhes).toHaveAttribute('aria-expanded', 'false');
+    await expect(painel).toHaveCount(0);
+    await expect(botaoDetalhes).toBeFocused();
+  });
+
+  await test.step('abre pelo título e fecha de novo', async () => {
+    await linha.click({ position: { x: 60, y: 6 } });
+    await expect(painel).toBeVisible();
+    await linha.click({ position: { x: 60, y: 6 } });
+    await expect(painel).toHaveCount(0);
+  });
+
+  await test.step('na Semana, Detalhes volta ao Dia com o painel aberto', async () => {
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
+    await expect(page.locator('.week-day')).toHaveCount(7);
+    await expect(painel).toHaveCount(0);
+    await botaoDetalhes.click();
+    await expect(page.getByRole('navigation', { name: 'Navegação do dia' })).toBeVisible();
+    await expect(painel).toBeVisible();
+    await expect(painel).toBeFocused();
+  });
+
+  await test.step('edita a descrição com link e quebra de linha, salva e vê o link clicável', async () => {
+    await painel.getByRole('button', { name: 'Editar' }).click();
+    await expect(painel.getByLabel('Título')).toBeFocused();
+    await painel.getByLabel('Descrição').fill('Linha nova\nGuia em https://exemplo.com/editado.');
+    await painel.getByRole('button', { name: 'Salvar' }).click();
+    await expect(painel.getByRole('button', { name: 'Editar' })).toBeVisible();
+    await expect(painel).toBeFocused();
+    await expect(painel.getByRole('link', { name: 'https://exemplo.com/editado' })).toHaveAttribute('href', 'https://exemplo.com/editado');
+  });
+
+  await test.step('recarrega a página e a descrição persiste', async () => {
+    await page.reload();
+    await page.getByRole('button', { name: `Detalhes de ${detalhada} (com descrição)` }).click();
+    await expect(painel.getByRole('link', { name: 'https://exemplo.com/editado' })).toBeVisible();
+    await expect(painel).toContainText('Linha nova');
+  });
+
+  await test.step('edita e tenta fechar: o aviso de descartar aparece e Continuar editando mantém o texto', async () => {
+    await painel.getByRole('button', { name: 'Editar' }).click();
+    await painel.getByLabel('Título').fill(`${detalhada} rascunho`);
+    await botaoDetalhes.click();
+    await expect(painel.getByRole('alertdialog')).toContainText('Descartar alterações?');
+    await expect(painel.getByRole('button', { name: 'Continuar editando' })).toBeFocused();
+    await painel.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(painel.getByLabel('Título')).toHaveValue(`${detalhada} rascunho`);
+    await botaoDetalhes.click();
+    await painel.getByRole('button', { name: 'Descartar' }).click();
+    await expect(painel).toHaveCount(0);
+    await expect(botaoDetalhes).toBeFocused();
+  });
+
+  await test.step('muda a data ao salvar e o painel segue a tarefa no novo dia', async () => {
+    await botaoDetalhes.click();
+    await painel.getByRole('button', { name: 'Editar' }).click();
+    const antes = (await nav.locator('time').getAttribute('datetime'))!;
+    const [ano, mes, dia] = antes.split('-').map(Number);
+    const proximo = new Date(ano, mes - 1, dia + 1);
+    const novo = `${proximo.getFullYear()}-${String(proximo.getMonth() + 1).padStart(2, '0')}-${String(proximo.getDate()).padStart(2, '0')}`;
+    await painel.getByLabel('Data planejada').fill(novo);
+    await painel.getByRole('button', { name: 'Salvar' }).click();
+    await expect(nav.locator('time')).toHaveAttribute('datetime', novo);
+    await expect(painel).toBeVisible();
+    await expect(painel).toBeFocused();
+    await expect(painel.getByRole('button', { name: 'Editar' })).toBeVisible();
+    await mudarDia(page, -1);
+    await expect(nav.locator('time')).toHaveAttribute('datetime', antes);
+    await expect(page.getByRole('checkbox', { name: detalhada })).toHaveCount(0);
+  });
 });

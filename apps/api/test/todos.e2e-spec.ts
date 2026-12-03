@@ -299,4 +299,108 @@ describe('/api/todos (aceite, issue #4)', () => {
       });
     });
   });
+
+  describe('descrição e edição completa', () => {
+    const post = (body: object) => request(server()).post('/api/todos').send(body);
+    const patch = (id: number | string, body: unknown) => request(server()).patch(`/api/todos/${id}`).send(body as object);
+    const create = async (extra: object = {}) =>
+      (await post({ title: 'A', plannedDate: '2026-04-01', ...extra }).expect(201)).body as Todo;
+    const msg = (message: string) => ({ statusCode: 400, message, error: 'Bad Request' });
+    const DESC = 'description deve ser texto de até 50.000 caracteres';
+
+    it('CA-1: POST guarda a descrição aparada e omite a chave quando vazia ou ausente', async () => {
+      const withText = await create({ description: '  olá https://x.com  ' });
+      expect(withText.description).toBe('olá https://x.com');
+      for (const extra of [{ description: '' }, { description: '   ' }, {}]) {
+        expect('description' in (await create(extra))).toBe(false);
+      }
+      expect(await listTodos()).toEqual(expect.arrayContaining([withText]));
+      const max = await create({ description: ` ${'a'.repeat(50000)} ` });
+      expect(max.description).toHaveLength(50000);
+    });
+
+    it('CA-1: POST recusa 50.001 caracteres e não texto com 400, sem consumir id nem criar tarefa', async () => {
+      const first = await create();
+      const before = await listTodos();
+      await post({ title: 'B', plannedDate: '2026-04-01', description: 'a'.repeat(50001) }).expect(400).expect(msg(DESC));
+      for (const description of [1, null, {}]) {
+        await post({ title: 'B', plannedDate: '2026-04-01', description }).expect(400).expect(msg(DESC));
+      }
+      expect(await listTodos()).toEqual(before);
+      expect((await create()).id).toBe(first.id + 1);
+    });
+
+    it('CA-2: PATCH aplica um campo ou os quatro e o GET confere', async () => {
+      const original = await create({ description: 'antes' });
+      const other = await create();
+      const one = { ...original, title: 'Novo' };
+      await patch(original.id, { title: '  Novo  ' }).expect(200).expect(one);
+      const all = { ...one, title: 'Tudo', plannedDate: '2026-05-06', priority: 'alta', description: 'depois' };
+      await patch(original.id, { title: 'Tudo', plannedDate: '2026-05-06', priority: 'alta', description: ' depois ' }).expect(200).expect(all);
+      expect(await listTodos()).toEqual([all, other]);
+      const done = { ...all, done: true };
+      await patch(original.id, { done: true }).expect(200).expect(done);
+      const dated = { ...done, plannedDate: '2026-06-07' };
+      await patch(original.id, { plannedDate: '2026-06-07' }).expect(200).expect(dated);
+      expect(dated.createdAt).toBe(original.createdAt);
+      expect(await listTodos()).toEqual([dated, other]);
+    });
+
+    it('CA-2: PATCH segue as regras da criação para título, data e prioridade', async () => {
+      const todo = await create();
+      await patch(todo.id, { title: 'a'.repeat(200) }).expect(200);
+      await patch(todo.id, { plannedDate: '2024-02-29' }).expect(200);
+      for (const priority of ['alta', 'media', 'baixa']) {
+        await patch(todo.id, { priority }).expect(200).expect((res) => expect(res.body.priority).toBe(priority));
+      }
+    });
+
+    it('CA-3: PATCH com descrição vazia ou só espaços remove a chave; com texto substitui', async () => {
+      const todo = await create({ description: 'um' });
+      for (const empty of ['', '   ']) {
+        await patch(todo.id, { description: 'dois' }).expect(200).expect((res) => expect(res.body.description).toBe('dois'));
+        const res = await patch(todo.id, { description: empty }).expect(200);
+        expect('description' in res.body).toBe(false);
+        expect(Object.keys((await listTodos())[0])).not.toContain('description');
+      }
+      await patch(todo.id, { description: ' novo ' }).expect(200);
+      expect((await listTodos())[0].description).toBe('novo');
+    });
+
+    it('CA-4: PATCH inválido devolve 400 com a mensagem do campo e não altera nada', async () => {
+      const todo = await create({ description: 'd' });
+      const before = await listTodos();
+      const TITLE = 'title é obrigatório e deve ter de 1 a 200 caracteres';
+      const PRIO = 'plannedDate ou priority inválida';
+      for (const [body, message] of [
+        [{}, 'done é obrigatório e deve ser booleano'],
+        [{ extra: 1 }, 'done é obrigatório e deve ser booleano'],
+        [{ title: 'ok', extra: 1 }, 'corpo inválido'],
+        [{ done: true, title: 'ok' }, 'corpo inválido'],
+        [{ done: true, description: 'x' }, 'corpo inválido'],
+        [{ title: '' }, TITLE],
+        [{ title: 'a'.repeat(201) }, TITLE],
+        [{ title: 'ok', priority: 'alta', plannedDate: '2026-02-30' }, PRIO],
+        [{ plannedDate: '2026-02-30' }, PRIO],
+        [{ priority: 'x' }, PRIO],
+        [{ title: 'ok', description: 'a'.repeat(50001) }, DESC],
+        [{ description: 1 }, DESC],
+        [{ description: null }, DESC],
+        [{ title: '', description: 1 }, TITLE],
+      ] as [unknown, string][]) {
+        await patch(todo.id, body).expect(400).expect(msg(message));
+        expect(await listTodos()).toEqual(before);
+      }
+    });
+
+    it('CA-5: PATCH { done } sozinho alterna a conclusão e { done, title } é recusado', async () => {
+      const todo = await create();
+      await patch(todo.id, { done: true }).expect(200).expect({ ...todo, done: true });
+      await patch(todo.id, { done: false }).expect(200).expect(todo);
+      await patch(todo.id, { done: true, title: 'X' }).expect(400);
+      await patch('abc', {}).expect(400).expect(msg('id deve ser um inteiro positivo'));
+      await patch(999, { title: 'X' }).expect(404);
+      expect(await listTodos()).toEqual([todo]);
+    });
+  });
 });

@@ -9,7 +9,7 @@ export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novame
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
-type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo> };
+type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo>; moved: Set<number> };
 const sessions = new WeakMap<QueryClient, Map<string, Session>>();
 
 function getSession(client: QueryClient, date: string): Session {
@@ -20,7 +20,7 @@ function getSession(client: QueryClient, date: string): Session {
   }
   let session = dates.get(date);
   if (!session) {
-    session = { created: false, updated: new Map(), unqueried: new Map() };
+    session = { created: false, updated: new Map(), unqueried: new Map(), moved: new Set() };
     dates.set(date, session);
   }
   return session;
@@ -41,7 +41,8 @@ function isTodo(value: unknown): value is Todo {
     'plannedDate' in value &&
     plannedDateSchema.safeParse(value.plannedDate).success &&
     'priority' in value &&
-    todoPrioritySchema.safeParse(value.priority).success
+    todoPrioritySchema.safeParse(value.priority).success &&
+    (!('description' in value) || typeof value.description === 'string')
   );
 }
 
@@ -82,8 +83,8 @@ async function fetchTodosBody(signal: AbortSignal, from?: string, to?: string): 
 }
 
 /** Usa o `message` só em erro 4xx com texto (após `trim`); no resto, a mensagem genérica. */
-async function readErrorMessage(response: Response): Promise<string> {
-  if (response.status < 400 || response.status >= 500) return SUBMIT_ERROR;
+async function readErrorMessage(response: Response, fallback = SUBMIT_ERROR): Promise<string> {
+  if (response.status < 400 || response.status >= 500) return fallback;
   try {
     const body: unknown = await response.json();
     if (typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string') {
@@ -93,7 +94,7 @@ async function readErrorMessage(response: Response): Promise<string> {
   } catch {
     // corpo ausente ou que não é JSON
   }
-  return SUBMIT_ERROR;
+  return fallback;
 }
 
 class SubmitResponseError extends Error {}
@@ -116,17 +117,75 @@ async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }):
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  if (!response.ok) throw new Error(UPDATE_ERROR);
+  if (!response.ok) throw new SubmitResponseError(await readErrorMessage(response, UPDATE_ERROR));
   const updated: unknown = await response.json();
-  if (!isTodo(updated) || updated.id !== id ||
-      ('done' in input ? updated.done !== input.done : updated.priority !== input.priority)) throw new Error(UPDATE_ERROR);
+  if (!isTodo(updated) || updated.id !== id || !matchesInput(updated, input)) throw new Error(UPDATE_ERROR);
   return updated;
+}
+
+/** A resposta precisa refletir cada campo enviado (título e descrição aparados; descrição vazia = ausente). */
+function matchesInput(updated: Todo, input: UpdateTodoInput): boolean {
+  if ('done' in input && updated.done !== input.done) return false;
+  if ('title' in input && input.title !== undefined && updated.title !== input.title.trim()) return false;
+  if ('plannedDate' in input && input.plannedDate !== undefined && updated.plannedDate !== input.plannedDate) return false;
+  if ('priority' in input && input.priority !== undefined && updated.priority !== input.priority) return false;
+  if ('description' in input && input.description !== undefined && (updated.description ?? '') !== input.description.trim()) return false;
+  return true;
+}
+
+/** Intervalo de datas que uma sessão de cache cobre; `null` para a lista completa. */
+function sessionBounds(key: string): [string, string] | null {
+  if (key === '__all__' || !key) return null;
+  const [start, end = start] = key.split(':');
+  return [start, end];
+}
+
+/**
+ * Reflete a tarefa atualizada em todos os caches e sessões de intervalo: a que mudou de data sai
+ * dos intervalos que já não a contêm e entra nos que passam a contê-la.
+ */
+function applyToCaches(client: QueryClient, updated: Todo, moved: boolean) {
+  const inside = (bounds: [string, string] | null) => !bounds || (bounds[0] <= updated.plannedDate && updated.plannedDate <= bounds[1]);
+  // Sessões primeiro: o merge do cache consulta `moved` ao publicar a lista nova.
+  if (moved) {
+    for (const [name, session] of sessions.get(client) ?? []) {
+      const bounds = sessionBounds(name);
+      if (!bounds) continue;
+      session.moved.add(updated.id);
+      if (!inside(bounds)) {
+        session.unqueried.delete(updated.id);
+        continue;
+      }
+      const queryKey = bounds[0] === bounds[1] && !name.includes(':') ? ['todos', bounds[0]] : ['todos', bounds[0], bounds[1]];
+      const state = client.getQueryState<Todo[]>(queryKey);
+      session.updated.set(updated.id, updated);
+      if (state?.status !== 'success' && state?.status !== 'error') session.unqueried.set(updated.id, updated);
+    }
+  }
+  for (const [key, data] of client.getQueriesData<Todo[]>({ queryKey: ['todos'] })) {
+    if (!data) continue;
+    const bounds: [string, string] | null = key[1] === 'all' ? null : key.length === 2 ? [String(key[1]), String(key[1])] : [String(key[1]), String(key[2])];
+    if (bounds && !bounds[0]) continue;
+    const has = data.some((todo) => todo.id === updated.id);
+    if (!moved) {
+      if (has) client.setQueryData<Todo[]>(key, data.map((todo) => (todo.id === updated.id ? updated : todo)));
+    } else if (has) {
+      client.setQueryData<Todo[]>(key, inside(bounds) ? data.map((todo) => (todo.id === updated.id ? updated : todo)) : data.filter((todo) => todo.id !== updated.id));
+    } else if (inside(bounds)) {
+      client.setQueryData<Todo[]>(key, [...data, updated]);
+    }
+  }
 }
 
 type TodoRange = { start: string; end: string };
 
+/** Tarefa editada para outra data deixa de valer no intervalo antigo, mesmo que um GET em voo ainda a traga. */
+function stillInRange(bounds: [string, string] | null, session: Session) {
+  return (todo: Todo) => !bounds || !session.moved.has(todo.id) || (bounds[0] <= todo.plannedDate && todo.plannedDate <= bounds[1]);
+}
+
 /** Mescla o que o GET trouxe com o que foi escrito enquanto ele estava em voo. */
-function mergeWithSession(session: Session) {
+function mergeWithSession(session: Session, bounds: [string, string] | null) {
   return (oldData: unknown, newData: unknown) => {
     const current = (oldData ?? []) as Todo[];
     const incoming = newData as Todo[];
@@ -136,7 +195,7 @@ function mergeWithSession(session: Session) {
       known.add(todo.id);
       return true;
     });
-    return [...incoming, ...retained].map((todo) => session.updated.get(todo.id) ?? todo);
+    return [...incoming, ...retained].map((todo) => session.updated.get(todo.id) ?? todo).filter(stillInRange(bounds, session));
   };
 }
 
@@ -157,7 +216,7 @@ export function useWeekTodos(enabled: boolean): Todo[] | undefined {
       if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
       return body.filter(isTodo);
     },
-    structuralSharing: mergeWithSession(session),
+    structuralSharing: mergeWithSession(session, range ? [range.start, range.end] : null),
     retry: false,
     networkMode: 'always',
     staleTime: Infinity,
@@ -196,7 +255,8 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
         known.add(todo.id);
         return true;
       });
-      return [...incoming.map((todo) => session.updated.get(todo.id) ?? todo), ...retained.map((todo) => session.updated.get(todo.id) ?? todo)];
+      return [...incoming.map((todo) => session.updated.get(todo.id) ?? todo), ...retained.map((todo) => session.updated.get(todo.id) ?? todo)]
+        .filter(stillInRange(range ? [range.start, range.end] : [date, date], session));
     },
     retry: false,
     networkMode: 'always',
@@ -316,7 +376,8 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
     }
   }, [client, date, post, range?.start, range?.end, session]);
 
-  const updateTodo = useCallback(async (id: number, input: UpdateTodoInput, beforeConfirm?: (updated: Todo) => void): Promise<boolean> => {
+  /** Com `onError`, a falha vai para quem chamou (mensagem no painel) em vez do alerta global da lista. */
+  const updateTodo = useCallback(async (id: number, input: UpdateTodoInput, beforeConfirm?: (updated: Todo) => void, onError?: (message: string) => void): Promise<boolean> => {
     if (updatingRef.current.has(id)) return false;
     updatingRef.current.add(id);
     setUpdatingIds(new Set(updatingRef.current));
@@ -343,12 +404,12 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
       client.setQueryData<Todo[]>(['todos', 'all'], (current) =>
         current?.map((todo) => (todo.id === id ? updated : todo)),
       );
-      client.setQueriesData<Todo[]>({ queryKey: ['todos'] }, (current) =>
-        current?.map((todo) => (todo.id === id ? updated : todo)),
-      );
+      applyToCaches(client, updated, 'plannedDate' in input && input.plannedDate !== undefined);
       return true;
-    } catch {
-      setUpdateError(UPDATE_ERROR);
+    } catch (failure) {
+      const message = failure instanceof SubmitResponseError ? failure.message : UPDATE_ERROR;
+      if (onError) onError(message);
+      else setUpdateError(message);
       return false;
     } finally {
       updatingRef.current.delete(id);

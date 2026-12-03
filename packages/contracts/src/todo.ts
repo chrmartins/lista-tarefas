@@ -9,10 +9,19 @@ export interface Todo {
   /** Data de calendário, sem fuso horário. */
   plannedDate: string;
   priority: TodoPriority;
+  /** Texto livre; a chave não existe quando não há descrição. */
+  description?: string;
 }
 
 export const MAX_TITLE_LENGTH = 200;
 export const INVALID_TITLE_MESSAGE = 'title é obrigatório e deve ter de 1 a 200 caracteres';
+
+export const MAX_DESCRIPTION_LENGTH = 50000;
+export const INVALID_DESCRIPTION_MESSAGE = 'description deve ser texto de até 50.000 caracteres';
+
+const trimmedDescriptionSchema = z.string().trim().max(MAX_DESCRIPTION_LENGTH);
+/** Texto aparado de até 50.000 caracteres; vazio vira ausente. */
+export const descriptionSchema = trimmedDescriptionSchema.transform((value) => (value === '' ? undefined : value));
 
 export const plannedDateSchema = z.iso.date();
 export const todoPrioritySchema = z.enum(['alta', 'media', 'baixa']);
@@ -22,6 +31,7 @@ export const finalCreateTodoSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
   plannedDate: plannedDateSchema,
   priority: todoPrioritySchema.optional(),
+  description: descriptionSchema.optional(),
 });
 
 export const createTodoSchema = finalCreateTodoSchema;
@@ -31,9 +41,19 @@ export const todoDateRangeSchema = z.object({
   to: plannedDateSchema,
 }).refine(({ from, to }) => from <= to);
 
+export const EDIT_TODO_KEYS = ['title', 'plannedDate', 'priority', 'description'] as const;
+
+// Na edição, descrição vazia é mantida como '' (o serviço a trata como remoção).
+export const editTodoSchema = z.strictObject({
+  title: z.string().trim().min(1).max(MAX_TITLE_LENGTH),
+  plannedDate: plannedDateSchema,
+  priority: todoPrioritySchema,
+  description: trimmedDescriptionSchema,
+}).partial().refine((value) => EDIT_TODO_KEYS.some((key) => value[key] !== undefined));
+
 export const updateTodoSchema = z.union([
   z.strictObject({ done: z.boolean() }),
-  z.strictObject({ priority: todoPrioritySchema }),
+  editTodoSchema,
 ]);
 
 export type CreateTodoInput = z.infer<typeof createTodoSchema>;

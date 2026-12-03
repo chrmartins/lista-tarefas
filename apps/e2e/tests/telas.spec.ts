@@ -84,3 +84,82 @@ for (const estado of ['vazia', 'com-tarefas', 'carregando', 'erro'] as const) {
   }
 }
 }
+
+// Painel de detalhes (TESTE-7): fechado, em leitura com descrição longa e sem descrição.
+const descricaoLonga = Array.from({ length: 40 }, (_, linha) => `Linha ${linha + 1}: combinar a pauta, revisar os números e anotar o que falta.`).join('\n')
+  + '\nGuia completo em https://exemplo.com/guia/de/estudo, depois (https://exemplo.com/outro).\nAtalho <b>não</b> vira negrito.';
+const tarefasDetalhes = [
+  { id: 11, title: 'Preparar a reunião', done: false, createdAt: '2025-12-20T12:00:00.000Z', plannedDate: '2026-01-01', priority: 'alta', description: descricaoLonga },
+  { id: 12, title: 'Responder e-mails', done: false, createdAt: '2025-12-21T12:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' },
+  { id: 13, title: 'Regar as plantas', done: true, createdAt: '2025-12-22T12:00:00.000Z', plannedDate: '2026-01-01', priority: 'baixa', description: 'Duas vezes por semana.' },
+];
+
+for (const estado of ['detalhes-fechado', 'detalhes-leitura', 'detalhes-sem-descricao'] as const) {
+  for (const dimensao of [
+    { nome: 'celular', width: 375, height: 812 },
+    { nome: 'desktop', width: 1280, height: 800 },
+  ]) {
+    test(`${estado}-dark-${dimensao.nome}`, async ({ page }) => {
+      await page.setViewportSize({ width: dimensao.width, height: dimensao.height });
+      await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+      await page.clock.setFixedTime(new Date('2026-01-01T12:00:00.000Z'));
+      await page.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok' } }));
+      await page.route((url) => url.pathname === '/api/todos', (route) => route.fulfill({ json: tarefasDetalhes }));
+      await page.goto('/');
+      await expect(page.getByText('API: ok')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Detalhes de Responder e-mails' })).toBeVisible();
+      if (estado === 'detalhes-leitura') {
+        await page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' }).click();
+        await expect(page.getByRole('region', { name: 'Detalhes de Preparar a reunião' })).toBeFocused();
+      }
+      if (estado === 'detalhes-sem-descricao') {
+        await page.getByRole('button', { name: 'Detalhes de Responder e-mails' }).click();
+        await expect(page.getByText('Sem descrição.')).toBeVisible();
+      }
+      if (!telasDir) throw new Error('TELAS_DIR é obrigatório');
+      await mkdir(telasDir, { recursive: true });
+      await writeFile(join(telasDir, `${estado}-dark-${dimensao.nome}.png`), await page.screenshot({ fullPage: true }), { flag: 'wx' });
+    });
+  }
+}
+
+// Edição no painel (TESTE-7): campos, contador perto do limite, aviso de descartar e erro ao salvar.
+for (const estado of ['edicao-campos', 'edicao-contador', 'edicao-descartar', 'edicao-erro'] as const) {
+  for (const dimensao of [
+    { nome: 'celular', width: 375, height: 812 },
+    { nome: 'desktop', width: 1280, height: 800 },
+  ]) {
+    test(`${estado}-dark-${dimensao.nome}`, async ({ page }) => {
+      await page.setViewportSize({ width: dimensao.width, height: dimensao.height });
+      await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+      await page.clock.setFixedTime(new Date('2026-01-01T12:00:00.000Z'));
+      await page.route('**/api/health', (route) => route.fulfill({ json: { status: 'ok' } }));
+      await page.route((url) => url.pathname === '/api/todos', (route) => route.fulfill({ json: tarefasDetalhes }));
+      await page.route((url) => url.pathname === '/api/todos/11', (route) => route.fulfill({ status: 500, json: { message: 'falha' } }));
+      await page.goto('/');
+      await expect(page.getByText('API: ok')).toBeVisible();
+      await page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' }).click();
+      const painel = page.getByRole('region', { name: 'Detalhes de Preparar a reunião' });
+      await painel.getByRole('button', { name: 'Editar' }).click();
+      await expect(painel.getByLabel('Título')).toBeFocused();
+      if (estado === 'edicao-contador') {
+        await painel.getByLabel('Descrição').fill('a'.repeat(49500));
+        await expect(painel.getByText('49.500/50.000')).toBeVisible();
+      }
+      if (estado === 'edicao-descartar') {
+        await painel.getByLabel('Título').fill('Preparar a reunião de segunda');
+        await page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' }).click();
+        await expect(painel.getByRole('alertdialog')).toBeVisible();
+      }
+      if (estado === 'edicao-erro') {
+        await painel.getByLabel('Título').fill('Preparar a reunião de segunda');
+        await painel.getByRole('button', { name: 'Salvar' }).click();
+        await expect(painel.getByRole('alert')).toContainText('Não foi possível atualizar a tarefa');
+      }
+      if (!telasDir) throw new Error('TELAS_DIR é obrigatório');
+      await mkdir(telasDir, { recursive: true });
+      await writeFile(join(telasDir, `${estado}-dark-${dimensao.nome}.png`), await page.screenshot({ fullPage: true }), { flag: 'wx' });
+    });
+  }
+}
