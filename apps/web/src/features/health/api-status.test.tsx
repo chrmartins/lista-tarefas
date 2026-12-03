@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HomePage from '../../app/page';
 import { ApiStatus } from './api-status';

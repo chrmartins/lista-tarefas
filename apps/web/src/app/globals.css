@@ -1,12 +1,30 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-ui-surface: var(--color-surface);
+  --color-ui-surface-raised: var(--color-surface-raised);
+  --color-ui-ink: var(--color-ink);
+  --color-ui-muted: var(--color-muted);
+  --color-ui-faint: var(--color-faint);
+  --color-ui-primary: var(--color-primary);
+  --radius-control: var(--radius-sm);
+  --radius-card: var(--radius-lg);
+  --radius-pill: 999px;
+}
+
 :root {
   color-scheme: light;
+  /* Escala a interface sem interferir no zoom ou no tamanho preferido do navegador. */
+  font-size: 80%;
   --font-ui: "Avenir Next", Avenir, "Segoe UI", sans-serif;
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --type-caption: 0.72rem;
   --type-small: 0.84rem;
   --type-body: 1rem;
-  --type-heading: clamp(1.55rem, 6vw, 2rem);
-  --type-display: clamp(2rem, 8vw, 3.25rem);
+  --type-heading: clamp(1.55rem, 4.8vw, 2rem);
+  --type-display: clamp(2rem, 6.4vw, 3.25rem);
   --weight-medium: 600;
   --weight-label: 700;
   --weight-strong: 750;
@@ -70,12 +88,10 @@
 }
 
 html {
-  min-width: 320px;
   background: var(--color-canvas);
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
   margin: 0;
   color: var(--color-ink);
@@ -88,13 +104,11 @@ body {
   transition: background-color var(--duration-normal) var(--ease-out), color var(--duration-normal) var(--ease-out);
 }
 
-button,
-input {
-  font: inherit;
-}
-
-button {
-  color: inherit;
+@layer base {
+  button,
+  input {
+    font: inherit;
+  }
 }
 
 button:focus-visible,
@@ -106,7 +120,7 @@ input:focus-visible {
 .page-shell {
   width: min(100% - 2rem, 48rem);
   margin-inline: auto;
-  padding-block: clamp(2rem, 8vh, 5.5rem) 4rem;
+  padding-block: clamp(2rem, 6.4vh, 5.5rem) 4rem;
 }
 
 .hero {
@@ -116,6 +130,10 @@ input:focus-visible {
   gap: var(--space-4);
   margin: 0 0 var(--space-6);
   padding-inline: var(--space-2);
+}
+
+.hero > div {
+  min-width: 0;
 }
 
 .brand-mark {
@@ -190,10 +208,7 @@ input:focus-visible {
 }
 
 .todos-card {
-  padding: clamp(1.15rem, 5vw, 2.5rem);
-  border: 1px solid color-mix(in srgb, var(--color-line) 82%, transparent);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border-color: color-mix(in srgb, var(--color-line) 82%, transparent);
   box-shadow: 0 1.5rem 4rem rgb(var(--color-shadow) / 0.09), 0 0.15rem 0.5rem rgb(var(--color-shadow) / 0.04);
   transition: background-color var(--duration-normal), border-color var(--duration-normal), box-shadow var(--duration-normal);
 }
@@ -245,15 +260,8 @@ input:focus-visible {
 }
 
 .todo-form input[type="text"] {
-  flex: 1 1 12rem;
-  width: 100%;
-  min-width: 0;
-  min-height: 3.2rem;
-  padding: 0.7rem var(--space-control-inline);
-  border: 1px solid var(--color-faint);
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  background: var(--color-surface-raised);
+  /* Mantém a legibilidade e, com fonte padrão de 16px, evita zoom automático no iOS. */
+  font-size: 1.25rem;
   transition: border-color var(--duration-fast), background-color var(--duration-normal), box-shadow var(--duration-fast);
 }
 
@@ -270,20 +278,7 @@ input:focus-visible {
 }
 
 .add-button {
-  display: inline-flex;
   flex: 0 0 auto;
-  justify-content: center;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 3.2rem;
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius-sm);
-  color: var(--color-surface);
-  background: var(--color-primary);
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 750;
   transition: background-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
 }
 
@@ -352,19 +347,6 @@ input:focus-visible {
 }
 
 .todo-filters button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.55rem;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--color-faint);
-  border-radius: var(--radius-pill);
-  color: var(--color-muted);
-  background: var(--color-surface);
-  cursor: pointer;
-  font-size: 0.84rem;
-  font-weight: 700;
   transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
 }
 
@@ -405,6 +387,7 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   color: var(--color-ink);
   background: var(--color-surface-raised);
+  font-size: 1.25rem;
   overflow-wrap: anywhere;
   text-decoration-color: transparent;
   text-decoration-line: line-through;
@@ -429,8 +412,8 @@ input:focus-visible {
 .todo-item input[type="checkbox"] {
   position: relative;
   flex: 0 0 auto;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.875rem;
+  height: 1.875rem;
   margin: 0.12rem 0 0;
   appearance: none;
   border: 1.5px solid var(--color-faint);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 export type ApiHealth = 'loading' | 'ok' | 'unavailable';
 
@@ -17,15 +17,16 @@ export async function checkApiHealth(signal?: AbortSignal): Promise<boolean> {
 }
 
 export function useApiHealth(): ApiHealth {
-  const [health, setHealth] = useState<ApiHealth>('loading');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void checkApiHealth(controller.signal).then((ok) => {
-      if (!controller.signal.aborted) setHealth(ok ? 'ok' : 'unavailable');
-    });
-    return () => controller.abort();
-  }, []);
-
-  return health;
+  const query = useQuery({
+    queryKey: ['health'],
+    queryFn: ({ signal }) => checkApiHealth(signal),
+    retry: false,
+    networkMode: 'always',
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retryOnMount: false,
+  });
+  return query.isPending ? 'loading' : query.data ? 'ok' : 'unavailable';
 }

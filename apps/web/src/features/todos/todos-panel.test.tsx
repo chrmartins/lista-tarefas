@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -90,6 +91,29 @@ describe('TodosPanel', () => {
     expect(input).toHaveValue('   ');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription(VALIDATION.message);
+  });
+
+  it('CA-3: espaços preservam a lista e o campo sem enviar POST nem criar tarefa', async () => {
+    const fetchMock = mockApi([todo(1, 'Primeira'), { ...todo(2, 'Segunda'), done: true }]);
+    render(<TodosPanel />);
+    await screen.findByRole('checkbox', { name: 'Segunda' });
+    const itemsBefore = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(itemsBefore).toEqual(['Primeira', 'Segunda']);
+    expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
+
+    submit('   ');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(VALIDATION.message);
+    const input = screen.getByLabelText('Nova tarefa');
+    expect(input).toHaveValue('   ');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(VALIDATION.message);
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(itemsBefore);
+    expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);
   });
 
   it('falha de rede no POST: mostra mensagem genérica e reabilita o botão', async () => {

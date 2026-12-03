@@ -12,6 +12,13 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 5. Exponha carregamento, erro e sucesso na UI. Associe labels aos campos e use roles/atributos ARIA adequados.
 6. Consulte `apps/web/AGENTS.md` e a documentação instalada do Next em `node_modules/next/dist/docs/` antes de alterar código Next.
 
+## Cuidados da interface
+
+- Ao precisar preservar uma trava síncrona de envio duplo, confira quando a validação do formulário cede o controle: no formulário atual, `getValues()` e `safeParse` validam no evento antes de iniciar o POST.
+- No Tailwind v4 atual, `globals.css` importa `theme.css` e `utilities.css` sem preflight para preservar o reset; mantenha regras base em camada para não sobrepor utilidades.
+- Com movimento reduzido, `animation: none` cancela sem `animationend`: limpe estados que dependem do evento e não crie saídas dependentes dele. Animações iniciadas por `element.animate()` precisam ser canceladas explicitamente quando a preferência muda.
+- Um filtro selecionado não deve depender apenas da cor: o atual inclui marca decorativa `aria-hidden`, preservando o nome acessível.
+
 ## Referências e exemplo
 
 - Página: `apps/web/src/app/page.tsx`

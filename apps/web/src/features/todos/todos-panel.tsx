@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
-import type { Todo } from '@lista-tarefas/contracts';
+import { useForm } from 'react-hook-form';
+import { createTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo } from '@lista-tarefas/contracts';
+import { Button } from '../../components/ui/button';
+import { Card } from '../../components/ui/card';
+import { Input } from '../../components/ui/input';
 import { LOAD_ERROR, useTodos } from './use-todos';
-
-const FILTERS = ['Todas', 'Pendentes', 'Concluídas'] as const;
-type TodoFilter = (typeof FILTERS)[number];
+import { FILTERS, useTodoFilter, type TodoFilter } from './filter-store';
 
 function matchesFilter(todo: Todo, filter: TodoFilter) {
   return filter === 'Todas' || (filter === 'Concluídas' ? todo.done : !todo.done);
@@ -36,9 +38,12 @@ function LoadingSkeleton() {
 
 export function TodosPanel() {
   const { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError } = useTodos();
-  const [title, setTitle] = useState('');
-  const [filter, setFilter] = useState<TodoFilter>('Todas');
-  const filterRef = useRef<TodoFilter>('Todas');
+  const { register, getValues, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
+    defaultValues: { title: '' },
+  });
+  const formError = errors.title?.message ?? error;
+  const { filter, setFilter } = useTodoFilter();
+  const filterRef = useRef<TodoFilter>(filter);
   const todosRef = useRef(todos);
   const [createdIds, setCreatedIds] = useState<Set<number>>(() => new Set());
   const [exitingIds, setExitingIds] = useState<Set<number>>(() => new Set());
@@ -71,6 +76,7 @@ export function TodosPanel() {
   }, []);
 
   useLayoutEffect(() => {
+    filterRef.current = filter;
     todosRef.current = todos;
     const oldRects = previousRects.current;
     previousRects.current = new Map();
@@ -99,9 +105,16 @@ export function TodosPanel() {
     );
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submitTodo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
+    const values = getValues();
+    if (!createTodoSchema.safeParse(values).success) {
+      setError('title', { type: 'validate', message: INVALID_TITLE_MESSAGE });
+      return;
+    }
+    clearErrors('title');
+    const { title } = values;
     const created = await addTodo(title, (confirmed) => {
       if (!todosRef.current.some((todo) => todo.id === confirmed.id) &&
           !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -109,7 +122,7 @@ export function TodosPanel() {
       }
     });
     if (created) {
-      setTitle('');
+      reset();
     }
   }
 
@@ -154,7 +167,7 @@ export function TodosPanel() {
   }
 
   return (
-    <section className="todos-card" aria-label="Suas tarefas">
+    <Card aria-label="Suas tarefas">
       <div className="section-heading">
         <div>
           <p className="eyebrow">UM PASSO DE CADA VEZ</p>
@@ -163,24 +176,23 @@ export function TodosPanel() {
         <span className="heading-spark" aria-hidden="true">✳</span>
       </div>
 
-      <form className="todo-form" onSubmit={(event) => void handleSubmit(event)} aria-busy={submitting}>
+      <form className="todo-form" onSubmit={(event) => void submitTodo(event)} aria-busy={submitting}>
         <label htmlFor={inputId}>Nova tarefa</label>
         <div className="todo-form-row">
-          <input
+          <Input
             id={inputId}
             type="text"
             autoComplete="off"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            {...register('title')}
+            aria-invalid={formError ? true : undefined}
+            aria-describedby={formError ? errorId : undefined}
             placeholder="Ex.: caminhar por 20 minutos"
           />
-          <button type="submit" className="add-button" disabled={submitting}>
+          <Button type="submit" disabled={submitting}>
             <span aria-hidden="true">+</span> Adicionar
-          </button>
+          </Button>
         </div>
-        {error && <p id={errorId} role="alert" className="todo-error">{error}</p>}
+        {formError && <p id={errorId} role="alert" className="todo-error">{formError}</p>}
       </form>
 
       <div className="list-heading">
@@ -207,9 +219,10 @@ export function TodosPanel() {
         <>
           <div className="todo-filters" role="group" aria-label="Filtrar tarefas">
             {FILTERS.map((option) => (
-              <button
+              <Button
                 key={option}
                 type="button"
+                variant="filter"
                 aria-pressed={filter === option}
                 onClick={() => changeFilter(option)}
               >
@@ -217,7 +230,7 @@ export function TodosPanel() {
                   <span className="filter-selected-mark" aria-hidden="true">✓</span>
                 )}
                 {option}
-              </button>
+              </Button>
             ))}
           </div>
           {filteredTodos.length === 0 && (
@@ -268,6 +281,6 @@ export function TodosPanel() {
         </>
       )}
       {updateError && <p role="alert" className="todo-error update-error">{updateError}</p>}
-    </section>
+    </Card>
   );
 }

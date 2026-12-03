@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { CreateTodoInput, Todo, UpdateTodoInput } from '@lista-tarefas/contracts';
 
 export const TODOS_URL = '/api/todos';
@@ -7,6 +8,18 @@ export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novame
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
+const TODOS_KEY = ['todos'] as const;
+type Session = { created: boolean; updated: Map<number, Todo> };
+const sessions = new WeakMap<QueryClient, Session>();
+
+function getSession(client: QueryClient): Session {
+  let session = sessions.get(client);
+  if (!session) {
+    session = { created: false, updated: new Map() };
+    sessions.set(client, session);
+  }
+  return session;
+}
 
 function isTodo(value: unknown): value is Todo {
   return (
@@ -73,41 +86,73 @@ async function readErrorMessage(response: Response): Promise<string> {
   return SUBMIT_ERROR;
 }
 
+class SubmitResponseError extends Error {}
+
+async function postTodo(title: string): Promise<Todo> {
+  const input: CreateTodoInput = { title };
+  const response = await fetch(TODOS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new SubmitResponseError(await readErrorMessage(response));
+  const created: unknown = await response.json();
+  if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
+  return created;
+}
+
+async function patchTodo({ id, done }: { id: number; done: boolean }): Promise<Todo> {
+  const input: UpdateTodoInput = { done };
+  const response = await fetch(`${TODOS_URL}/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(UPDATE_ERROR);
+  const updated: unknown = await response.json();
+  if (!isTodo(updated) || updated.id !== id || updated.done !== done) throw new Error(UPDATE_ERROR);
+  return updated;
+}
+
 export function useTodos() {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [status, setStatus] = useState<TodosStatus>('loading');
+  const client = useQueryClient();
+  const session = getSession(client);
+  const query = useQuery({
+    queryKey: TODOS_KEY,
+    queryFn: async ({ signal }) => {
+      const body = await fetchTodosBody(signal);
+      if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
+      return body.filter(isTodo);
+    },
+    // Executa na publicação do cache, não na resolução do fetch: uma escrita
+    // confirmada entre essas etapas também precisa entrar na reconciliação.
+    structuralSharing: (oldData, newData) => {
+      const current = (oldData ?? []) as Todo[];
+      const incoming = newData as Todo[];
+      const known = new Set(incoming.map((todo) => todo.id));
+      return [...incoming.map((todo) => session.updated.get(todo.id) ?? todo), ...current.filter((todo) => !known.has(todo.id))];
+    },
+    retry: false,
+    networkMode: 'always',
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retryOnMount: false,
+  });
+  const todos = query.data ?? [];
+  const status: TodosStatus = query.fetchStatus === 'fetching' || query.isPending
+    ? 'loading'
+    : query.isError && !session.created ? 'error' : 'ready';
+  const { mutateAsync: post } = useMutation({ mutationFn: (request: Promise<Todo>) => request, retry: false, networkMode: 'always' });
+  const { mutateAsync: patch } = useMutation({ mutationFn: (request: Promise<Todo>) => request, retry: false, networkMode: 'always' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [updatingIds, setUpdatingIds] = useState<Set<number>>(() => new Set());
   const updatingRef = useRef(new Set<number>());
-  // Um GET iniciado antes do PATCH pode trazer uma versão antiga da tarefa.
-  const updatedRef = useRef(new Map<number, Todo>());
   // Trava síncrona: o estado `submitting` só muda no re-render, tarde para um Enter/clique duplo.
   const sendingRef = useRef(false);
-  // Já houve um POST bem-sucedido: o GET que falhar depois disso não pode trazer o erro de carga de volta.
-  const createdRef = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const body = await fetchTodosBody(controller.signal);
-        if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
-        const fromServer = body.filter(isTodo);
-        // Mescla pelo id: servidor primeiro, depois as criadas na sessão que ele ainda não conhece.
-        setTodos((current) => {
-          const known = new Set(fromServer.map((todo) => todo.id));
-          return [...fromServer.map((todo) => updatedRef.current.get(todo.id) ?? todo), ...current.filter((todo) => !known.has(todo.id))];
-        });
-        setStatus('ready');
-      } catch {
-        if (!controller.signal.aborted) setStatus(createdRef.current ? 'ready' : 'error');
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, []);
 
   /** Devolve a tarefa criada; em falha, `error` traz a mensagem. */
   const addTodo = useCallback(async (title: string, beforeConfirm?: (created: Todo) => void): Promise<Todo | null> => {
@@ -116,34 +161,24 @@ export function useTodos() {
     setSubmitting(true);
     setError(null);
     try {
-      const input: CreateTodoInput = { title };
-      const response = await fetch(TODOS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-      if (!response.ok) {
-        setError(await readErrorMessage(response));
-        return null;
-      }
-      const created: unknown = await response.json();
-      if (!isTodo(created)) throw new Error(SUBMIT_ERROR);
+      // Dispara a requisição antes da primeira pausa, como no fluxo original.
+      const created = await post(postTodo(title));
       beforeConfirm?.(created);
       // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
-      setTodos((current) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
+      client.setQueryData<Todo[]>(TODOS_KEY, (current = []) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
       // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading` e,
-      // se ele falhar depois, o catch do GET usa `createdRef` para não mostrar o erro.
-      createdRef.current = true;
-      setStatus((current) => (current === 'error' ? 'ready' : current));
+      // se ele falhar depois, a sessão impede que o erro de carga reapareça.
+      session.created = true;
       return created;
-    } catch {
-      setError(SUBMIT_ERROR);
+    } catch (failure) {
+      // Só o erro de HTTP 4xx validado pela função de mutação contém mensagem específica.
+      setError(failure instanceof SubmitResponseError ? failure.message : SUBMIT_ERROR);
       return null;
     } finally {
       sendingRef.current = false;
       setSubmitting(false);
     }
-  }, []);
+  }, [client, post, session]);
 
   const updateTodo = useCallback(async (id: number, done: boolean, beforeConfirm?: (updated: Todo) => void): Promise<boolean> => {
     if (updatingRef.current.has(id)) return false;
@@ -151,18 +186,10 @@ export function useTodos() {
     setUpdatingIds(new Set(updatingRef.current));
     setUpdateError(null);
     try {
-      const input: UpdateTodoInput = { done };
-      const response = await fetch(`${TODOS_URL}/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-      if (!response.ok) throw new Error(UPDATE_ERROR);
-      const updated: unknown = await response.json();
-      if (!isTodo(updated) || updated.id !== id || updated.done !== done) throw new Error(UPDATE_ERROR);
+      const updated = await patch(patchTodo({ id, done }));
       beforeConfirm?.(updated);
-      updatedRef.current.set(id, updated);
-      setTodos((current) => current.map((todo) => (todo.id === id ? updated : todo)));
+      session.updated.set(id, updated);
+      client.setQueryData<Todo[]>(TODOS_KEY, (current = []) => current.map((todo) => (todo.id === id ? updated : todo)));
       return true;
     } catch {
       setUpdateError(UPDATE_ERROR);
@@ -171,7 +198,7 @@ export function useTodos() {
       updatingRef.current.delete(id);
       setUpdatingIds(new Set(updatingRef.current));
     }
-  }, []);
+  }, [client, patch, session]);
 
   return { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError };
 }

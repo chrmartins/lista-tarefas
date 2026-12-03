@@ -10,3 +10,9 @@
 - [TESTE-2 · verificar] Ao verificar eventos de transição por texto do botão, permita conteúdo decorativo `aria-hidden` (como o check visual do filtro), que também entra em `textContent` e não altera seu nome acessível.
 - [TESTE-2 · implementar] Animações criadas com `element.animate()` não são canceladas pela regra CSS de movimento reduzido; é necessário cancelar as instâncias ativas ao mudar a preferência.
 - [TESTE-2 · verificar] Ao comparar feedback de checkbox desabilitado após hover, aguarde também o fim da transição de `box-shadow`; a de `transform` pode terminar antes.
+- [TESTE-3 · implementar] O gerador `telas.spec.ts` não sobrescreve imagens: use outro `TELAS_DIR` nas comparações e preserve `01-zod-formulario-api/telas/antes/` até aprovação da entrega 03.
+- [TESTE-3 · implementar] `handleSubmit` do react-hook-form adia o POST, contrariando os testes existentes de envio duplo síncrono; validar `getValues()` pelo Zod no próprio evento preserva a trava anterior.
+- [TESTE-3 · verificar] O evento `close` do Playwright passa a página ao callback; em `Promise<void>`, use `() => resolve()` em vez de passar `resolve` diretamente.
+- [TESTE-3 · implementar] Nos testes web com relógio falso, o scheduler padrão de notificações do TanStack Query adiciona um timer; `notifyManager.setScheduler(queueMicrotask)` no setup mantém as expectativas temporais sem alterar a aplicação.
+- [TESTE-3 · implementar] Tailwind v4 pode importar apenas `theme.css` e `utilities.css`, sem preflight, para manter o reset anterior; regras base não podem sobrescrever as utilidades fora de uma camada.
+- [TESTE-3 · verificar] As capturas usam `fullPage: true`: a altura do PNG pode superar a altura do viewport; compare as dimensões e os pixels de cada par, não apenas o viewport configurado.
