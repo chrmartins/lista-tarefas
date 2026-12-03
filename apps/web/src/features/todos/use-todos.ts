@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { plannedDateSchema, todoPrioritySchema, type CreateTodoInput, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
-import { useTodoFilter } from './filter-store';
+import { useTodoFilter, weekRange } from './filter-store';
 
 export const TODOS_URL = '/api/todos';
 export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
@@ -125,6 +125,50 @@ async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }):
 
 type TodoRange = { start: string; end: string };
 
+/** Mescla o que o GET trouxe com o que foi escrito enquanto ele estava em voo. */
+function mergeWithSession(session: Session) {
+  return (oldData: unknown, newData: unknown) => {
+    const current = (oldData ?? []) as Todo[];
+    const incoming = newData as Todo[];
+    const known = new Set(incoming.map((todo) => todo.id));
+    const retained = [...current, ...session.unqueried.values()].filter((todo) => {
+      if (known.has(todo.id)) return false;
+      known.add(todo.id);
+      return true;
+    });
+    return [...incoming, ...retained].map((todo) => session.updated.get(todo.id) ?? todo);
+  };
+}
+
+/**
+ * Tarefas da semana do dia aberto para a faixa de dias: mesma chave de cache da visão Semana,
+ * sem relação com o estado da lista. `undefined` enquanto carrega ou se falhar.
+ */
+export function useWeekTodos(enabled: boolean): Todo[] | undefined {
+  const client = useQueryClient();
+  const { date } = useTodoFilter();
+  const range = date ? weekRange(date) : undefined;
+  const session = getSession(client, range ? `${range.start}:${range.end}` : '');
+  const query = useQuery({
+    queryKey: ['todos', range?.start ?? '', range?.end ?? ''],
+    enabled: Boolean(enabled && range),
+    queryFn: async ({ signal }) => {
+      const body = await fetchTodosBody(signal, range?.start, range?.end);
+      if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
+      return body.filter(isTodo);
+    },
+    structuralSharing: mergeWithSession(session),
+    retry: false,
+    networkMode: 'always',
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retryOnMount: false,
+  });
+  return enabled && query.isSuccess ? query.data : undefined;
+}
+
 export function useTodos({ includeOverdue = false, range }: { includeOverdue?: boolean; range?: TodoRange } = {}) {
   const client = useQueryClient();
   const { date, today } = useTodoFilter();
@@ -237,6 +281,19 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
         // Não inicializa o cache de um dia não consultado nem encobre erro de outro dia.
         targetSession.unqueried.set(created.id, created);
       }
+      if (!range && date) {
+        // Faixa de dias: a semana do dia aberto, se já consultada ou em voo.
+        const week = weekRange(date);
+        if (week.start <= targetDate && targetDate <= week.end) {
+          const weekKey = ['todos', week.start, week.end] as const;
+          const weekState = client.getQueryState<Todo[]>(weekKey);
+          if (weekState?.status === 'success') {
+            client.setQueryData<Todo[]>(weekKey, (current = []) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
+          } else if (weekState?.status !== 'error') {
+            getSession(client, `${week.start}:${week.end}`).unqueried.set(created.id, created);
+          }
+        }
+      }
       const allState = client.getQueryState<Todo[]>(['todos', 'all']);
       if (allState?.status === 'success') {
         client.setQueryData<Todo[]>(['todos', 'all'], (current = []) =>
@@ -274,6 +331,10 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
       originSession.updated.set(id, updated);
       if (originSession.unqueried.has(id)) originSession.unqueried.set(id, updated);
       allSession.updated.set(id, updated);
+      if (!range && date) {
+        const week = weekRange(date);
+        getSession(client, `${week.start}:${week.end}`).updated.set(id, updated);
+      }
       if (session.unqueried.has(id)) session.unqueried.set(id, updated);
       // Não transforme a falha do GET em sucesso ao salvar o PATCH.
       if (!query.isError || session.created) {

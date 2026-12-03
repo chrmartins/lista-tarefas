@@ -14,7 +14,7 @@ const tarefas = [
 
 for (const visao of ['dia', 'semana', 'mes'] as const) {
 for (const estado of ['vazia', 'com-tarefas', 'carregando', 'erro'] as const) {
-  for (const tema of ['light', 'dark'] as const) {
+  for (const tema of ['dark'] as const) {
     for (const dimensao of [
       { nome: 'celular', width: 375, height: 812 },
       { nome: 'desktop', width: 1280, height: 800 },

@@ -34,6 +34,24 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(importancia).toHaveValue('baixa');
   });
 
+  await test.step('vê a faixa com sete dias e o dia aberto destacado', async () => {
+    const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');
+    await expect(dias).toHaveCount(7);
+    await expect(dias.and(page.locator('[aria-pressed="true"]'))).toHaveCount(1);
+    await expect(page.getByRole('textbox', { name: 'Nova tarefa' })).toHaveAttribute('placeholder', /^O que você vai fazer (na|no) /);
+  });
+
+  await test.step('clica noutro dia da faixa e abre esse dia', async () => {
+    const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');
+    const aberto = dias.and(page.locator('[aria-pressed="true"]'));
+    const nome = (await dias.and(page.locator('[aria-pressed="false"]')).first().getAttribute('aria-label'))!;
+    const outro = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button', { name: nome, exact: true });
+    await outro.click();
+    await expect(aberto).toHaveCount(1);
+    await expect(outro).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Data planejada')).toHaveValue((await nav.locator('time').getAttribute('datetime'))!);
+  });
+
   await test.step('volta a hoje e ao dia da tarefa', async () => {
     await nav.getByRole('button', { name: 'Hoje' }).click();
     await expect(page.getByRole('checkbox', { name: titulo })).toHaveCount(0);

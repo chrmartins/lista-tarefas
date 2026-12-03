@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { render } from '../../test-utils';
+import { render, withoutWeekStrip } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -22,7 +22,7 @@ function mockApi(list: Todo[] | Error, post: () => Promise<Response> = () => Pro
         ? Promise.reject(list)
         : Promise.resolve(Response.json(list)),
   );
-  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('fetch', withoutWeekStrip(fetchMock));
   return fetchMock;
 }
 

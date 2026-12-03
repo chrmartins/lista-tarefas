@@ -24,8 +24,11 @@
 - [TESTE-4/04 · implementar] Testing Library getByRole não aceita `exact` (só Playwright): use regex `/^Semana$/`. `pnpm test:e2e <arquivo> --repeat-each=2` repassa argumentos ao Playwright; `pnpm test:acceptance:e2e` não. Na jornada, ache o marcador "Atrasada desde" pelo listitem da tarefa (execuções repetidas acumulam atrasadas da mesma data). telas.spec.ts gera Dia e Semana; apague do diretório novo as imagens que não são da spec.
 
 - [TESTE-4/05 · implementar] `pnpm test:telas --grep "mes-"` repassa o filtro (sem `^`: o título inclui o arquivo) e gera só os estados do Mês; `input type="month"` mostra o mês em inglês no Chromium (locale do navegador), por isso o título do mês em português fica ao lado. Mock de fetch pendente não pode reutilizar um mesmo `Response` entre consultas: o corpo só lê uma vez.
+- [TESTE-5 · implementar] `pnpm test` usa as portas 3000/3001 por padrão no Playwright; com elas ocupadas rode `WEB_PORT=3100 API_PORT=3101 pnpm test`. Testes de componente que contam `fetch` devem passar o mock por `withoutWeekStrip` (`test-utils.tsx`), pois a faixa de dias faz uma GET extra da semana.
 
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.
 - [TESTE-4 · implementar] `apps/e2e/tests/acessibilidade.spec.ts` já mede estilos e animação no navegador; avaliar cobertura apropriada em componente e inspeção visual.
+- [TESTE-5 · revisar] 4 warnings de lint `no-base-to-string` já existentes na base: `apps/web/src/features/todos/agenda-criacao.test.tsx` (linhas 13, 79, 96: `init.body`) e `agenda-semana.test.tsx` (linha 151: `url`); tipar o mock de fetch ou usar `String(...)` explícito.
+- [TESTE-5 · implementar] CA-11 lê cores computadas como RGB: use hex nos tokens de hover (color-mix vira oklab e quebra a medição).

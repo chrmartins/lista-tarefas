@@ -8,8 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        add: 'add-button gap-[0.4rem] min-h-[3.2rem] px-4 py-[0.65rem] border border-solid border-ui-primary rounded-control text-ui-surface bg-ui-primary text-[0.9rem] font-[750]',
-        filter: 'gap-[0.4rem] min-h-[2.55rem] px-[0.9rem] py-[0.45rem] border border-solid border-ui-faint rounded-pill text-ui-muted bg-ui-surface text-[0.84rem] font-bold',
+        add: 'add-button gap-[0.4rem] min-h-[3.2rem] px-4 py-[0.65rem] border border-solid border-ui-primary rounded-control text-ui-on-primary bg-ui-primary text-[0.9rem] font-[750]',
+        filter: 'gap-[0.4rem] min-h-[2.55rem] px-[0.9rem] py-[0.45rem] border border-solid border-ui-line rounded-control text-ui-ink bg-ui-surface text-[0.84rem] font-bold',
       },
     },
     defaultVariants: { variant: 'add' },

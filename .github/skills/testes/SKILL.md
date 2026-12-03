@@ -22,6 +22,7 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - Testing Library `getByRole` não aceita `exact` (só o Playwright): use regex como `/^Semana$/`. Com Playwright, `pnpm test:e2e <arquivo> --repeat-each=3` repassa argumentos; `pnpm test:acceptance:e2e` não. `pnpm test:telas --grep "mes-"` gera só os estados filtrados (sem `^`: o título inclui o arquivo); apague do diretório novo as imagens que não são da spec.
 - A jornada única é `apps/e2e/tests/jornada-agenda.spec.ts`; execuções repetidas acumulam tarefas na API em memória, então localize itens (por exemplo o marcador "Atrasada desde") dentro do `listitem` da tarefa criada.
 - Mock de `fetch` pendente não pode reutilizar o mesmo `Response` entre consultas: o corpo só lê uma vez.
+- Teste de componente que conta chamadas de `fetch` deve envolver o mock em `withoutWeekStrip` (`apps/web/src/test-utils.tsx`): na visão Dia, a faixa de dias faz uma GET extra da semana, que sem o helper entra na contagem.
 - Ao aguardar `page.once('close', ...)` em `Promise<void>`, use `() => resolve()`: o evento passa a página ao callback.
 
 ## Referências e exemplo
