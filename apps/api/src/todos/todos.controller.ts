@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosService } from './todos.service.js';
 
@@ -7,8 +7,8 @@ export class TodosController {
   constructor(private readonly todos: TodosService) {}
 
   @Get()
-  findAll(): Todo[] {
-    return this.todos.findAll();
+  findAll(@Query() query: unknown): Todo[] {
+    return this.todos.findAll(query);
   }
 
   @Post()

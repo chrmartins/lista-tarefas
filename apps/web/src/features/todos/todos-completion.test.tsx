@@ -5,7 +5,7 @@ import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
 
 const todo = (id: number, title: string, done = false): Todo => ({
-  id, title, done, createdAt: '2026-01-01T00:00:00.000Z',
+  id, title, done, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media',
 });
 
 function deferred<T>() {
@@ -27,7 +27,7 @@ function mockApi(initial: Todo[], patch?: (id: number, done: boolean) => Promise
   return fetchMock;
 }
 
-const titles = () => screen.queryAllByRole('listitem').map((item) => item.textContent);
+const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
 const filter = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 afterEach(() => {

@@ -123,6 +123,12 @@ input:focus-visible {
   padding-block: clamp(2rem, 6.4vh, 5.5rem) 4rem;
 }
 
+/* Semana e Mês precisam de largura para sete colunas legíveis. */
+.page-shell:has(.view-switch [aria-pressed="true"][data-view="Semana"]),
+.page-shell:has(.view-switch [aria-pressed="true"][data-view="Mês"]) {
+  width: min(100% - 2rem, 80rem);
+}
+
 .hero {
   display: flex;
   justify-content: space-between;
@@ -243,6 +249,256 @@ input:focus-visible {
 
 .todo-form {
   margin-block: var(--space-8) var(--space-8);
+}
+
+.day-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.view-switch button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+
+.day-navigation button,
+.todo-form input[type="date"],
+.todo-form select,
+.priority-filter select,
+.todo-item select {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.day-navigation time {
+  font-weight: var(--weight-strong);
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.week-day {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.week-day h4 {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 3.2rem;
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.week-day h4 span {
+  text-transform: capitalize;
+}
+
+.week-day h4 time {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.week-day-list {
+  gap: var(--space-2);
+}
+
+.week-day-list .todo-item {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.week-day-list .todo-item input[type="checkbox"] {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.week-day-list .todo-item select {
+  margin-left: 0;
+}
+
+.week-day-list .todo-overdue-label {
+  font-size: 0.66rem;
+  white-space: normal;
+}
+
+.week-day-empty {
+  margin: 0;
+  color: var(--color-faint);
+  font-size: var(--type-small);
+}
+
+.week-empty-note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-weight: var(--weight-label);
+}
+
+.month-picker {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-weight: var(--weight-label);
+}
+
+.month-picker label {
+  display: grid;
+  gap: var(--space-1, 0.25rem);
+  font-size: 0.9rem;
+}
+
+.month-picker select {
+  min-width: 10rem;
+}
+
+.month-picker .month-year {
+  width: 6rem;
+  flex: none;
+  text-align: center;
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.month-weekday {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.month-day {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: var(--space-2);
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.month-day:hover {
+  background: var(--color-surface-raised);
+}
+
+.month-day[data-today] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.month-day-number {
+  font-weight: var(--weight-strong);
+}
+
+.month-day-count {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-day-high {
+  width: fit-content;
+  padding: 0 0.3rem;
+  color: var(--color-surface);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--weight-strong);
+}
+
+.month-legend {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.todo-form input[type="date"],
+.todo-form select {
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.priority-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-weight: var(--weight-label);
+}
+
+/* Selo de importância: select nativo com aparência de selo; ao tocar abre a lista. */
+.todo-item select {
+  appearance: none;
+  field-sizing: content;
+  min-width: 3.6rem;
+  margin-left: auto;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+}
+
+.todo-item select[data-priority="alta"] {
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+  border-color: var(--color-danger);
+}
+
+.todo-item select[data-priority="media"] {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-color: transparent;
+}
+
+.day-navigation button:focus-visible,
+.todo-form select:focus-visible,
+.priority-filter select:focus-visible,
+.todo-item select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .todo-form label {
@@ -393,6 +649,19 @@ input:focus-visible {
   text-decoration-line: line-through;
   text-decoration-thickness: 1.5px;
   transition: background-color var(--duration-normal), border-color var(--duration-normal), color var(--duration-normal), opacity var(--duration-normal), text-decoration-color 280ms var(--ease-out), transform var(--duration-normal);
+}
+
+.todo-overdue-label {
+  flex: 0 1 auto;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-line));
+  border-radius: 999px;
+  color: var(--color-primary-hover);
+  background: var(--color-primary-soft);
+  font-size: 0.72rem;
+  font-weight: var(--weight-label);
+  line-height: 1.35;
+  text-decoration: none;
 }
 
 .todo-item:hover:not(.is-exiting) {
@@ -630,6 +899,37 @@ input:focus-visible {
 
   .add-button {
     width: 100%;
+  }
+}
+
+@media (max-width: 1100px) {
+  .week-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .week-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week-day h4 {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .month-grid {
+    gap: 0.2rem;
+  }
+
+  .month-day {
+    min-height: 3.6rem;
+    padding: 0.2rem;
+  }
+
+  .month-day-high {
+    font-size: 0.6rem;
   }
 }
 

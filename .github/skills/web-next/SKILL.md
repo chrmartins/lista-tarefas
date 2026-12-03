@@ -18,6 +18,10 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 - No Tailwind v4 atual, `globals.css` importa `theme.css` e `utilities.css` sem preflight para preservar o reset; mantenha regras base em camada para não sobrepor utilidades.
 - Com movimento reduzido, `animation: none` cancela sem `animationend`: limpe estados que dependem do evento e não crie saídas dependentes dele. Animações iniciadas por `element.animate()` precisam ser canceladas explicitamente quando a preferência muda.
 - Um filtro selecionado não deve depender apenas da cor: o atual inclui marca decorativa `aria-hidden`, preservando o nome acessível.
+- A página Next é pré-renderizada no build: inicialize o dia local depois de hidratar e não consulte a API enquanto a data estiver vazia.
+- `setQueryData` antes do primeiro GET cria cache considerado válido: preserve POSTs de outros dias fora da consulta até reconciliar por ID, sem ocultar erro de carga. Um PATCH de tarefa projetada (atrasada no Dia ou na Semana) também registra a confirmação na sessão de `plannedDate`; `setQueriesData` não reconcilia um GET de origem ainda sem dados.
+- Na virada da meia-noite, atualize `today` e `date` numa única publicação do store, para não renderizar lista parcial entre os estados. A página usa `TodosPanel includeOverdue` para a consulta completa.
+- `input type="month"` mostra o mês no idioma do navegador (inglês no Chromium sem locale); mantenha o título do mês em português ao lado.
 
 ## Referências e exemplo
 

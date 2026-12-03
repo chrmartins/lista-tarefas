@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { CreateTodoInput, Todo, UpdateTodoInput } from '@lista-tarefas/contracts';
+import { plannedDateSchema, todoPrioritySchema, type CreateTodoInput, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
+import { useTodoFilter } from './filter-store';
 
 export const TODOS_URL = '/api/todos';
 export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
@@ -8,15 +9,19 @@ export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novame
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
-const TODOS_KEY = ['todos'] as const;
-type Session = { created: boolean; updated: Map<number, Todo> };
-const sessions = new WeakMap<QueryClient, Session>();
+type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo> };
+const sessions = new WeakMap<QueryClient, Map<string, Session>>();
 
-function getSession(client: QueryClient): Session {
-  let session = sessions.get(client);
+function getSession(client: QueryClient, date: string): Session {
+  let dates = sessions.get(client);
+  if (!dates) {
+    dates = new Map();
+    sessions.set(client, dates);
+  }
+  let session = dates.get(date);
   if (!session) {
-    session = { created: false, updated: new Map() };
-    sessions.set(client, session);
+    session = { created: false, updated: new Map(), unqueried: new Map() };
+    dates.set(date, session);
   }
   return session;
 }
@@ -32,7 +37,11 @@ function isTodo(value: unknown): value is Todo {
     'done' in value &&
     typeof value.done === 'boolean' &&
     'createdAt' in value &&
-    typeof value.createdAt === 'string'
+    typeof value.createdAt === 'string' &&
+    'plannedDate' in value &&
+    plannedDateSchema.safeParse(value.plannedDate).success &&
+    'priority' in value &&
+    todoPrioritySchema.safeParse(value.priority).success
   );
 }
 
@@ -55,11 +64,12 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /** GET com novas tentativas só para erro de rede ou 5xx; 4xx e corpo inválido falham de uma vez. */
-async function fetchTodosBody(signal: AbortSignal): Promise<unknown> {
+async function fetchTodosBody(signal: AbortSignal, from?: string, to?: string): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     let retryable = true;
     try {
-      const response = await fetch(TODOS_URL, { signal, cache: 'no-store' });
+      const url = from && to ? `${TODOS_URL}?from=${from}&to=${to}` : TODOS_URL;
+      const response = await fetch(url, { signal, cache: 'no-store' });
       retryable = response.status >= 500;
       if (!response.ok) throw new Error(LOAD_ERROR);
       retryable = false;
@@ -88,8 +98,7 @@ async function readErrorMessage(response: Response): Promise<string> {
 
 class SubmitResponseError extends Error {}
 
-async function postTodo(title: string): Promise<Todo> {
-  const input: CreateTodoInput = { title };
+async function postTodo(input: CreateTodoInput): Promise<Todo> {
   const response = await fetch(TODOS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -101,8 +110,7 @@ async function postTodo(title: string): Promise<Todo> {
   return created;
 }
 
-async function patchTodo({ id, done }: { id: number; done: boolean }): Promise<Todo> {
-  const input: UpdateTodoInput = { done };
+async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }): Promise<Todo> {
   const response = await fetch(`${TODOS_URL}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -110,17 +118,26 @@ async function patchTodo({ id, done }: { id: number; done: boolean }): Promise<T
   });
   if (!response.ok) throw new Error(UPDATE_ERROR);
   const updated: unknown = await response.json();
-  if (!isTodo(updated) || updated.id !== id || updated.done !== done) throw new Error(UPDATE_ERROR);
+  if (!isTodo(updated) || updated.id !== id ||
+      ('done' in input ? updated.done !== input.done : updated.priority !== input.priority)) throw new Error(UPDATE_ERROR);
   return updated;
 }
 
-export function useTodos() {
+type TodoRange = { start: string; end: string };
+
+export function useTodos({ includeOverdue = false, range }: { includeOverdue?: boolean; range?: TodoRange } = {}) {
   const client = useQueryClient();
-  const session = getSession(client);
+  const { date, today } = useTodoFilter();
+  const isCurrentPeriod = Boolean(includeOverdue && date && today &&
+    (range ? range.start <= today && today <= range.end : date === today));
+  const todosKey = range ? ['todos', range.start, range.end] as const : ['todos', date] as const;
+  const session = getSession(client, range ? `${range.start}:${range.end}` : date);
+  const allSession = getSession(client, '__all__');
   const query = useQuery({
-    queryKey: TODOS_KEY,
+    queryKey: todosKey,
+    enabled: Boolean(date),
     queryFn: async ({ signal }) => {
-      const body = await fetchTodosBody(signal);
+      const body = await fetchTodosBody(signal, range?.start ?? date, range?.end ?? date);
       if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
       return body.filter(isTodo);
     },
@@ -130,7 +147,12 @@ export function useTodos() {
       const current = (oldData ?? []) as Todo[];
       const incoming = newData as Todo[];
       const known = new Set(incoming.map((todo) => todo.id));
-      return [...incoming.map((todo) => session.updated.get(todo.id) ?? todo), ...current.filter((todo) => !known.has(todo.id))];
+      const retained = [...current, ...session.unqueried.values()].filter((todo) => {
+        if (known.has(todo.id)) return false;
+        known.add(todo.id);
+        return true;
+      });
+      return [...incoming.map((todo) => session.updated.get(todo.id) ?? todo), ...retained.map((todo) => session.updated.get(todo.id) ?? todo)];
     },
     retry: false,
     networkMode: 'always',
@@ -140,10 +162,46 @@ export function useTodos() {
     refetchOnReconnect: false,
     retryOnMount: false,
   });
-  const todos = query.data ?? [];
-  const status: TodosStatus = query.fetchStatus === 'fetching' || query.isPending
+  const allQuery = useQuery({
+    queryKey: ['todos', 'all'],
+    enabled: isCurrentPeriod,
+    queryFn: async ({ signal }) => {
+      const body = await fetchTodosBody(signal);
+      if (!Array.isArray(body)) throw new Error(LOAD_ERROR);
+      return body.filter(isTodo);
+    },
+    structuralSharing: (oldData, newData) => {
+      const current = (oldData ?? []) as Todo[];
+      const incoming = newData as Todo[];
+      const known = new Set(incoming.map((todo) => todo.id));
+      const retained = [...current, ...allSession.unqueried.values()].filter((todo) => {
+        if (known.has(todo.id)) return false;
+        known.add(todo.id);
+        return true;
+      });
+      return [...incoming.map((todo) => allSession.updated.get(todo.id) ?? todo), ...retained.map((todo) => allSession.updated.get(todo.id) ?? todo)];
+    },
+    retry: false,
+    networkMode: 'always',
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retryOnMount: false,
+  });
+  const cached = query.data ?? [];
+  const cachedIds = new Set(cached.map((todo) => todo.id));
+  const todos = [...cached, ...[...session.unqueried.values()].filter((todo) => !cachedIds.has(todo.id))]
+    .map((todo) => session.updated.get(todo.id) ?? todo);
+  const selectedTodos = isCurrentPeriod
+    ? [...todos, ...(allQuery.data ?? []).filter((todo) =>
+      !todo.done && todo.plannedDate < today && !todos.some((selected) => selected.id === todo.id),
+    )]
+    : todos;
+  const status: TodosStatus = query.fetchStatus === 'fetching' || query.isPending ||
+    (isCurrentPeriod && (allQuery.fetchStatus === 'fetching' || allQuery.isPending))
     ? 'loading'
-    : query.isError && !session.created ? 'error' : 'ready';
+    : (query.isError && (!session.created || isCurrentPeriod)) || (isCurrentPeriod && allQuery.isError) ? 'error' : 'ready';
   const { mutateAsync: post } = useMutation({ mutationFn: (request: Promise<Todo>) => request, retry: false, networkMode: 'always' });
   const { mutateAsync: patch } = useMutation({ mutationFn: (request: Promise<Todo>) => request, retry: false, networkMode: 'always' });
   const [submitting, setSubmitting] = useState(false);
@@ -155,20 +213,41 @@ export function useTodos() {
   const sendingRef = useRef(false);
 
   /** Devolve a tarefa criada; em falha, `error` traz a mensagem. */
-  const addTodo = useCallback(async (title: string, beforeConfirm?: (created: Todo) => void): Promise<Todo | null> => {
+  const addTodo = useCallback(async (input: CreateTodoInput, beforeConfirm?: (created: Todo) => void): Promise<Todo | null> => {
     if (sendingRef.current) return null;
     sendingRef.current = true;
     setSubmitting(true);
     setError(null);
     try {
       // Dispara a requisição antes da primeira pausa, como no fluxo original.
-      const created = await post(postTodo(title));
+      const created = await post(postTodo(input));
       beforeConfirm?.(created);
       // O GET inicial pode ter trazido essa tarefa antes da resposta do POST: só acrescenta se o id ainda não está na lista.
-      client.setQueryData<Todo[]>(TODOS_KEY, (current = []) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
+      const targetDate = input.plannedDate;
+      const isInCurrentRange = Boolean(range && range.start <= targetDate && targetDate <= range.end);
+      const isInCurrentQuery = range ? isInCurrentRange : targetDate === date;
+      const key = isInCurrentQuery ? todosKey : ['todos', targetDate];
+      const targetSession = isInCurrentQuery
+        ? session
+        : getSession(client, targetDate);
+      const targetState = client.getQueryState<Todo[]>(key);
+      if (targetState && !(targetDate !== date && targetState.status === 'error')) {
+        client.setQueryData<Todo[]>(key, (current = []) => (current.some((todo) => todo.id === created.id) ? current : [...current, created]));
+      } else {
+        // Não inicializa o cache de um dia não consultado nem encobre erro de outro dia.
+        targetSession.unqueried.set(created.id, created);
+      }
+      const allState = client.getQueryState<Todo[]>(['todos', 'all']);
+      if (allState?.status === 'success') {
+        client.setQueryData<Todo[]>(['todos', 'all'], (current = []) =>
+          current.some((todo) => todo.id === created.id) ? current : [...current, created],
+        );
+      } else if (allState?.status !== 'error') {
+        allSession.unqueried.set(created.id, created);
+      }
       // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading` e,
-      // se ele falhar depois, a sessão impede que o erro de carga reapareça.
-      session.created = true;
+      // se ele falhar depois, a sessão impede que o erro de carga reapareça no dia aberto.
+      if (isInCurrentQuery) targetSession.created = true;
       return created;
     } catch (failure) {
       // Só o erro de HTTP 4xx validado pela função de mutação contém mensagem específica.
@@ -178,18 +257,34 @@ export function useTodos() {
       sendingRef.current = false;
       setSubmitting(false);
     }
-  }, [client, post, session]);
+  }, [client, date, post, range?.start, range?.end, session]);
 
-  const updateTodo = useCallback(async (id: number, done: boolean, beforeConfirm?: (updated: Todo) => void): Promise<boolean> => {
+  const updateTodo = useCallback(async (id: number, input: UpdateTodoInput, beforeConfirm?: (updated: Todo) => void): Promise<boolean> => {
     if (updatingRef.current.has(id)) return false;
     updatingRef.current.add(id);
     setUpdatingIds(new Set(updatingRef.current));
     setUpdateError(null);
     try {
-      const updated = await patch(patchTodo({ id, done }));
+      const updated = await patch(patchTodo({ id, input }));
       beforeConfirm?.(updated);
       session.updated.set(id, updated);
-      client.setQueryData<Todo[]>(TODOS_KEY, (current = []) => current.map((todo) => (todo.id === id ? updated : todo)));
+      // A tarefa projetada pode pertencer a outro dia cujo GET ainda está em voo.
+      // Registre o PATCH nessa sessão antes de publicar qualquer resposta antiga.
+      const originSession = getSession(client, updated.plannedDate);
+      originSession.updated.set(id, updated);
+      if (originSession.unqueried.has(id)) originSession.unqueried.set(id, updated);
+      allSession.updated.set(id, updated);
+      if (session.unqueried.has(id)) session.unqueried.set(id, updated);
+      // Não transforme a falha do GET em sucesso ao salvar o PATCH.
+      if (!query.isError || session.created) {
+        client.setQueryData<Todo[]>(todosKey, (current = []) => current.map((todo) => (todo.id === id ? updated : todo)));
+      }
+      client.setQueryData<Todo[]>(['todos', 'all'], (current) =>
+        current?.map((todo) => (todo.id === id ? updated : todo)),
+      );
+      client.setQueriesData<Todo[]>({ queryKey: ['todos'] }, (current) =>
+        current?.map((todo) => (todo.id === id ? updated : todo)),
+      );
       return true;
     } catch {
       setUpdateError(UPDATE_ERROR);
@@ -198,7 +293,10 @@ export function useTodos() {
       updatingRef.current.delete(id);
       setUpdatingIds(new Set(updatingRef.current));
     }
-  }, [client, patch, session]);
+  }, [client, date, patch, query.isError, session, todosKey]);
 
-  return { todos, status, submitting, error, addTodo, updateTodo, updatingIds, updateError };
+  const overdueIds = new Set(
+    isCurrentPeriod ? selectedTodos.filter((todo) => todo.plannedDate < today && !todo.done).map((todo) => todo.id) : [],
+  );
+  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, updatingIds, updateError };
 }

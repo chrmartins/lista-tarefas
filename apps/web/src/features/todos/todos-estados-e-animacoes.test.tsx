@@ -11,7 +11,7 @@ import { TodosPanel } from './todos-panel';
 const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 
 const todo = (id: number, title: string, done = false): Todo => ({
-  id, title, done, createdAt: '2026-01-01T00:00:00.000Z',
+  id, title, done, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media',
 });
 
 function deferred<T>() {
@@ -163,10 +163,10 @@ describe('estados e animações da lista (TESTE-2)', () => {
     const saindo = item('B');
     expect(saindo).toHaveClass('is-exiting');
     expect(saindo).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['A', 'C']);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('input')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
 
     fimDaAnimacao(saindo, 'todo-exit');
     await waitFor(() => expect(screen.queryByText('B', { selector: 'li' })).not.toBeInTheDocument());
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['A', 'C']);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('input')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
   });
 });

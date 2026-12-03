@@ -7,6 +7,8 @@ const item = (id: number, title: string, done = false): Todo => ({
   title,
   done,
   createdAt: `2026-01-0${(id % 8) + 1}T00:00:00.000Z`,
+  plannedDate: `2026-01-0${(id % 8) + 1}`,
+  priority: 'media',
 });
 
 async function respond(route: Route, value: unknown, status = 200) {
@@ -20,7 +22,7 @@ async function respond(route: Route, value: unknown, status = 200) {
 async function seedTodos(page: Page, initial: Todo[]) {
   let current = [...initial];
   let nextId = Math.max(100, ...initial.map(({ id }) => id)) + 1;
-  await page.route('**/api/todos', async (route) => {
+  await page.route((url) => url.pathname === '/api/todos', async (route) => {
     const request = route.request();
     if (request.method() === 'GET') return respond(route, current);
     if (request.method() === 'POST') {
@@ -56,7 +58,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       const measurements = await page.evaluate(() => ({
         document: document.documentElement.scrollWidth,
         viewport: document.documentElement.clientWidth,
-        title: document.querySelector('.todo-item')!.textContent,
+        title: [...document.querySelector('.todo-item')!.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(''),
         titleWidth: document.querySelector('.todo-item')!.clientWidth,
         titleScrollWidth: document.querySelector('.todo-item')!.scrollWidth,
       }));
@@ -109,7 +112,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
   test('CA-10: elimina movimento sob preferência reduzida e mantém as ações disponíveis', async ({ page }) => {
     let releaseGet!: () => void;
     const getGate = new Promise<void>((resolve) => { releaseGet = resolve; });
-    await page.route('**/api/todos', async (route) => {
+    await page.route((url) => url.pathname === '/api/todos', async (route) => {
       if (route.request().method() === 'GET') {
         await getGate;
         return respond(route, [item(1, 'Com movimento reduzido')]);
@@ -210,7 +213,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
   test('CA-11: mantém contraste AA de texto, componentes e foco nos dois temas', async ({ page }) => {
     await seedTodos(page, [item(1, 'Contraste')]);
     await page.route('**/api/health', (route) => respond(route, { status: 'unavailable' }, 503));
-    await page.route('**/api/todos', async (route) => {
+    await page.route((url) => url.pathname === '/api/todos', async (route) => {
       if (route.request().method() === 'GET') return respond(route, [item(1, 'Contraste')]);
       if (route.request().method() === 'POST') return respond(route, { message: 'Título inválido' }, 400);
       return route.continue();
@@ -330,7 +333,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
 
   test('CA-12: opera formulário, filtros e conclusão por teclado em ambos os temas', async ({ page }) => {
     let current: Todo[] = [];
-    await page.route('**/api/todos', async (route) => {
+    await page.route((url) => url.pathname === '/api/todos', async (route) => {
       if (route.request().method() === 'GET') return respond(route, current);
       if (route.request().method() === 'POST') {
         const { title } = route.request().postDataJSON() as { title: string };
@@ -383,6 +386,10 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await expect(page.getByRole('button', { name: 'Adicionar' })).toBeFocused();
       await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
       await page.keyboard.press('Tab');
+      await expect(page.getByLabel('Data planejada')).toBeFocused();
+      await page.getByLabel('Importância', { exact: true }).focus();
+      await expect(page.getByLabel('Importância', { exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(page.getByRole('button', { name: 'Todas' })).toBeFocused();
       await visibleFocus(page.getByRole('button', { name: 'Todas' }));
       await page.keyboard.press('Tab');
@@ -390,8 +397,12 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await page.keyboard.press('Tab');
       await expect(page.getByRole('button', { name: 'Concluídas' })).toBeFocused();
       await page.keyboard.press('Tab');
+      await expect(page.getByLabel('Filtrar importância')).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(page.getByRole('checkbox', { name: 'Teclado' })).toBeFocused();
       await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('combobox', { name: 'Importância de Teclado' })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeFocused();
       await page.getByRole('button', { name: 'Pendentes' }).focus();

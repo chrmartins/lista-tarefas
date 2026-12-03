@@ -18,6 +18,10 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - `pnpm test` também executa Playwright: se necessário, defina `WEB_PORT` e `API_PORT` livres no comando inteiro. Não dependa de ordem entre testes nem da API em memória estar vazia; isole respostas ou use dados únicos.
 - O setup web usa `notifyManager.setScheduler(queueMicrotask)` para que as notificações de TanStack Query não adicionem timers aos testes com relógio falso; mantenha esse ajuste no setup, não na aplicação.
 - Para gerar telas, use `TELAS_DIR=<caminho absoluto> pnpm test:telas` com diretório novo: o gerador não sobrescreve arquivos. As capturas usam `fullPage`, então a altura do PNG pode exceder a do viewport; compare dimensões e conteúdo dos pares.
+- `apps/e2e/playwright.config.ts` fixa `locale: 'pt-BR'`; controles nativos (como `input type="month"`) seguem o idioma do navegador, não o da página.
+- Testing Library `getByRole` não aceita `exact` (só o Playwright): use regex como `/^Semana$/`. Com Playwright, `pnpm test:e2e <arquivo> --repeat-each=3` repassa argumentos; `pnpm test:acceptance:e2e` não. `pnpm test:telas --grep "mes-"` gera só os estados filtrados (sem `^`: o título inclui o arquivo); apague do diretório novo as imagens que não são da spec.
+- A jornada única é `apps/e2e/tests/jornada-agenda.spec.ts`; execuções repetidas acumulam tarefas na API em memória, então localize itens (por exemplo o marcador "Atrasada desde") dentro do `listitem` da tarefa criada.
+- Mock de `fetch` pendente não pode reutilizar o mesmo `Response` entre consultas: o corpo só lê uma vez.
 - Ao aguardar `page.once('close', ...)` em `Promise<void>`, use `() => resolve()`: o evento passa a página ao callback.
 
 ## Referências e exemplo
@@ -26,7 +30,7 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - HTTP da API: `apps/api/test/todos.e2e-spec.ts`
 - UI: `apps/web/src/features/todos/todos-panel.test.tsx`
 - Corridas e submissão dupla: `apps/web/src/features/todos/todos-race.test.tsx`
-- Navegador: `apps/e2e/tests/jornada-tarefas.spec.ts`
+- Navegador: `apps/e2e/tests/jornada-tarefas.spec.ts`, `apps/e2e/tests/jornada-agenda.spec.ts`
 - Setup Playwright: `apps/e2e/playwright.config.ts`
 
 Em `telas.spec.ts`, `page.route()` simula os estados e mantém o GET pendente para a captura de carregamento.

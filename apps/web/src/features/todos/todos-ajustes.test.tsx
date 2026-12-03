@@ -6,7 +6,7 @@ import { TodosPanel } from './todos-panel';
 const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novamente.';
 const LOADING = 'Carregando tarefas…';
-const valid = { id: 1, title: 'Nova', done: false, createdAt: '2026-01-01T00:00:00.000Z' };
+const valid = { id: 1, title: 'Nova', done: false, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' };
 
 function submit() {
   fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: 'Nova' } });
@@ -159,10 +159,12 @@ describe('#21 — erros de envio', () => {
 
 describe('#21 — validação do contrato', () => {
   const invalid = [
-    ['sem done', { id: 2, title: 'Inválida', createdAt: valid.createdAt }],
+    ['sem done', { id: 2, title: 'Inválida', createdAt: valid.createdAt, plannedDate: valid.plannedDate, priority: valid.priority }],
     ['done com tipo errado', { ...valid, id: 2, title: 'Inválida', done: 'false' }],
-    ['sem createdAt', { id: 2, title: 'Inválida', done: false }],
+    ['sem createdAt', { id: 2, title: 'Inválida', done: false, plannedDate: valid.plannedDate, priority: valid.priority }],
     ['createdAt com tipo errado', { ...valid, id: 2, title: 'Inválida', createdAt: 123 }],
+    ['data planejada inválida', { ...valid, id: 2, title: 'Inválida', plannedDate: '2026-02-30' }],
+    ['importância inválida', { ...valid, id: 2, title: 'Inválida', priority: 'urgente' }],
   ] as const;
 
   it.each(invalid)('descarta no GET item %s e preserva o válido', async (_case, item) => {
