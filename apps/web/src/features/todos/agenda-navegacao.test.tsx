@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { render, withoutWeekStrip } from '../../test-utils';
+import { mudarDia, render, withoutWeekStrip } from '../../test-utils';
 import { localDate } from './filter-store';
 import { TodosPanel } from './todos-panel';
 
@@ -16,12 +16,12 @@ it('CA-1: navega entre dias e volta ao dia local atual', async () => {
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = localDate(tomorrowDate);
   expect(nav.getByText(today.split('-').reverse().join('/'))).toHaveAttribute('datetime', today);
-  fireEvent.click(nav.getByRole('button', { name: 'Próximo dia' }));
+  mudarDia(1);
   expect(nav.getByText(tomorrow.split('-').reverse().join('/'))).toHaveAttribute('datetime', tomorrow);
   expect(fetchMock).toHaveBeenCalledWith(`/api/todos?from=${tomorrow}&to=${tomorrow}`, expect.anything());
-  fireEvent.click(nav.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   expect(nav.getByText(today.split('-').reverse().join('/'))).toBeInTheDocument();
-  fireEvent.click(nav.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   fireEvent.click(nav.getByRole('button', { name: 'Hoje' }));
   expect(nav.getByText(today.split('-').reverse().join('/'))).toBeInTheDocument();
 });
@@ -48,17 +48,17 @@ it('CA-1: apresenta dados e data corretos ao retroceder e voltar a Hoje usando o
   assertDate(today);
   expect(await screen.findByRole('checkbox', { name: 'Tarefa de hoje' })).toBeInTheDocument();
 
-  fireEvent.click(nav.getByRole('button', { name: 'Próximo dia' }));
+  mudarDia(1);
   assertDate(next);
   expect(await screen.findByRole('checkbox', { name: 'Tarefa seguinte' })).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Tarefa de hoje' })).not.toBeInTheDocument();
 
-  fireEvent.click(nav.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   assertDate(today);
   expect(await screen.findByRole('checkbox', { name: 'Tarefa de hoje' })).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Tarefa seguinte' })).not.toBeInTheDocument();
 
-  fireEvent.click(nav.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   assertDate(previous);
   expect(await screen.findByRole('checkbox', { name: 'Tarefa anterior' })).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Tarefa de hoje' })).not.toBeInTheDocument();

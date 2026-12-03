@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { render } from '../../test-utils';
+import { mudarDia, render } from '../../test-utils';
 import { localDate } from './filter-store';
 import { TodosPanel } from './todos-panel';
 
@@ -76,7 +76,7 @@ it('CA-2: não injeta atrasada em terceiro dia e a mostra sem marcador na origem
   await flushUpdates();
   expect(screen.getByText('Atrasada desde 04/03/2026')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  mudarDia(1);
   await flushUpdates();
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', '2026-03-06');
@@ -84,7 +84,7 @@ it('CA-2: não injeta atrasada em terceiro dia e a mostra sem marcador na origem
   expect(screen.queryByText(/^Atrasada desde/)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   await flushUpdates();
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', task.plannedDate);
@@ -118,7 +118,7 @@ it('CA-3: GET antigo da origem em voo não desfaz PATCH confirmado; falha manté
   render(<><KeepOriginObserved date={origin} /><TodosPanel includeOverdue /></>);
   await flushUpdates();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   await flushUpdates();
   expect(fetchMock.mock.calls.filter(([url]) => url.includes(`from=${origin}&to=${origin}`))).toHaveLength(1);
   expect(screen.getByRole('status', { name: 'Carregando tarefas' })).toBeInTheDocument();
@@ -139,7 +139,7 @@ it('CA-3: GET antigo da origem em voo não desfaz PATCH confirmado; falha manté
 
   await act(async () => resolveOrigin(Response.json([confirmed, rejected])));
   await flushUpdates();
-  fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   await flushUpdates();
   expect(screen.getByRole('checkbox', { name: confirmed.title })).toBeChecked();
   expect(screen.getByRole('checkbox', { name: rejected.title })).not.toBeChecked();
@@ -179,7 +179,7 @@ it('CA-3: conclusão confirmada remove a atrasada de hoje e preserva a data orig
   }));
   expect(fetchMock.mock.calls.some(([url, init]) => url.includes(`from=${origin}`) && !init?.method)).toBe(false);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   await flushUpdates();
   expect(screen.getByRole('checkbox', { name: confirmed.title })).toBeChecked();
   expect(fetchMock.mock.calls.some(([url]) => url.includes(`from=${origin}&to=${origin}`))).toBe(true);
@@ -254,7 +254,7 @@ it('CA-5: ao cruzar a meia-noite avança hoje, projeta a tarefa sem mutá-la e p
   expect(task.plannedDate).toBe(previousToday);
   expect(fetchMock.mock.calls.every(([, init]) => !init?.method)).toBe(true);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Dia anterior' }));
+  mudarDia(-1);
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', previousToday);
   expect(screen.queryByText('Atrasada desde 05/03/2026')).not.toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { render } from '../../test-utils';
+import { mudarDia, render } from '../../test-utils';
 import { localDate, useTodoFilter } from './filter-store';
 import { useTodos } from './use-todos';
 import { TodosPanel } from './todos-panel';
@@ -58,7 +58,7 @@ it('CA-6: apresenta erro acessível quando a consulta do dia falha', async () =>
   expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
 });
 
-it('CA-6: preserva tarefa criada para dia não consultado e mostra erro quando o GET desse dia falha', async () => {
+it('CA-6: escolher outro dia no campo abre esse dia; a tarefa criada nele aparece mesmo depois de a consulta falhar', async () => {
   const tomorrowDate = new Date();
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = localDate(tomorrowDate);
@@ -72,32 +72,27 @@ it('CA-6: preserva tarefa criada para dia não consultado e mostra erro quando o
   vi.stubGlobal('fetch', fetchMock);
   render(<TodosPanel />);
   await screen.findByText('Nenhuma tarefa ainda');
-  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: created.title } });
   fireEvent.change(screen.getByLabelText('Data planejada'), { target: { value: tomorrow } });
-  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
-  await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
-  expect(screen.queryByRole('checkbox', { name: created.title })).not.toBeInTheDocument();
-  expect(fetchMock.mock.calls.filter(([url]) => url.includes(`from=${tomorrow}`))).toHaveLength(0);
-
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
-  expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: created.title })).toBeInTheDocument();
   expect(fetchMock.mock.calls.filter(([url]) => url.includes(`from=${tomorrow}`))).toHaveLength(1);
+
+  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: created.title } });
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+  expect(await screen.findByRole('checkbox', { name: created.title })).toBeInTheDocument();
+  // Regra do dia aberto: uma criação confirmada tira o aviso de carga (ver todos-ajustes).
+  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 
   fireEvent.change(screen.getByLabelText(`Importância de ${created.title}`), { target: { value: 'alta' } });
   await waitFor(() => expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveValue('alta'));
-  expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
 
   fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
-  expect(screen.getByRole('checkbox', { name: created.title })).toBeInTheDocument();
+  mudarDia(1);
+  expect(await screen.findByRole('checkbox', { name: created.title })).toBeInTheDocument();
   expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveValue('alta');
   expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
 });
 
-it('CA-6: preserva erro de dia já consultado ao criar tarefa para ele em outro dia', async () => {
+it('CA-6: voltar pelo campo a um dia cuja consulta falhou mostra o aviso; criar nele mostra a tarefa', async () => {
   const tomorrowDate = new Date();
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = localDate(tomorrowDate);
@@ -109,20 +104,19 @@ it('CA-6: preserva erro de dia já consultado ao criar tarefa para ele em outro 
   }));
   render(<TodosPanel />);
   await screen.findByText('Nenhuma tarefa ainda');
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  mudarDia(1);
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
   fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: created.title } });
+  await screen.findByText('Nenhuma tarefa ainda');
   fireEvent.change(screen.getByLabelText('Data planejada'), { target: { value: tomorrow } });
-  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
-  await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
-  expect(screen.getByRole('checkbox', { name: created.title })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: created.title } });
+  fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+  expect(await screen.findByRole('checkbox', { name: created.title })).toBeInTheDocument();
   expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
 });
 
-it('CA-6: mantém erro e tarefas ao criar novamente para outro dia cujo GET falhou com dados parciais', async () => {
+it('CA-6: duas criações num dia cuja consulta falha depois do POST mantêm as duas tarefas', async () => {
   const tomorrowDate = new Date();
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = localDate(tomorrowDate);
@@ -140,24 +134,20 @@ it('CA-6: mantém erro e tarefas ao criar novamente para outro dia cujo GET falh
   }));
   render(<TodosPanel />);
   await screen.findByText('Nenhuma tarefa ainda');
-  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: first.title } });
   fireEvent.change(screen.getByLabelText('Data planejada'), { target: { value: tomorrow } });
+  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: first.title } });
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
   await act(async () => resolvePost(Response.json(first)));
-  expect(await screen.findByRole('checkbox', { name: first.title })).toBeInTheDocument();
   await act(async () => resolveGet(new Response(null, { status: 400 })));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
+  expect(await screen.findByRole('checkbox', { name: first.title })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: second.title } });
   fireEvent.change(screen.getByLabelText('Data planejada'), { target: { value: tomorrow } });
+  fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: second.title } });
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as tarefas.');
   expect(screen.getByRole('checkbox', { name: first.title })).toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: second.title })).toBeInTheDocument();
+  expect(await screen.findByRole('checkbox', { name: second.title })).toBeInTheDocument();
   expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
 });
 
@@ -178,7 +168,7 @@ it.each([false, true])('CA-6: reconcilia tarefa de dia não consultado com GET q
   fireEvent.change(screen.getByLabelText('Data planejada'), { target: { value: tomorrow } });
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  // Escolher a data no campo já abriu esse dia.
   expect(await screen.findByRole('checkbox', { name: created.title })).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('status', { name: 'Carregando tarefas' })).not.toBeInTheDocument());
   expect(screen.getAllByRole('checkbox', { name: created.title })).toHaveLength(1);

@@ -397,13 +397,11 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês'));
       await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano'));
       const nav = page.getByRole('navigation', { name: 'Navegação do dia' });
-      await tab(nav.getByRole('button', { name: 'Dia anterior' }));
-      await tab(nav.getByRole('button', { name: 'Próximo dia' }));
-      await tab(nav.getByRole('button', { name: 'Hoje' }));
       await tab(nav.getByRole('button', { name: 'Semana anterior' }));
       const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');
       for (let index = 0; index < 7; index++) await tab(dias.nth(index));
       await tab(nav.getByRole('button', { name: 'Próxima semana' }));
+      await tab(nav.getByRole('button', { name: 'Hoje' }));
       await tab(input);
       await tab(page.getByLabel('Data planejada'));
       // O campo de data tem vários segmentos de Tab no Chromium: segue direto para a importância.

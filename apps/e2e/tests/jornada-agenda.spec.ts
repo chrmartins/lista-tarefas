@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+
+/** Muda o dia aberto pelo campo "Data planejada", que abre o dia escolhido. */
+async function mudarDia(page: Page, offset: number) {
+  const campo = page.getByLabel('Data planejada');
+  const [ano, mes, dia] = (await campo.inputValue()).split('-').map(Number);
+  const data = new Date(ano, mes - 1, dia + offset);
+  await campo.fill(`${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`);
+}
 
 test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ page }) => {
   const titulo = `Agenda ${randomUUID()}`;
@@ -14,7 +23,7 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
 
   await test.step('avança para o próximo dia e confere a data de criação', async () => {
     const anterior = await nav.locator('time').getAttribute('datetime');
-    await nav.getByRole('button', { name: 'Próximo dia' }).click();
+    await mudarDia(page, 1);
     await expect(nav.locator('time')).not.toHaveAttribute('datetime', anterior!);
     const atual = await nav.locator('time').getAttribute('datetime');
     await expect(page.getByLabel('Data planejada')).toHaveValue(atual!);
@@ -55,7 +64,7 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
   await test.step('volta a hoje e ao dia da tarefa', async () => {
     await nav.getByRole('button', { name: 'Hoje' }).click();
     await expect(page.getByRole('checkbox', { name: titulo })).toHaveCount(0);
-    await nav.getByRole('button', { name: 'Próximo dia' }).click();
+    await mudarDia(page, 1);
     await expect(page.getByRole('checkbox', { name: titulo })).toBeVisible();
   });
 
@@ -64,7 +73,7 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
 
   await test.step('cria uma tarefa ontem e reconhece o marcador ao voltar para hoje', async () => {
     await nav.getByRole('button', { name: 'Hoje' }).click();
-    await nav.getByRole('button', { name: 'Dia anterior' }).click();
+    await mudarDia(page, -1);
     dataOriginal = (await nav.locator('time').getAttribute('datetime'))!;
     await campo.pressSequentially(atrasada, { delay: 60 });
     await campo.press('Enter');
@@ -76,7 +85,7 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
   });
 
   await test.step('abre a data original e confirma que a tarefa continua pendente sem marcador', async () => {
-    await nav.getByRole('button', { name: 'Dia anterior' }).click();
+    await mudarDia(page, -1);
     await expect(nav.locator('time')).toHaveAttribute('datetime', dataOriginal);
     await expect(page.getByRole('checkbox', { name: atrasada })).not.toBeChecked();
     await expect(page.getByText(/^Atrasada desde/)).toHaveCount(0);
@@ -88,13 +97,13 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(atrasadaHoje).toBeVisible();
     await atrasadaHoje.click();
     await expect(atrasadaHoje).toHaveCount(0);
-    await nav.getByRole('button', { name: 'Dia anterior' }).click();
+    await mudarDia(page, -1);
     await expect(page.getByRole('checkbox', { name: atrasada })).toBeChecked();
   });
   await test.step('abre a Semana e vê a atrasada marcada na coluna de hoje', async () => {
     const pendente = `Semana ${randomUUID()}`;
     await nav.getByRole('button', { name: 'Hoje' }).click();
-    await nav.getByRole('button', { name: 'Dia anterior' }).click();
+    await mudarDia(page, -1);
     const original = (await nav.locator('time').getAttribute('datetime'))!;
     await campo.pressSequentially(pendente, { delay: 60 });
     await campo.press('Enter');

@@ -248,6 +248,12 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       .toLocaleDateString('pt-BR', { month: 'long' }).replace(/^./, (letter) => letter.toUpperCase()) + ` de ${range.start.slice(0, 4)}`
     : '';
 
+  // A data escolhida no campo abre esse dia (ano com 4 dígitos, para não
+  // pular de ano enquanto a pessoa ainda digita).
+  function openPlannedDate(value: string) {
+    if (/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) && value !== date) setDate(value);
+  }
+
   function moveDay(offset: number) {
     setDate(shiftDate(date, offset));
   }
@@ -398,16 +404,12 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
           </>
         ) : (
           <>
-            <div className="day-controls">
-              <button type="button" className="icon-button" aria-label="Dia anterior" disabled={!date} onClick={() => moveDay(-1)}><span aria-hidden="true">‹</span></button>
-              <time dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
-              <button type="button" className="icon-button" aria-label="Próximo dia" disabled={!date} onClick={() => moveDay(1)}><span aria-hidden="true">›</span></button>
-              <button type="button" onClick={() => setDate(localDate())}>Hoje</button>
-            </div>
+            <time className="sr-only" dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
             <div className="day-strip-row">
               <button type="button" className="icon-button" aria-label="Semana anterior" disabled={!date} onClick={() => moveDay(-7)}><span aria-hidden="true">«</span></button>
               {date && <DayStrip date={date} today={today} weekTodos={weekTodos} onSelect={openDay} />}
               <button type="button" className="icon-button" aria-label="Próxima semana" disabled={!date} onClick={() => moveDay(7)}><span aria-hidden="true">»</span></button>
+              <button type="button" className="today-button" onClick={() => setDate(localDate())}>Hoje</button>
             </div>
           </>
         )}
@@ -426,7 +428,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             placeholder={newTodoPlaceholder(date)}
           />
           <label htmlFor={dateId} className="sr-only">Data planejada</label>
-          <input id={dateId} type="date" {...register('plannedDate')} aria-invalid={errors.plannedDate ? true : undefined}
+          <input id={dateId} type="date" {...register('plannedDate', { onChange: (event) => openPlannedDate(event.target.value) })} aria-invalid={errors.plannedDate ? true : undefined}
             aria-describedby={errors.plannedDate ? dateErrorId : undefined} />
           <label htmlFor={priorityId} className="sr-only">Importância</label>
           <select id={priorityId} {...register('priority')}>
