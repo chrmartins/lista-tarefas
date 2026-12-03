@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TodosPanel } from './todos-panel';
 

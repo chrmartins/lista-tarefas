@@ -13,16 +13,23 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 6. Rode os aceites com `pnpm test:acceptance`, `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e`. Não invoque Playwright diretamente: exige builds e servidores corretos.
 7. Se as portas padrão do aceite Playwright estiverem ocupadas, escolha portas livres e rode, por exemplo, `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. O `API_PORT` precisa estar definido também no comando Turbo, pois o rewrite do Next é incorporado ao build da web.
 
+## Armadilhas do ambiente
+
+- `pnpm test` também executa Playwright: se necessário, defina `WEB_PORT` e `API_PORT` livres no comando inteiro. Não dependa de ordem entre testes nem da API em memória estar vazia; isole respostas ou use dados únicos.
+- O setup web usa `notifyManager.setScheduler(queueMicrotask)` para que as notificações de TanStack Query não adicionem timers aos testes com relógio falso; mantenha esse ajuste no setup, não na aplicação.
+- Para gerar telas, use `TELAS_DIR=<caminho absoluto> pnpm test:telas` com diretório novo: o gerador não sobrescreve arquivos. As capturas usam `fullPage`, então a altura do PNG pode exceder a do viewport; compare dimensões e conteúdo dos pares.
+- Ao aguardar `page.once('close', ...)` em `Promise<void>`, use `() => resolve()`: o evento passa a página ao callback.
+
 ## Referências e exemplo
 
 - Unitário da API: `apps/api/src/todos/todos.service.spec.ts`
 - HTTP da API: `apps/api/test/todos.e2e-spec.ts`
 - UI: `apps/web/src/features/todos/todos-panel.test.tsx`
 - Corridas e submissão dupla: `apps/web/src/features/todos/todos-race.test.tsx`
-- Navegador: `apps/e2e/tests/todos.spec.ts`
+- Navegador: `apps/e2e/tests/jornada-tarefas.spec.ts`
 - Setup Playwright: `apps/e2e/playwright.config.ts`
 
-Em `todos.spec.ts`, um `page.route()` segura o POST até o teste confirmar que o botão está desabilitado; libera a resposta e verifica a lista.
+Em `telas.spec.ts`, `page.route()` simula os estados e mantém o GET pendente para a captura de carregamento.
 
 ## Evite
 

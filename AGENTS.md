@@ -24,6 +24,10 @@ Todos abaixo rodam da raiz:
 - Tipos: `pnpm typecheck` (inclui `next typegen` no web).
 - Testes: `pnpm test` (Vitest da API/web e Playwright).
 - Aceite: `pnpm test:acceptance`; use `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e` para rodar uma parte.
+- Playwright: `pnpm test:e2e` (sem interface), `pnpm test:e2e:ui` (modo UI) ou `pnpm test:e2e:headed` (navegador aberto).
+- Jornada ao vivo: `pnpm test:qa` (navegador aberto, `SLOWMO=1000` por padrão).
+- Telas: `TELAS_DIR=<caminho absoluto> pnpm test:telas`; use um diretório novo, pois o gerador não sobrescreve imagens.
+- Os scripts `test:e2e*`, `test:qa` e `test:telas` compilam antes de rodar e usam `WEB_PORT=3100` e `API_PORT=3101` por padrão; altere ambas quando necessário.
 - Se as portas padrão do Playwright estiverem ocupadas, use portas livres nos dois serviços, por exemplo: `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. Defina `API_PORT` na execução do Turbo, pois o rewrite do Next é incorporado ao build da web.
 - Em máquina nova, instale Chromium com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`.
 

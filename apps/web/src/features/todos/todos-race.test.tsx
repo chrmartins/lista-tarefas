@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -116,6 +117,53 @@ describe('#22 — corrida entre o GET inicial e o POST', () => {
     await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
 
     expect(titles()).toEqual(['A', 'Nova']);
+  });
+
+  it('CA-4: reconcilia por id quando o POST começa durante o GET e confirma depois dele', async () => {
+    const get = deferred<Response>();
+    const post = deferred<Response>();
+    const { posts } = mockApi({ get: () => get.promise, post: () => post.promise });
+    const mounted = render(<TodosPanel />);
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
+
+    submit('Nova');
+    expect(posts()).toBe(1);
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+
+    // O GET já conhece o id confirmado pelo POST.
+    get.resolve(Response.json([todo(1, 'A'), todo(10, 'Nova'), todo(11, 'Nova'), todo(2, 'B')]));
+    await waitFor(() => expect(screen.queryByText(LOADING)).not.toBeInTheDocument());
+    expect(titles()).toEqual(['A', 'Nova', 'Nova', 'B']);
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+
+    post.resolve(Response.json(todo(10, 'Nova'), { status: 201 }));
+    await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
+    expect(titles()).toEqual(['A', 'Nova', 'Nova', 'B']);
+    expect(posts()).toBe(1);
+
+    mounted.unmount();
+    const otherGet = deferred<Response>();
+    const otherPost = deferred<Response>();
+    const otherApi = mockApi({ get: () => otherGet.promise, post: () => otherPost.promise });
+    render(<TodosPanel />);
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
+
+    submit('Nova');
+    expect(otherApi.posts()).toBe(1);
+    expect(screen.getByText(LOADING)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+
+    // O GET conhece um homônimo, mas não o id da tarefa do POST.
+    otherGet.resolve(Response.json([todo(1, 'A'), todo(11, 'Nova'), todo(2, 'B')]));
+    await waitFor(() => expect(screen.queryByText(LOADING)).not.toBeInTheDocument());
+    expect(titles()).toEqual(['A', 'Nova', 'B']);
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
+
+    otherPost.resolve(Response.json(todo(10, 'Nova'), { status: 201 }));
+    await waitFor(() => expect(screen.getByLabelText('Nova tarefa')).toHaveValue(''));
+    expect(titles()).toEqual(['A', 'Nova', 'B', 'Nova']);
+    expect(otherApi.posts()).toBe(1);
   });
 });
 

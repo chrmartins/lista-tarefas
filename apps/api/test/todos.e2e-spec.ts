@@ -122,7 +122,42 @@ describe('/api/todos (aceite, issue #4)', () => {
         expect((res.body as Todo).id).toBe(1);
       });
 
+      it('CA-2: POST inválido preserva tarefas preexistentes e não consome id', async () => {
+        const first = (await request(server()).post('/api/todos').send({ title: 'Primeira' }).expect(201)).body as Todo;
+        const second = (await request(server()).post('/api/todos').send({ title: 'Segunda' }).expect(201)).body as Todo;
+        const completed = { ...first, done: true };
+        await request(server()).patch(`/api/todos/${first.id}`).send({ done: true }).expect(200).expect(completed);
+        const before = [completed, second];
+        expect(await listTodos()).toEqual(before);
+
+        await request(server()).post('/api/todos').send({ title: '   ' }).expect(400).expect(VALIDATION_ERROR);
+        expect(await listTodos()).toEqual(before);
+
+        const next = (await request(server()).post('/api/todos').send({ title: 'Terceira' }).expect(201)).body as Todo;
+        expect(next.id).toBe(second.id + 1);
+        expect(await listTodos()).toEqual([...before, next]);
+      });
+
       describe('PATCH /api/todos/:id', () => {
+        it('CA-2: PATCH prioriza id inválido, depois corpo inválido e por último id inexistente', async () => {
+          const original = (await request(server()).post('/api/todos').send({ title: 'A' }).expect(201)).body as Todo;
+          const before = [original];
+          const cases = [
+            { id: 'abc', body: {}, status: 400, message: 'id deve ser um inteiro positivo' },
+            { id: '0', body: { done: 'true' }, status: 400, message: 'id deve ser um inteiro positivo' },
+            { id: '999', body: {}, status: 400, message: 'done é obrigatório e deve ser booleano' },
+            { id: '999', body: { done: true }, status: 404, message: 'Tarefa não encontrada' },
+          ];
+          for (const { id, body, status, message } of cases) {
+            await request(server()).patch(`/api/todos/${id}`).send(body).expect(status).expect({
+              statusCode: status,
+              message,
+              error: status === 400 ? 'Bad Request' : 'Not Found',
+            });
+            expect(await listTodos()).toEqual(before);
+          }
+        });
+
         it('CA-1: conclui uma tarefa pendente e o GET posterior mantém a conclusão', async () => {
           const original = (await request(server()).post('/api/todos').send({ title: 'A' }).expect(201)).body as Todo;
           const expected = { ...original, done: true };
