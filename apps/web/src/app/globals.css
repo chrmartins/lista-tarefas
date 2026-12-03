@@ -213,7 +213,6 @@ input:focus-visible {
   gap: var(--space-3);
 }
 
-.day-controls,
 .day-strip-row {
   display: flex;
   align-items: center;
@@ -223,6 +222,10 @@ input:focus-visible {
 
 .day-strip-row {
   align-items: stretch;
+}
+
+.day-strip-row .today-button {
+  padding-inline: var(--space-3);
 }
 
 .icon-button {

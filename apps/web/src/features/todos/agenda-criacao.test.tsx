@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { render } from '../../test-utils';
+import { mudarDia, render } from '../../test-utils';
 import { localDate } from './filter-store';
 import { TodosPanel } from './todos-panel';
 
@@ -21,7 +21,7 @@ it('CA-2: cria com a data aberta ou outra data e importância escolhida, recusan
   const date = screen.getByLabelText('Data planejada');
   expect(date).toHaveValue(localDate());
   expect(screen.getByLabelText('Importância')).toHaveValue('media');
-  fireEvent.click(screen.getByRole('button', { name: 'Próximo dia' }));
+  mudarDia(1);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   expect(date).toHaveValue(localDate(tomorrow));
