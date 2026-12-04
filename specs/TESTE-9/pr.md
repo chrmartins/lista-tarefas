@@ -12,7 +12,7 @@ feat(todos): permite excluir uma tarefa (TESTE-9)
 - DESIGN.md: regra do botão Excluir; jornada de agenda estendida
 - Specs e evidências em specs/TESTE-9/
 
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
 ## PR
@@ -28,9 +28,10 @@ Card: TESTE-9. Base: `dcedd56`.
 - **Cache do web:** `removeTodo` no `useTodos` faz o DELETE com trava por id. A tarefa sai do dia, da faixa, da Semana, do Mês e das atrasadas, sem GET extra. Um registro `deleted` na sessão impede que um GET em voo a faça reaparecer.
 - **Erros:** rede, 5xx e 4xx mantêm a tarefa e mostram o alerta dentro da confirmação, que pode ser reenviada. 404 remove a tarefa como sucesso (já foi excluída em outra aba).
 - **Linha da tarefa (Dia):** lixeira ao lado do ícone de Detalhes, sempre à vista e discreta; abre a mesma confirmação logo abaixo da linha.
-- **DESIGN.md:** regra do Excluir (lixeira na linha e botão fantasma no painel, sempre com confirmação).
+- **Linha e faixa:** no Dia, Detalhes, lixeira e importância ficam sempre à vista (a Semana mantém o hover); na faixa de dias, a contagem de tarefas fica à direita do número do dia.
+- **DESIGN.md:** regras do Excluir (só a lixeira da linha, sempre com confirmação) e da linha sempre à vista.
 
-Fora do escopo: desfazer, exclusão em lote, atalho de teclado, exclusão lógica (é definitiva, sem migração), exclusão pela linha da lista e animação de saída própria.
+Fora do escopo: desfazer, exclusão em lote, atalho de teclado, exclusão lógica (é definitiva, sem migração), excluir na Semana/Mês sem passar pelo Dia e animação de saída própria.
 
 ### Evidências
 
