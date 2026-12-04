@@ -1,0 +1,23 @@
+{
+  "card": "TESTE-9",
+  "base": "dcedd5647e95599280c0ae4586b67f8f88bc34b0",
+  "specs": ["."],
+  "spec": ".",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance (api: test:acceptance:api; e2e: test:acceptance:e2e)"
+    },
+    "portas": "3000/3001 ocupadas pelo dev server do desenvolvedor; use WEB_PORT=3100 API_PORT=3101 (livres, padrão dos scripts e2e). Postgres já no ar na 5432",
+    "e2e": "playwright (apps/e2e) + testes HTTP em apps/api/test"
+  },
+  "parado": null,
+  "atualizado": "2026-12-04T00:00:00Z"
+}

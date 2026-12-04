@@ -239,4 +239,51 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(nav.locator('time')).toHaveAttribute('datetime', antes);
     await expect(page.getByRole('checkbox', { name: detalhada })).toHaveCount(0);
   });
+
+  const confirmacao = page.getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
+
+  await test.step('com Detalhes aberto, clica na lixeira: a confirmação aparece no rodapé do painel', async () => {
+    await mudarDia(page, 1);
+    await expect(page.getByRole('checkbox', { name: detalhada })).toBeVisible();
+    // O painel desta tarefa pode continuar aberto desde a edição: só abre se ainda estiver fechado.
+    const abrir = page.getByRole('button', { name: new RegExp(`^Detalhes de ${detalhada}`) });
+    if ((await abrir.getAttribute('aria-expanded')) !== 'true') await abrir.click();
+    await page.getByRole('button', { name: `Excluir ${detalhada}` }).click();
+    await expect(painel.getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeVisible();
+    await expect(confirmacao).toHaveCount(1);
+    await expect(confirmacao.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+  });
+
+  await test.step('cancela e a tarefa continua', async () => {
+    await confirmacao.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(confirmacao).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: detalhada })).toBeVisible();
+  });
+
+  await test.step('confirma: a tarefa some e o aviso aparece', async () => {
+    await page.getByRole('button', { name: `Excluir ${detalhada}` }).click();
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByRole('checkbox', { name: detalhada })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa excluída.' })).toBeVisible();
+    await expect(page.getByLabel('Nova tarefa')).toBeFocused();
+  });
+
+  await test.step('recarrega e a tarefa continua excluída', async () => {
+    await page.reload();
+    await expect(page.getByRole('list', { name: 'Tarefas' }).or(page.getByText('Nenhuma tarefa ainda')).first()).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: detalhada })).toHaveCount(0);
+  });
+
+  await test.step('exclui pela lixeira da linha', async () => {
+    const pelaLinha = `Lixeira ${randomUUID()}`;
+    const dia = (await nav.locator('time').getAttribute('datetime'))!;
+    expect((await page.request.post('/api/todos', { data: { title: pelaLinha, plannedDate: dia } })).ok()).toBeTruthy();
+    await page.reload();
+    const linhaLixeira = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: pelaLinha }) });
+    await page.getByRole('button', { name: `Excluir ${pelaLinha}` }).click();
+    await expect(linhaLixeira.getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeVisible();
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByRole('checkbox', { name: pelaLinha })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa excluída.' })).toBeVisible();
+  });
 });

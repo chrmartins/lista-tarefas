@@ -391,6 +391,7 @@ input:focus-visible {
 .month-day,
 .todo-details-button,
 .todo-edit-actions button,
+.todo-delete-button,
 .todo-edit-button {
   transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
 }
@@ -400,6 +401,7 @@ input:focus-visible {
 .month-day:active,
 .todo-details-button:active:not(:disabled),
 .todo-edit-actions button:active:not(:disabled),
+.todo-delete-button:active,
 .todo-edit-button:active {
   transform: scale(0.97);
 }
@@ -497,6 +499,12 @@ input:focus-visible {
 
   .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) .todo-details-button {
     background: var(--color-surface-hover);
+  }
+
+  /* Só na Semana (coluna estreita) Detalhes sem descrição e Média/Baixa seguem aparecendo no hover ou no foco. */
+  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-details-button:not([data-has-description]),
+  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-actions select:not([data-priority="alta"]) {
+    opacity: 0;
   }
 }
 
@@ -1204,6 +1212,7 @@ input:focus-visible {
 
   .todo-edit-actions button,
   .todo-edit-button,
+  .todo-delete-button,
   .todo-edit-actions button.todo-save-button {
     min-height: 36px;
     padding-inline: 1rem;
@@ -1520,6 +1529,64 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
+.todo-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Confirmação de exclusão no rodapé do painel: ocupa o lugar de Editar, numa linha só, à direita. */
+.todo-details-footer .todo-footer-confirm {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--color-ink);
+}
+
+.todo-details-footer .todo-footer-confirm p {
+  font-size: inherit;
+}
+
+/* Excluir: fantasma (sem borda), discreto ao lado de Editar; a confirmação reusa o aviso de descarte. */
+.todo-delete-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--color-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.todo-delete-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-edit-actions button.todo-confirm-delete {
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  color: var(--color-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-delete-button:hover {
+    color: var(--color-danger);
+  }
+}
+
+.todo-notice {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
 .todo-discard {
   display: flex;
   flex-direction: column;
@@ -1531,6 +1598,66 @@ input:focus-visible {
 .todo-discard p {
   margin: 0;
   font-weight: 600;
+}
+
+/* Lixeira da linha (Dia): ícone fantasma ao lado de Detalhes, sempre à vista; abre a mesma confirmação, abaixo da linha. */
+.todo-row-delete {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0.2rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--color-muted);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity var(--duration-fast), color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.todo-row-delete svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-row-delete:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-row-delete:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.todo-row-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.todo-row-confirm {
+  grid-column: 2 / -1;
+  margin-top: var(--space-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-row-delete:hover:not(:disabled) {
+    color: var(--color-danger);
+  }
+}
+
+@media (pointer: coarse) {
+  .todo-row-delete {
+    min-width: 32px;
+    min-height: 32px;
+  }
 }
 
 /*
@@ -1686,11 +1813,12 @@ input:focus-visible {
 
 .day-strip-day,
 .day-navigation .day-strip-day {
-  grid-template-columns: 1fr auto auto 1fr;
+  /* Número centrado; a contagem à direita, na linha do número; o ▲ embaixo. */
+  grid-template-columns: 1fr auto 1fr;
   grid-template-areas:
-    ". weekday weekday ."
-    ". number  number  ."
-    ". count   high    .";
+    ". weekday ."
+    ". number  count"
+    ". high    .";
   justify-items: center;
   column-gap: 0.2rem;
   row-gap: 0.1rem;
@@ -1732,7 +1860,9 @@ input:focus-visible {
 }
 
 .day-strip-count {
-  justify-self: center;
+  justify-self: end;
+  align-self: center;
+  padding-right: 0.35rem;
   color: var(--color-muted);
   font-size: 0.72rem;
 }
@@ -1816,8 +1946,7 @@ input:focus-visible {
   border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-surface));
 }
 
-/* Ações da linha sem moldura. Com mouse, Detalhes (sem descrição) e os selos Média/Baixa
-   só aparecem no hover ou no foco da linha; o selo Alta e o ícone com descrição ficam sempre. */
+/* Ações da linha sem moldura e sempre à vista (Detalhes, lixeira e selo), com ou sem hover. */
 .todo-details-button {
   border-color: transparent;
   transition: opacity var(--duration-fast), border-color var(--duration-fast), transform 100ms var(--ease-out);
@@ -1828,33 +1957,13 @@ input:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .todo-item:not(:hover):not(:focus-within):not(:has(.todo-details)) .todo-details-button:not([data-has-description]),
-  .todo-item:not(:hover):not(:focus-within):not(:has(.todo-details)) .todo-actions select:not([data-priority="alta"]) {
-    opacity: 0;
-  }
-
   .todo-details-button:hover {
     border-color: var(--color-line);
   }
 }
 
-/* No toque não há hover: Média e Baixa viram texto discreto, sem selo. Detalhes sem descrição
-   sai da vista (tocar na linha abre o painel), mas continua no leitor de tela. */
+/* No toque, Média e Baixa viram texto discreto, sem selo. */
 @media (pointer: coarse) {
-  .todo-details-button:not([data-has-description]):not([aria-expanded="true"]) {
-    position: absolute;
-    width: 1px;
-    min-width: 0;
-    height: 1px;
-    min-height: 0;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    border: 0;
-    white-space: nowrap;
-  }
-
   .todo-actions select[data-priority="media"],
   .todo-actions select[data-priority="baixa"] {
     padding-inline: 0.3rem;

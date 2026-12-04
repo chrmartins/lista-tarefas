@@ -7,9 +7,10 @@ export const TODOS_URL = '/api/todos';
 export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novamente.';
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
+export const DELETE_ERROR = 'Não foi possível excluir a tarefa. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
-type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo>; moved: Set<number> };
+type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo>; moved: Set<number>; deleted: Set<number> };
 const sessions = new WeakMap<QueryClient, Map<string, Session>>();
 
 function getSession(client: QueryClient, date: string): Session {
@@ -20,7 +21,7 @@ function getSession(client: QueryClient, date: string): Session {
   }
   let session = dates.get(date);
   if (!session) {
-    session = { created: false, updated: new Map(), unqueried: new Map(), moved: new Set() };
+    session = { created: false, updated: new Map(), unqueried: new Map(), moved: new Set(), deleted: new Set() };
     dates.set(date, session);
   }
   return session;
@@ -111,6 +112,12 @@ async function postTodo(input: CreateTodoInput): Promise<Todo> {
   return created;
 }
 
+/** 404 conta como sucesso: a tarefa já não existe. */
+async function deleteTodoRequest(id: number): Promise<void> {
+  const response = await fetch(`${TODOS_URL}/${id}`, { method: 'DELETE' });
+  if (!response.ok && response.status !== 404) throw new SubmitResponseError(await readErrorMessage(response, DELETE_ERROR));
+}
+
 async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }): Promise<Todo> {
   const response = await fetch(`${TODOS_URL}/${id}`, {
     method: 'PATCH',
@@ -181,7 +188,7 @@ type TodoRange = { start: string; end: string };
 
 /** Tarefa editada para outra data deixa de valer no intervalo antigo, mesmo que um GET em voo ainda a traga. */
 function stillInRange(bounds: [string, string] | null, session: Session) {
-  return (todo: Todo) => !bounds || !session.moved.has(todo.id) || (bounds[0] <= todo.plannedDate && todo.plannedDate <= bounds[1]);
+  return (todo: Todo) => !session.deleted.has(todo.id) && (!bounds || !session.moved.has(todo.id) || (bounds[0] <= todo.plannedDate && todo.plannedDate <= bounds[1]));
 }
 
 /** Mescla o que o GET trouxe com o que foi escrito enquanto ele estava em voo. */
@@ -283,7 +290,8 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
         known.add(todo.id);
         return true;
       });
-      return [...incoming.map((todo) => allSession.updated.get(todo.id) ?? todo), ...retained.map((todo) => allSession.updated.get(todo.id) ?? todo)];
+      return [...incoming.map((todo) => allSession.updated.get(todo.id) ?? todo), ...retained.map((todo) => allSession.updated.get(todo.id) ?? todo)]
+        .filter((todo) => !allSession.deleted.has(todo.id));
     },
     retry: false,
     networkMode: 'always',
@@ -417,8 +425,37 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
     }
   }, [client, date, patch, query.isError, session, todosKey]);
 
+  /** Com `onError`, a falha vai para quem chamou (mensagem na confirmação) em vez do alerta global da lista. */
+  const removeTodo = useCallback(async (id: number, onError?: (message: string) => void): Promise<boolean> => {
+    if (updatingRef.current.has(id)) return false;
+    updatingRef.current.add(id);
+    setUpdatingIds(new Set(updatingRef.current));
+    setUpdateError(null);
+    try {
+      await deleteTodoRequest(id);
+      // Sessões primeiro: o merge do cache consulta `deleted` ao publicar a lista nova.
+      for (const other of sessions.get(client)?.values() ?? []) {
+        other.deleted.add(id);
+        other.updated.delete(id);
+        other.unqueried.delete(id);
+      }
+      for (const [key, data] of client.getQueriesData<Todo[]>({ queryKey: ['todos'] })) {
+        if (data?.some((todo) => todo.id === id)) client.setQueryData<Todo[]>(key, data.filter((todo) => todo.id !== id));
+      }
+      return true;
+    } catch (failure) {
+      const message = failure instanceof SubmitResponseError ? failure.message : DELETE_ERROR;
+      if (onError) onError(message);
+      else setUpdateError(message);
+      return false;
+    } finally {
+      updatingRef.current.delete(id);
+      setUpdatingIds(new Set(updatingRef.current));
+    }
+  }, [client]);
+
   const overdueIds = new Set(
     isCurrentPeriod ? selectedTodos.filter((todo) => todo.plannedDate < today && !todo.done).map((todo) => todo.id) : [],
   );
-  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, updatingIds, updateError };
+  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, updatingIds, updateError };
 }

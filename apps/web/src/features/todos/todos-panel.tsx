@@ -8,9 +8,10 @@ import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
 import { TodoDetails, type SaveResult } from './todo-details';
+import { DeleteConfirm } from './delete-confirm';
 import { DayStrip, newTodoPlaceholder } from './day-strip';
 import { MenuButton } from './menu-button';
-import { LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
+import { DELETE_ERROR, LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
 const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -57,7 +58,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const { date, today, view, setDate, setView, filter, setFilter, priorityFilter, setPriorityFilter } = useTodoFilter();
   const isMonth = view === 'Mês';
   const range = date ? (view === 'Semana' ? weekRange(date) : isMonth ? monthRange(date) : undefined) : undefined;
-  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
+  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
   const weekTodos = useWeekTodos(view === 'Dia');
   const { register, getValues, setValue, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
     defaultValues: { title: '', plannedDate: date, priority: 'media' },
@@ -75,12 +76,16 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const [createdIds, setCreatedIds] = useState<Set<number>>(() => new Set());
   const [exitingIds, setExitingIds] = useState<Set<number>>(() => new Set());
   const [openId, setOpenId] = useState<number | null>(null);
+  // Confirmação de exclusão aberta pela lixeira da linha (CA-11).
+  const [rowDeleteId, setRowDeleteId] = useState<number | null>(null);
   // Pedido de sair do painel aberto com edição suja: `to` é a tarefa a abrir (null = só fechar).
   const [leave, setLeave] = useState<{ from: number; to: number | null } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const editDirty = useRef(false);
   const pendingFocus = useRef<{ id: number; target: 'panel' | 'button' } | null>(null);
   const panelRefs = useRef(new Map<number, HTMLElement>());
   const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
+  const deleteRefs = useRef(new Map<number, HTMLButtonElement>());
   const itemRefs = useRef(new Map<number, HTMLLIElement>());
   const previousRects = useRef(new Map<number, DOMRect>());
   const movements = useRef(new Set<Animation>());
@@ -99,6 +104,12 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     setValue('plannedDate', date);
     clearErrors('plannedDate');
   }, [date, setValue, clearErrors]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -270,6 +281,24 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     return { ok: true };
   }
 
+  async function deleteDetails(todo: Todo): Promise<SaveResult> {
+    let message: string | null = null;
+    rememberPositions();
+    const ok = await removeTodo(todo.id, (text) => { message = text; });
+    if (!ok) {
+      previousRects.current.clear();
+      return { ok: false, message: message ?? DELETE_ERROR };
+    }
+    setOpenId(null);
+    setRowDeleteId(null);
+    setLeave(null);
+    editDirty.current = false;
+    pendingFocus.current = null;
+    setNotice('Tarefa excluída.');
+    document.getElementById(inputId)?.focus();
+    return { ok: true };
+  }
+
   function applyToggle(id: number) {
     if (openId === id) {
       setOpenId(null);
@@ -383,6 +412,23 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
               <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
             </svg>
           </button>
+          {view === 'Dia' && (
+            <button
+              type="button"
+              ref={(element) => {
+                if (element) deleteRefs.current.set(todo.id, element);
+                else deleteRefs.current.delete(todo.id);
+              }}
+              className="todo-row-delete"
+              aria-label={`Excluir ${todo.title}`}
+              disabled={updatingIds.has(todo.id) || exiting}
+              onClick={() => setRowDeleteId(todo.id)}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M4 6h12M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M5.5 6l.7 10a1.5 1.5 0 0 0 1.5 1.4h4.6a1.5 1.5 0 0 0 1.5-1.4l.7-10M8.5 9v5.5M11.5 9v5.5" />
+              </svg>
+            </button>
+          )}
           <select
             aria-label={`Importância de ${todo.title}`}
             data-priority={todo.priority}
@@ -401,6 +447,16 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         {isOverdue && (
           <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
         )}
+        {view === 'Dia' && rowDeleteId === todo.id && !expanded && !exiting && (
+          <DeleteConfirm
+            className="todo-row-confirm"
+            onConfirm={() => deleteDetails(todo)}
+            onCancel={() => {
+              setRowDeleteId(null);
+              deleteRefs.current.get(todo.id)?.focus();
+            }}
+          />
+        )}
         {expanded && (
           <TodoDetails
             todo={todo}
@@ -410,6 +466,12 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             onDiscard={discardLeave}
             onKeepEditing={() => setLeave(null)}
             onSave={(changes) => saveDetails(todo, changes)}
+            onDelete={() => deleteDetails(todo)}
+            confirmingDelete={rowDeleteId === todo.id}
+            onCancelDelete={() => {
+              setRowDeleteId(null);
+              deleteRefs.current.get(todo.id)?.focus();
+            }}
             ref={(element) => {
               if (element) panelRefs.current.set(todo.id, element);
               else panelRefs.current.delete(todo.id);
@@ -572,6 +634,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         <h3>Minha lista</h3>
         {!blockPartialList && todos.length > 0 && <span className="task-count">{formatCount(todos.length)} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
       </div>}
+
+      {notice && <p role="status" className="todo-notice">{notice}</p>}
 
       {status === 'loading' && (
         <div className="loading-area">

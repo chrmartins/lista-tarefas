@@ -513,6 +513,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
       await tab(page.getByRole('button', { name: 'Detalhes de Teclado' }));
       await visibleFocus(page.getByRole('button', { name: 'Detalhes de Teclado' }));
+      await tab(page.getByRole('button', { name: 'Excluir Teclado' }));
+      await visibleFocus(page.getByRole('button', { name: 'Excluir Teclado' }));
       await tab(page.getByRole('combobox', { name: 'Importância de Teclado' }));
       await tab(page.getByRole('checkbox', { name: `Enter ${colorScheme}` }));
       await page.getByRole('button', { name: 'Pendentes' }).focus();

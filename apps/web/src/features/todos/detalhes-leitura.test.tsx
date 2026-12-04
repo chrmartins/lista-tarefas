@@ -11,9 +11,15 @@ function todo(id: number, title: string, options: Partial<Todo> = {}): Todo {
   return { id, title, done: false, createdAt: '2026-01-02T12:00:00.000Z', plannedDate: today(), priority: 'media', ...options };
 }
 
-function api(records: Todo[]) {
-  vi.stubGlobal('fetch', vi.fn((input: string, init?: RequestInit) => {
+function api(records: Todo[], onDelete?: (id: number) => Promise<Response>) {
+  const fetchMock = vi.fn((input: string, init?: RequestInit) => {
     const url = new URL(input, 'http://localhost');
+    if (init?.method === 'DELETE') {
+      const id = Number(url.pathname.split('/').at(-1));
+      if (onDelete) return onDelete(id);
+      records.splice(records.findIndex((item) => item.id === id), 1);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
     if (init?.method === 'PATCH') {
       const task = records.find((item) => item.id === Number(url.pathname.split('/').at(-1)))!;
       Object.assign(task, JSON.parse(init.body as string) as Partial<Todo>);
@@ -22,8 +28,18 @@ function api(records: Todo[]) {
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
     return Promise.resolve(Response.json(from && to ? records.filter((item) => item.plannedDate >= from && item.plannedDate <= to) : records));
-  }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
 }
+
+const deletes = (fetchMock: ReturnType<typeof api>) => fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+const gets = (fetchMock: ReturnType<typeof api>) => fetchMock.mock.calls.filter(([, init]) => !init?.method);
+const confirmacao = () => screen.getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
+const abrirExclusao = async (titulo: string) => {
+  fireEvent.click(await botao(titulo));
+  fireEvent.click(screen.getByRole('button', { name: `Excluir ${titulo}` }));
+};
 
 afterEach(() => {
   cleanup();
@@ -166,4 +182,151 @@ it('CA-9: na Semana, Detalhes abre o Dia da tarefa com o painel aberto e em foco
   expect(screen.getByLabelText('Data planejada')).toHaveValue('2026-01-09');
   await waitFor(() => expect(painel).toHaveFocus());
   expect(screen.queryByRole('list', { name: /^Tarefas de/ })).not.toBeInTheDocument();
+});
+
+it('CA-5: com o painel aberto, a lixeira abre uma só confirmação, no rodapé no lugar de Editar, com foco em Cancelar sem DELETE; Cancelar e Esc a fecham e devolvem o foco à lixeira', async () => {
+  const fetchMock = api([todo(1, 'Alvo')]);
+  render(<TodosPanel />);
+  await abrirExclusao('Alvo');
+  const painel = screen.getByRole('region', { name: 'Detalhes de Alvo' });
+  const lixeira = screen.getByRole('button', { name: 'Excluir Alvo' });
+  expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+  expect(within(painel).getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeInTheDocument();
+  expect(within(painel).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+  expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  expect(deletes(fetchMock)).toHaveLength(0);
+
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Cancelar' }));
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(within(painel).getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+  expect(lixeira).toHaveFocus();
+
+  fireEvent.click(lixeira);
+  fireEvent.keyDown(confirmacao(), { key: 'Escape' });
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(lixeira).toHaveFocus();
+  expect(deletes(fetchMock)).toHaveLength(0);
+  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeInTheDocument();
+  expect(within(painel).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+});
+
+it('CA-6: confirmar envia um DELETE, a tarefa some da lista, da faixa e das atrasadas, o painel fecha, o foco vai a "Nova tarefa" e aparece o aviso', async () => {
+  const fetchMock = api([todo(1, 'Alvo'), todo(2, 'Outra'), todo(3, 'Velha', { plannedDate: '2020-01-01' })]);
+  render(<TodosPanel includeOverdue />);
+  const faixa = await screen.findByRole('group', { name: 'Faixa de dias' });
+  await waitFor(() => expect(within(faixa).getByRole('button', { name: /: 2 tarefas/ })).toBeInTheDocument());
+  await abrirExclusao('Alvo');
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Excluir' }));
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  expect(deletes(fetchMock)).toHaveLength(1);
+  expect(deletes(fetchMock)[0][0]).toBe('/api/todos/1');
+  expect(screen.queryByRole('region', { name: /^Detalhes de/ })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Nova tarefa')).toHaveFocus();
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Tarefa excluída.');
+  expect(within(faixa).getByRole('button', { name: /: 1 tarefa$/ })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Outra' })).toBeInTheDocument();
+
+  await abrirExclusao('Velha');
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Excluir' }));
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Velha' })).not.toBeInTheDocument());
+  expect(screen.queryByText(/^Atrasada desde/)).not.toBeInTheDocument();
+});
+
+it('CA-7: com o DELETE em andamento, confirmar, concluir e a importância ficam desabilitados e só um DELETE é enviado', async () => {
+  let resolver!: (response: Response) => void;
+  const fetchMock = api([todo(1, 'Alvo')], () => new Promise<Response>((resolve) => { resolver = resolve; }));
+  render(<TodosPanel />);
+  await abrirExclusao('Alvo');
+  const confirmar = within(confirmacao()).getByRole('button', { name: 'Excluir' });
+  fireEvent.click(confirmar);
+  fireEvent.click(confirmar);
+  await waitFor(() => expect(confirmar).toBeDisabled());
+  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeDisabled();
+  expect(screen.getByRole('combobox', { name: 'Importância de Alvo' })).toBeDisabled();
+  expect(deletes(fetchMock)).toHaveLength(1);
+  resolver(new Response(null, { status: 204 }));
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  expect(deletes(fetchMock)).toHaveLength(1);
+});
+
+it('CA-8: rede, 500 e 4xx mantêm a tarefa e mostram o alerta com nova tentativa; 404 remove como sucesso', async () => {
+  const respostas: Array<() => Promise<Response>> = [
+    () => Promise.reject(new Error('rede')),
+    () => Promise.resolve(Response.json({ message: 'erro interno' }, { status: 500 })),
+    () => Promise.resolve(Response.json({ message: 'Não pode excluir agora' }, { status: 409 })),
+  ];
+  const fetchMock = api([todo(1, 'Alvo')], () => (respostas.shift() ?? (() => Promise.resolve(Response.json({ message: 'Tarefa não encontrada' }, { status: 404 }))))());
+  render(<TodosPanel />);
+  await abrirExclusao('Alvo');
+  const alerta = (texto: string) => within(confirmacao()).findByRole('alert').then((el) => expect(el).toHaveTextContent(texto));
+  const confirmar = () => within(confirmacao()).getByRole('button', { name: 'Excluir' });
+
+  fireEvent.click(confirmar());
+  await alerta('Não foi possível excluir a tarefa. Tente novamente.');
+  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeEnabled();
+  fireEvent.click(confirmar());
+  await waitFor(() => expect(deletes(fetchMock)).toHaveLength(2));
+  await alerta('Não foi possível excluir a tarefa. Tente novamente.');
+  fireEvent.click(confirmar());
+  await waitFor(() => expect(within(confirmacao()).getByRole('alert')).toHaveTextContent('Não pode excluir agora'));
+  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeInTheDocument();
+  expect(deletes(fetchMock)).toHaveLength(3);
+
+  fireEvent.click(confirmar());
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Tarefa excluída.');
+});
+
+it('CA-9: excluída a tarefa, ela some da Semana e do Mês em cache sem GET extra', async () => {
+  const fetchMock = api([todo(1, 'Alvo'), todo(2, 'Outra')]);
+  render(<TodosPanel />);
+  await botao('Alvo');
+  fireEvent.click(screen.getByRole('button', { name: 'Semana', exact: true } as never));
+  expect(await screen.findAllByRole('checkbox', { name: 'Alvo' })).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Mês', exact: true } as never));
+  await screen.findByRole('group', { name: /^Calendário de/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Dia', exact: true } as never));
+  await abrirExclusao('Alvo');
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Excluir' }));
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  const antes = gets(fetchMock).length;
+  fireEvent.click(screen.getByRole('button', { name: 'Semana', exact: true } as never));
+  expect(await screen.findByRole('checkbox', { name: 'Outra' })).toBeInTheDocument();
+  expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Mês', exact: true } as never));
+  const celula = (await screen.findAllByRole('button', { name: /: 1 tarefa, 0 concluídas/ }));
+  expect(celula).toHaveLength(1);
+  expect(gets(fetchMock)).toHaveLength(antes);
+});
+
+it('CA-11: a lixeira da linha abre a confirmação abaixo da linha com foco em Cancelar; Cancelar e Esc devolvem o foco; confirmar exclui', async () => {
+  const fetchMock = api([todo(1, 'Alvo'), todo(2, 'Outra')]);
+  render(<TodosPanel />);
+  const lixeira = await screen.findByRole('button', { name: 'Excluir Alvo' });
+  const linha = lixeira.closest('li')!;
+
+  fireEvent.click(lixeira);
+  expect(within(linha).getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeInTheDocument();
+  expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  expect(screen.queryByRole('region', { name: /^Detalhes de/ })).not.toBeInTheDocument();
+  expect(deletes(fetchMock)).toHaveLength(0);
+
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Cancelar' }));
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(lixeira).toHaveFocus();
+
+  fireEvent.click(lixeira);
+  fireEvent.keyDown(confirmacao(), { key: 'Escape' });
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(lixeira).toHaveFocus();
+  expect(deletes(fetchMock)).toHaveLength(0);
+
+  fireEvent.click(lixeira);
+  fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Excluir' }));
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  expect(deletes(fetchMock)).toHaveLength(1);
+  expect(deletes(fetchMock)[0][0]).toBe('/api/todos/1');
+  expect(screen.getByLabelText('Nova tarefa')).toHaveFocus();
+  expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Tarefa excluída.');
+  expect(screen.getByRole('checkbox', { name: 'Outra' })).toBeInTheDocument();
 });
