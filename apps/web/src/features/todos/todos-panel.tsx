@@ -611,6 +611,9 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             aria-describedby={formError ? errorId : undefined}
             placeholder={newTodoPlaceholder(date)}
           />
+          <Button type="submit" disabled={submitting}>
+            <span aria-hidden="true">+</span> Adicionar
+          </Button>
         </div>
         <div className="todo-form-meta">
           <label htmlFor={dateId} className="sr-only">Data planejada</label>
@@ -622,9 +625,6 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             <option value="media">Média</option>
             <option value="baixa">Baixa</option>
           </select>
-          <Button type="submit" disabled={submitting}>
-            <span aria-hidden="true">+</span> Adicionar
-          </Button>
         </div>
         {formError && <p id={errorId} role="alert" className="todo-error">{formError}</p>}
         {errors.plannedDate && <p id={dateErrorId} role="alert" className="todo-error">{errors.plannedDate.message}</p>}

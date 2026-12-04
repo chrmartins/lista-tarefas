@@ -32,8 +32,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **No Dia, as ações da linha ficam sempre à vista, com ou sem hover: Detalhes, lixeira e o selo de importância. No toque, Média/Baixa viram texto discreto. Na Semana (coluna estreita), Detalhes sem descrição e Média/Baixa continuam só no hover ou no foco.**
   Por quê: escondidas no hover, o desenvolvedor não achava Detalhes nem a importância, e a lixeira sempre visível ficava sozinha na linha (TESTE-9).
   <!-- dono, 2026-12-04 (reestruturar) -->
-- **Nova tarefa: o campo sozinho em destaque; abaixo, numa linha discreta, data e importância fantasmas e o Adicionar caramelo à direita.**
+- **Nova tarefa: o campo em destaque com o Adicionar caramelo dentro dele, no fim (no HTML, logo depois do campo); abaixo, numa linha discreta, data e importância fantasmas.**
   <!-- dono, 2026-12-04 (reestruturar) -->
+- **O cabeçalho (título e status da API) usa o mesmo recuo lateral do cartão: o título começa alinhado ao conteúdo e o status termina na borda direita dele.**
 
 ## Superfícies
 

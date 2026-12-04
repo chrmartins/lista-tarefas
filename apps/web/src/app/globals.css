@@ -141,7 +141,8 @@ input:focus-visible {
   align-items: center;
   gap: var(--space-4);
   margin: 0 0 var(--space-4);
-  padding-inline: var(--space-2);
+  /* O mesmo recuo do cartão (padding + 1 px de borda): o título alinha com o conteúdo. */
+  padding-inline: calc(clamp(1.15rem, 4vw, 2.5rem) + 1px);
 }
 
 .hero h1 {
@@ -1107,7 +1108,7 @@ input:focus-visible {
   }
 
   .hero {
-    padding-inline: 0.25rem;
+    padding-inline: calc(0.25rem + 1px);
   }
 
   /* O cartão tem a cor do fundo: no celular a margem lateral fica só na página, e a lista ganha largura. */
@@ -1907,10 +1908,22 @@ input:focus-visible {
   }
 }
 
-.todo-form-meta .add-button {
-  min-height: 2.55rem;
-  margin-left: auto;
-  padding-block: 0.4rem;
+/* Adicionar dentro do campo, no fim dele; o texto digitado não passa por baixo do botão. */
+.todo-form-row {
+  position: relative;
+}
+
+.todo-form-row input[type="text"] {
+  padding-right: 8.5rem;
+}
+
+.todo-form-row .add-button {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  min-height: 0;
+  padding-block: 0;
 }
 
 /* Minha lista: só espaço separa o título da área de cima. */
@@ -2024,9 +2037,6 @@ input:focus-visible {
     width: 100%;
   }
 
-  .todo-form-meta .add-button {
-    flex: 1 1 100%;
-  }
 }
 
 /* Seletores com respiro à direita: seta própria a 0,9rem da borda (a nativa ficava colada). */
