@@ -5,7 +5,7 @@ Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia
 Origem de cada regra (no comentário abaixo dela):
 
 - **dono**: decisão do dono do projeto.
-- **dono, 2026-12-04**: pedido do dono depois de ver a primeira revisão ("muito poluído, com muitos botões, queria algo mais clean"), com a escolha de reestruturar a tela.
+- **dono, 2026-12-04**: pedido do dono depois de ver a primeira revisão ("muito poluído, com muitos botões, queria algo mais clean"), com a escolha de reestruturar a tela. O dono aprovou as telas do visual limpo em 2026-12-04.
 - **revisão 2026-12**: aplicada na revisão de design com as skills `break-ui`, `mobile-native` e `apple-design` (emilkowalski/skills). O motivo dessas é *inferido* da auditoria e precisa da confirmação do dono antes de virar regra fixa.
 
 A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar com valores em px.
