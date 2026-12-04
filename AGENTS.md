@@ -18,7 +18,7 @@ Monorepo pnpm/Turborepo para uma lista de tarefas. Node 22 (`.nvmrc`), pnpm 10.1
 Todos abaixo rodam da raiz:
 
 - Instalar: `pnpm install` (CI usa `pnpm install --frozen-lockfile`).
-- Desenvolvimento: `pnpm dev`; API e web usam portas 3001 e 3000.
+- Desenvolvimento: `pnpm dev` (`scripts/dev.mjs`: cria o `.env` a partir do exemplo se faltar, sobe o banco com `docker compose up -d --wait`, aplica `prisma migrate deploy` e roda `pnpm dev:app`, que é o `turbo run dev`); API e web usam portas 3001 e 3000. Só os apps: `pnpm dev:app`.
 - Build: `pnpm build`.
 - Lint: `pnpm lint` (oxlint com type-aware).
 - Tipos: `pnpm typecheck` (inclui `next typegen` no web).

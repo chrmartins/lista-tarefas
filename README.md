@@ -15,15 +15,14 @@ Persistência com PostgreSQL e Prisma 7. Projeto de teste do fluxo da squad de a
 
 ## Como rodar
 
-A api guarda as tarefas num PostgreSQL (Docker). Copie `.env.example` para `.env` e suba o banco antes:
+A api guarda as tarefas num PostgreSQL (Docker). Com o Docker aberto, um comando faz tudo:
 
 ```bash
-cp .env.example .env
-pnpm db:up        # Postgres 16 em Docker (POSTGRES_PORT, padrão 5432)
 pnpm install
-pnpm db:migrate   # aplica as migrações no banco de desenvolvimento
 pnpm dev
 ```
+
+O `pnpm dev` cria o `.env` a partir do `.env.example` na primeira vez (se a 5432 estiver ocupada, usa a próxima porta livre), sobe o banco, aplica as migrações e roda a api, o web e os contratos. Para rodar só a aplicação, com o banco já no ar: `pnpm dev:app`.
 
 | Serviço | Porta | URL                              |
 | ------- | ----- | -------------------------------- |
@@ -64,7 +63,8 @@ Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Hoje os
 
 | Comando          | O que faz                           |
 | ---------------- | ----------------------------------- |
-| `pnpm dev`       | Sobe os apps em modo de desenvolvimento |
+| `pnpm dev`       | Prepara o `.env`, sobe o banco, aplica as migrações e roda os apps |
+| `pnpm dev:app`   | Só os apps, com o banco já no ar |
 | `pnpm build`     | Compila todos os pacotes            |
 | `pnpm lint`      | Roda o oxlint                       |
 | `pnpm typecheck` | Roda o `tsc --noEmit`               |
