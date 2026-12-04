@@ -6,7 +6,7 @@ Monorepo com Turborepo e workspaces do pnpm:
 - `apps/web`: frontend em Next.js com App Router (porta 3000)
 - `packages/contracts`: tipos TypeScript compartilhados (`Todo`, `CreateTodoInput`)
 
-Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o contrato da API.
+Persistência com PostgreSQL e Prisma 7. Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o contrato da API.
 
 ## Requisitos
 
@@ -15,10 +15,14 @@ Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o 
 
 ## Como rodar
 
+A api guarda as tarefas num PostgreSQL (Docker). Com o Docker aberto, um comando faz tudo:
+
 ```bash
 pnpm install
 pnpm dev
 ```
+
+O `pnpm dev` cria o `.env` a partir do `.env.example` na primeira vez (se a 5432 estiver ocupada, usa a próxima porta livre), sobe o banco, aplica as migrações e roda a api, o web e os contratos. Para rodar só a aplicação, com o banco já no ar: `pnpm dev:app`.
 
 | Serviço | Porta | URL                              |
 | ------- | ----- | -------------------------------- |
@@ -59,10 +63,15 @@ Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Hoje os
 
 | Comando          | O que faz                           |
 | ---------------- | ----------------------------------- |
-| `pnpm dev`       | Sobe os apps em modo de desenvolvimento |
+| `pnpm dev`       | Prepara o `.env`, sobe o banco, aplica as migrações e roda os apps |
+| `pnpm dev:app`   | Só os apps, com o banco já no ar |
 | `pnpm build`     | Compila todos os pacotes            |
 | `pnpm lint`      | Roda o oxlint                       |
 | `pnpm typecheck` | Roda o `tsc --noEmit`               |
 | `pnpm test`      | Roda os testes (vitest e Playwright) |
 
-O CI (`.github/workflows/ci.yml`) roda lint, typecheck, test e build em todo pull request e em todo push na `main`.
+### Banco de dados
+
+`pnpm db:up`, `pnpm db:down`, `pnpm db:migrate` e `pnpm db:reset` cuidam do banco de desenvolvimento. Os testes usam bancos próprios (`lista_tarefas_test` e `lista_tarefas_e2e`) no mesmo servidor, criados e migrados por `pnpm db:test:prepare`; com o banco parado, rode `pnpm db:up` antes de `pnpm test`. Porta 5432 ocupada: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável nos comandos de teste.
+
+O CI (`.github/workflows/ci.yml`) sobe um `postgres:16` e roda lint, typecheck, test e build em todo pull request e em todo push na `main`.

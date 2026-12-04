@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menus.js';
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 
@@ -129,6 +130,7 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await page.getByRole('button', { name: 'Mês', exact: true }).click();
     const mes = page.getByRole('navigation', { name: 'Navegação do mês' });
     await expect(mes).toBeVisible();
+    await abrirMenu(page, 'Mês e ano');
     await expect(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês')).toHaveValue(/^\d{2}$/);
     await expect(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano')).toHaveValue(/^\d{4}$/);
     const hoje = page.locator('.month-day[data-today]');

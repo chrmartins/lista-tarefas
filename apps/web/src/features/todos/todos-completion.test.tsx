@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { render } from '../../test-utils';
+import { botaoFiltro, grupoFiltros, render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -28,7 +28,7 @@ function mockApi(initial: Todo[], patch?: (id: number, done: boolean) => Promise
 }
 
 const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
-const filter = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const filter = (name: 'Todas' | 'Pendentes' | 'Concluídas') => fireEvent.click(botaoFiltro(name));
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -57,7 +57,7 @@ describe('conclusão e filtros de tarefas', () => {
     mockApi([todo(1, 'A'), todo(2, 'B', true), todo(3, 'C'), todo(4, 'D', true)]);
     render(<TodosPanel />);
     await screen.findByRole('checkbox', { name: 'A' });
-    const group = screen.getByRole('group', { name: 'Filtrar tarefas' });
+    const group = grupoFiltros();
     const selected = (name: string) => within(group).getByRole('button', { name, pressed: true });
     expect(selected('Todas')).toBeInTheDocument();
     expect(titles()).toEqual(['A', 'B', 'C', 'D']);

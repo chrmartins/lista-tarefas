@@ -92,4 +92,13 @@ describe('esquemas de tarefas', () => {
   ])('CA-6: updateTodoSchema recusa %j', (input) => {
     expect(updateTodoSchema.safeParse(input).success).toBe(false);
   });
+
+  it('CA-10: título e descrição recusam o caractere NUL na criação e na edição', () => {
+    const nul = 'a\u0000b';
+    expect(createTodoSchema.safeParse({ title: nul, plannedDate: '2026-01-01' }).success).toBe(false);
+    expect(createTodoSchema.safeParse({ title: 'A', plannedDate: '2026-01-01', description: nul }).success).toBe(false);
+    expect(updateTodoSchema.safeParse({ title: nul }).success).toBe(false);
+    expect(updateTodoSchema.safeParse({ description: nul }).success).toBe(false);
+    expect(createTodoSchema.safeParse({ title: 'A', plannedDate: '2026-01-01', description: 'ok' }).success).toBe(true);
+  });
 });

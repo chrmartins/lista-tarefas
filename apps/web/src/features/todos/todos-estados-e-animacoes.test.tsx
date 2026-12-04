@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { render } from '../../test-utils';
+import { botaoFiltro, grupoFiltros, render } from '../../test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosPanel } from './todos-panel';
@@ -101,7 +101,7 @@ describe('estados e animações da lista (TESTE-2)', () => {
     mockApi([todo(1, 'Pendente')]);
     const filtered = render(<TodosPanel />);
     await screen.findByText('Pendente', { selector: 'li' });
-    fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
+    fireEvent.click(botaoFiltro('Concluídas'));
     expect(screen.getByText('Nenhuma tarefa corresponde ao filtro')).toBeInTheDocument();
     expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
     expect(illustrations()).toHaveLength(1);
@@ -156,8 +156,8 @@ describe('estados e animações da lista (TESTE-2)', () => {
     render(<TodosPanel />);
     await screen.findByText('A', { selector: 'li' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
-    const group = screen.getByRole('group', { name: 'Filtrar tarefas' });
+    fireEvent.click(botaoFiltro('Pendentes'));
+    const group = grupoFiltros();
     expect(within(group).getByRole('button', { name: 'Pendentes', pressed: true })).toBeInTheDocument();
 
     const saindo = item('B');

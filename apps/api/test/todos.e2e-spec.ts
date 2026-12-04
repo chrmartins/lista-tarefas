@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { resetTodos } from './support/db.js';
 
 const VALIDATION_ERROR = {
   statusCode: 400,
@@ -14,9 +15,10 @@ const VALIDATION_ERROR = {
 describe('/api/todos (aceite, issue #4)', () => {
   let app: INestApplication;
 
-  // Uma instância nova da api por teste: os dados ficam em memória, então o
-  // estado precisa viver na instância do Nest (provider), não em variável de módulo.
+  // Uma instância nova da api por teste, sobre o banco de teste esvaziado
+  // (tabela limpa e id de volta a 1).
   beforeEach(async () => {
+    await resetTodos();
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();

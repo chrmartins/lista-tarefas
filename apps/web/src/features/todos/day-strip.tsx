@@ -46,6 +46,7 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
             type="button"
             className="day-strip-day"
             data-high={high || undefined}
+            data-empty={items?.length === 0 || undefined}
             data-today={day === today || undefined}
             aria-label={label}
             aria-pressed={day === date}
@@ -54,7 +55,7 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
           >
             <span className="day-strip-weekday" aria-hidden="true">{SHORT_WEEKDAYS[weekday]}</span>
             <span className="day-strip-number" aria-hidden="true">{Number(day.slice(8))}</span>
-            {items && <span className="day-strip-count" aria-hidden="true">{items.length}</span>}
+            {items && <span className="day-strip-count" aria-hidden="true">{items.length.toLocaleString('pt-BR')}</span>}
             {high && <span className="day-strip-high" aria-hidden="true">▲</span>}
           </button>
         );

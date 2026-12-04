@@ -7,17 +7,17 @@ export class TodosController {
   constructor(private readonly todos: TodosService) {}
 
   @Get()
-  findAll(@Query() query: unknown): Todo[] {
+  findAll(@Query() query: unknown): Promise<Todo[]> {
     return this.todos.findAll(query);
   }
 
   @Post()
-  create(@Body() body: unknown): Todo {
+  create(@Body() body: unknown): Promise<Todo> {
     return this.todos.create(body);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: unknown): Todo {
+  update(@Param('id') id: string, @Body() body: unknown): Promise<Todo> {
     return this.todos.update(id, body);
   }
 }
