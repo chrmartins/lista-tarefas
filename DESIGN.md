@@ -5,9 +5,35 @@ Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia
 Origem de cada regra (no comentário abaixo dela):
 
 - **dono**: decisão do dono do projeto.
+- **dono, 2026-12-04**: pedido do dono depois de ver a primeira revisão ("muito poluído, com muitos botões, queria algo mais clean"), com a escolha de reestruturar a tela.
 - **revisão 2026-12**: aplicada na revisão de design com as skills `break-ui`, `mobile-native` e `apple-design` (emilkowalski/skills). O motivo dessas é *inferido* da auditoria e precisa da confirmação do dono antes de virar regra fixa.
 
 A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar com valores em px.
+
+## Princípio: visual limpo
+
+- **Mostre só o que se usa a toda hora; o resto fica a um clique, em menus. Prefira controle fantasma (sem borda nem fundo) quando o texto já diz o que é; borda e fundo ficam para campos e para o que precisa de destaque.**
+  Por quê: o dono achou a tela poluída, com botões demais.
+  <!-- dono, 2026-12-04: "estou achando muito poluído, com muitos botões, queria algo mais clean" -->
+- **Barra: Dia/Semana/Mês num controle segmentado (um trilho, o selecionado em caramelo); à direita, dois menus fantasmas: "Dezembro 2026" (mês e ano) e "Filtros" (status e importância). Os filtros não ficam soltos na barra.**
+  Por quê: eram oito controles na barra; agora são três à vista.
+  <!-- dono, 2026-12-04: escolheu "Reestruturar" -->
+- **Com algum filtro ativo e o menu fechado, o botão mostra quantos (`Filtros 2`, nome acessível "Filtros (2 ativos)").**
+  Por quê: a lista pode estar filtrada sem que os filtros estejam à vista.
+  <!-- revisão 2026-12 -->
+- **Menus (`MenuButton`, `apps/web/src/features/todos/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
+  Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
+  <!-- revisão 2026-12 -->
+- **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (caramelo); hoje fica em caramelo no texto; dia sem tarefas não mostra o zero.**
+  <!-- dono, 2026-12-04 (reestruturar) -->
+- **Lista num bloco único com separadores finos, cantos de 6 px só no bloco, em vez de um cartão por tarefa.**
+  Por quê: dezenas de cartões separados viram ruído visual.
+  <!-- dono, 2026-12-04 (reestruturar) -->
+- **Na linha da tarefa, só fica sempre à vista o selo Alta (▲) e o ícone de Detalhes quando a tarefa tem descrição. Com mouse, Detalhes e os selos Média/Baixa aparecem no hover ou no foco da linha (continuam no HTML e no Tab). No toque, Média/Baixa viram texto discreto, e Detalhes sem descrição sai da vista (tocar na linha abre o painel), mas continua para o leitor de tela.**
+  Por quê: a informação que importa (alta, tem descrição) aparece; o resto não compete com o título.
+  <!-- dono, 2026-12-04 (reestruturar) -->
+- **Nova tarefa: o campo sozinho em destaque; abaixo, numa linha discreta, data e importância fantasmas e o Adicionar caramelo à direita.**
+  <!-- dono, 2026-12-04 (reestruturar) -->
 
 ## Superfícies
 
@@ -57,7 +83,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Espaçamento e layout
 
-- **Barra única no topo (Dia/Semana/Mês, filtros, importância, mês e ano), faixa de dias, campo de nova tarefa em destaque e lista larga (~1200 px, `94rem`).**
+- **Barra única no topo (Dia/Semana/Mês e os menus de mês/ano e Filtros), faixa de dias, campo de nova tarefa em destaque e lista larga (~1200 px, `94rem`).**
   <!-- dono -->
 - **Controles da mesma linha têm a mesma altura (~45 px no formulário e na faixa; `2.55rem` na barra).**
   Por quê: alturas diferentes lado a lado parecem desalinhadas.
@@ -65,11 +91,11 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Setas dos selects a 0,9rem da borda direita (seta própria, `padding-right: 2.6rem`).** Se o texto não couber, alargue o select ou deixe-o descer de linha; não aproxime a seta.
   Por quê: a seta nativa ficava colada na borda.
   <!-- dono -->
-- **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês, filtros, importância, mês e ano.
+- **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês na largura toda e, abaixo, os dois menus.
   Por quê: quem navega por teclado ou leitor de tela segue o HTML; se a tela mostra outra ordem, o foco "pula". A revisão tirou o `display: contents` que reordenava a barra no celular.
   <!-- dono (regra da tarefa) + revisão 2026-12 -->
 - **A linha da tarefa é uma grade `caixa | título | ações` (`grid-template-columns: auto minmax(0, 1fr) auto`). O título fica sempre na coluna flexível; selo de atraso e painel de detalhes ficam embaixo, a partir da coluna do título.** Na Semana (coluna estreita) as ações descem para baixo do título.
-  Por quê: com `flex-wrap`, um título longo ia para uma linha sozinho, separado da caixa e das ações; na Semana, o título ficava com ~20 px e quebrava letra por letra.
+  Por quê: com `flex-wrap`, um título longo ia para uma linha sozinho, separado da caixa e das ações; na Semana, o título ficava com ~20 px e quebrava letra por letra. No HTML, as ações vêm logo depois do título e antes do selo de atraso, para a ordem do HTML ser a visual.
   <!-- revisão 2026-12 -->
 - **O título da tarefa é texto direto do `<li>` (sem `<span>`).** Agrupe outros elementos se precisar (como `.todo-actions`), não o título.
   Por quê: o teste CA-3 lê o título pelos nós de texto diretos do item.
@@ -97,7 +123,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Campos, selects e textareas com 16 px ou mais em telas de toque (`@media (pointer: coarse)`), inclusive os selos de importância. Nunca use `maximum-scale=1` nem `user-scalable=no`.**
   Por quê: abaixo de 16 px o iOS dá zoom na página ao focar o campo e não volta. Travar o zoom é falha de acessibilidade.
   <!-- revisão 2026-12 -->
-- **Alvos de toque: selo e botão Detalhes com 32 px no toque; botões do painel com 36 px. Nunca menos de 24 px.**
+- **Alvos de toque: selo e botão Detalhes com 32 px no toque; botões do painel com 36 px. Nunca menos de 24 px. Controles escondidos com `opacity: 0` só valem para mouse (hover): no toque, nada fica invisível e tocável ao mesmo tempo.**
   Por quê: 24 px é o mínimo da WCAG 2.5.8; 32–36 px cabe na linha sem espremer o título no celular.
   <!-- revisão 2026-12 -->
 - **Base de toque global: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation` nos controles e `user-select: none` só em botões (nunca no `body`).**

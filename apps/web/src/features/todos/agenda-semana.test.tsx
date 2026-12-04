@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { render } from '../../test-utils';
+import { botaoFiltro, campoImportancia, render } from '../../test-utils';
 import { TodosPanel } from './todos-panel';
 
 function todo(id: number, title: string, plannedDate: string, options: Partial<Todo> = {}): Todo {
@@ -108,12 +108,12 @@ it('CA-2: combina filtros e mantém prioridade e criação ordenadas dentro de c
   const titles = () => today.getAllByRole('checkbox').map((checkbox) => checkbox.getAttribute('aria-label'));
   expect(titles()).toEqual(['Alta antiga', 'Alta recente', 'Média', 'Baixa concluída']);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  fireEvent.click(botaoFiltro('Pendentes'));
+  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
   expect(titles()).toEqual(['Alta antiga', 'Alta recente']);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  fireEvent.click(botaoFiltro('Concluídas'));
+  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
   expect(screen.getByText('Nenhuma tarefa corresponde ao filtro')).toBeInTheDocument();
   expect(today.queryAllByRole('checkbox')).toHaveLength(0);
 });

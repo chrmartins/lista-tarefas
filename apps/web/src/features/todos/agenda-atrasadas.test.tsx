@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { mudarDia, render } from '../../test-utils';
+import { botaoFiltro, campoImportancia, mudarDia, render } from '../../test-utils';
 import { localDate } from './filter-store';
 import { TodosPanel } from './todos-panel';
 
@@ -220,11 +220,11 @@ it('CA-4: aplica filtros, prioridade e ordenação à projeção de hoje sem dup
   expect(screen.getAllByText('Atrasada desde 04/03/2026')).toHaveLength(1);
   expect(screen.getAllByRole('checkbox', { name: late.title })).toHaveLength(1);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  fireEvent.click(botaoFiltro('Pendentes'));
+  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
   expect(checkboxes()).toEqual([late.title]);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
+  fireEvent.click(botaoFiltro('Concluídas'));
   expect(checkboxes()).toEqual([completed.title]);
   expect(fetchMock.mock.calls.filter(([url]) => url === '/api/todos')).toHaveLength(1);
 });

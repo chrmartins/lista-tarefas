@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import type { Todo } from '@lista-tarefas/contracts';
+import { abrirMenu } from './menus.js';
 
 // Acessibilidade e layout que só o navegador consegue provar (CA-3, CA-10, CA-11 e CA-12 do TESTE-2).
 const item = (id: number, title: string, done = false): Todo => ({
@@ -92,10 +93,13 @@ test.describe('acessibilidade da lista de tarefas', () => {
       }
       await checkbox.click();
       await expect(checkbox).toBeChecked();
+      await abrirMenu(page, 'Filtros');
       await page.getByRole('button', { name: 'Pendentes' }).click();
       await expect(checkbox).toBeHidden();
       await page.getByRole('button', { name: 'Todas' }).click();
       await expect(checkbox).toBeChecked();
+      // Fecha o menu (Esc) antes de voltar à tarefa: em telas estreitas ele cobre a lista.
+      await page.keyboard.press('Escape');
       await checkbox.click();
       await expect(checkbox).not.toBeChecked();
     }
@@ -189,6 +193,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await page.mouse.up();
     await expect(checkbox).toBeChecked();
     await assertNoMotion();
+    await abrirMenu(page, 'Filtros');
+    await assertNoMotion();
     const pendingFilter = page.getByRole('button', { name: 'Pendentes' });
     await pendingFilter.hover();
     await assertNoMotion();
@@ -200,6 +206,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await assertNoMotion();
     await page.getByRole('checkbox', { name: 'Sem movimento' }).click();
     await expect(page.locator('.todo-item').filter({ hasText: 'Sem movimento' })).toHaveCount(0);
+    await abrirMenu(page, 'Filtros');
     await page.getByRole('button', { name: 'Concluídas' }).click();
     await expect(page.getByRole('checkbox', { name: 'Com movimento reduzido' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Sem movimento' })).toBeChecked();
@@ -286,6 +293,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await page.getByRole('textbox', { name: 'Nova tarefa' }).fill('Inválida');
       await page.getByRole('button', { name: 'Adicionar' }).click();
       await expect(page.getByText('Título inválido')).toBeVisible();
+      await abrirMenu(page, 'Filtros');
       const samples = await contrastSamples();
       for (const [index, sample] of samples.entries()) {
         if (index === 5) {
@@ -460,7 +468,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await input.fill(`Enter ${colorScheme}`);
       await input.press('Enter');
       await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeVisible();
-      // A ordem do Tab segue a ordem visual, com mês e ano na ponta direita da barra (mudança intencional de layout do TESTE-5).
+      // A ordem do Tab segue a ordem visual. Mês/ano e Filtros são menus na ponta direita da
+      // barra (visual limpo): Enter abre o menu e o Tab entra nele, logo depois do botão.
       const tab = async (control: ReturnType<Page['locator']>) => {
         await page.keyboard.press('Tab');
         await expect(control).toBeFocused();
@@ -468,13 +477,25 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await page.getByRole('button', { name: 'Dia', exact: true }).focus();
       await tab(page.getByRole('button', { name: 'Semana', exact: true }));
       await tab(page.getByRole('button', { name: 'Mês', exact: true }));
+      const mesAno = page.getByRole('button', { name: /^Mês e ano/ });
+      await tab(mesAno);
+      await visibleFocus(mesAno);
+      await page.keyboard.press('Enter');
+      await expect(mesAno).toHaveAttribute('aria-expanded', 'true');
+      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês'));
+      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano'));
+      await page.keyboard.press('Escape');
+      await expect(mesAno).toBeFocused();
+      await expect(mesAno).toHaveAttribute('aria-expanded', 'false');
+      const filtros = page.getByRole('button', { name: /^Filtros/ });
+      await tab(filtros);
+      await page.keyboard.press('Enter');
+      await expect(filtros).toHaveAttribute('aria-expanded', 'true');
       await tab(page.getByRole('button', { name: 'Todas' }));
       await visibleFocus(page.getByRole('button', { name: 'Todas' }));
       await tab(page.getByRole('button', { name: 'Pendentes' }));
       await tab(page.getByRole('button', { name: 'Concluídas' }));
       await tab(page.getByLabel('Filtrar importância'));
-      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês'));
-      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano'));
       const nav = page.getByRole('navigation', { name: 'Navegação do dia' });
       await tab(nav.getByRole('button', { name: 'Semana anterior' }));
       const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');

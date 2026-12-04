@@ -202,27 +202,20 @@ input:focus-visible {
   margin-block: var(--space-4);
 }
 
-/* Barra: Dia/Semana/Mês e mês/ano à esquerda; filtros à direita. */
+/* Barra: Dia/Semana/Mês à esquerda; mês/ano e Filtros (menus) à direita. Quebra na ordem do HTML. */
 .agenda-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3);
 }
 
-.agenda-bar-start,
 .agenda-bar-end {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-4);
-  min-width: 0;
-}
-
-.agenda-bar-end {
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
-  justify-content: flex-end;
 }
 
 .day-navigation {
@@ -482,9 +475,29 @@ input:focus-visible {
   font-size: 0.9rem;
 }
 
+.week-day-list .todo-item {
+  position: relative;
+  min-height: 0;
+}
+
 .week-day-list .todo-actions {
   grid-column: 1 / -1;
   justify-self: end;
+  min-height: 0;
+}
+
+/* Com mouse, na Semana: sem Alta nem descrição, as ações não reservam uma linha; aparecem
+   sobre o canto da tarefa no hover ou no foco. */
+@media (hover: hover) and (pointer: fine) {
+  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+
+  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) .todo-details-button {
+    background: var(--color-surface-hover);
+  }
 }
 
 .week-day-list .todo-item input[type="checkbox"] {
@@ -534,9 +547,9 @@ input:focus-visible {
 }
 
 /* Mesma altura dos botões da barra (filtros e Dia/Semana/Mês). */
-.agenda-bar .month-picker select,
-.agenda-bar .month-picker .month-year,
-.agenda-bar .priority-filter select {
+.month-picker select,
+.month-picker .month-year,
+.priority-filter select {
   box-sizing: border-box;
   height: 2.55rem;
   min-height: 2.55rem;
@@ -545,8 +558,8 @@ input:focus-visible {
   line-height: 1.2;
 }
 
-.agenda-bar .month-picker label,
-.agenda-bar .priority-filter {
+.month-picker label,
+.priority-filter {
   align-items: center;
 }
 
@@ -830,8 +843,8 @@ input:focus-visible {
   /*
    * Grade: caixa | título | ações. O título é texto direto do <li> (item anônimo da grade) e
    * fica sempre na coluna flexível: um título longo quebra ao lado da caixa, sem empurrar a
-   * caixa e as ações para linhas soltas. O selo de atraso e o painel ficam sob o título,
-   * na ordem do HTML.
+   * caixa e as ações para linhas soltas. As ações vêm logo depois do título no HTML; o selo
+   * de atraso e o painel ficam sob o título.
    */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1094,73 +1107,6 @@ input:focus-visible {
     padding-inline: 0.25rem;
   }
 
-  /*
-   * A barra quebra na ordem do HTML (a mesma do Tab): Dia/Semana/Mês, filtros, importância,
-   * mês e ano. Cada grupo ocupa a largura toda, como um controle segmentado; nada é
-   * reordenado com grid ou display: contents.
-   */
-  .agenda-bar,
-  .agenda-bar-start,
-  .agenda-bar-end {
-    gap: var(--space-2);
-  }
-
-  .agenda-bar-start,
-  .agenda-bar-end {
-    width: 100%;
-    margin-left: 0;
-    justify-content: flex-start;
-  }
-
-  .agenda-bar .view-switch,
-  .agenda-bar .todo-filters {
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-  }
-
-  .agenda-bar .view-switch button,
-  .agenda-bar .todo-filters button {
-    flex: 1 1 0;
-    min-width: 0;
-    padding-inline: 0.4rem;
-  }
-
-  /*
-   * Importância e mês/ano não encolhem abaixo do texto: se não couberem juntos (fonte de
-   * 16 px no toque), o mês desce para a linha seguinte em vez de cortar "Dezembro".
-   */
-  .agenda-bar .priority-filter {
-    flex: 1 0 auto;
-    max-width: 100%;
-  }
-
-  .agenda-bar .priority-filter select {
-    width: 100%;
-  }
-
-  .agenda-bar .month-picker {
-    flex: 1 0 auto;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-    max-width: 100%;
-  }
-
-  .agenda-bar .month-picker label:first-child {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .agenda-bar .month-picker select {
-    width: 100%;
-    min-width: 7.5rem;
-  }
-
-  .agenda-bar .month-picker .month-year {
-    width: 5rem;
-    padding-inline: 0.4rem;
-  }
-
   .day-strip {
     /* Dia da semana e número à esquerda, contagem à direita: precisa de um pouco mais de largura. */
     grid-template-columns: repeat(7, 5.6rem);
@@ -1232,9 +1178,9 @@ input:focus-visible {
   textarea,
   .todo-form input[type="date"],
   .todo-form select,
-  .agenda-bar .month-picker select,
-  .agenda-bar .month-picker .month-year,
-  .agenda-bar .priority-filter select,
+  .month-picker select,
+  .month-picker .month-year,
+  .priority-filter select,
   .todo-edit-field input,
   .todo-edit-field select,
   .todo-edit-field textarea {
@@ -1585,6 +1531,393 @@ input:focus-visible {
 .todo-discard p {
   margin: 0;
   font-weight: 600;
+}
+
+/*
+ * ===== Visual limpo =====
+ * Menos moldura e menos botões à vista: controles fantasma (sem borda) onde o texto basta,
+ * um trilho só para Dia/Semana/Mês, mês/ano e filtros em menus, faixa de dias sem caixas,
+ * lista num bloco único com separadores e ações da linha que aparecem no hover.
+ */
+
+/* Status da API como texto discreto; a pílula colorida fica só para "indisponível". */
+[data-status],
+[data-status="ok"] {
+  padding-inline: 0;
+  background: transparent;
+}
+
+[data-status="unavailable"] {
+  padding-inline: 0.7rem;
+}
+
+/* Dia/Semana/Mês: controle segmentado (um trilho, o selecionado em caramelo). */
+.view-switch {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.view-switch button {
+  min-height: calc(2.55rem - 6px);
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .view-switch button[aria-pressed="false"]:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* Menus da barra (mês/ano e Filtros): botão fantasma e painel flutuante logo abaixo. */
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.55rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.menu-button[aria-expanded="true"] {
+  background: var(--color-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-button:hover {
+    background: var(--color-surface);
+  }
+}
+
+.menu-button:active {
+  transform: scale(0.97);
+}
+
+.menu-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.menu-chevron {
+  width: 0.65rem;
+  height: 0.65rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Quantos filtros estão ativos: a lista pode estar filtrada com o menu fechado. */
+.menu-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  box-shadow: 0 0.9rem 2.2rem rgb(var(--color-shadow) / 0.5);
+}
+
+.menu-panel .month-picker {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.menu-panel .month-picker select {
+  min-width: 9.5rem;
+}
+
+.menu-panel .priority-filter select {
+  width: 100%;
+}
+
+/* Navegação: setas e "Hoje" fantasmas; os dias são colunas de texto, sem caixa. */
+.day-navigation button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.day-navigation .icon-button {
+  color: var(--color-muted);
+}
+
+.day-strip {
+  gap: var(--space-1);
+}
+
+.day-strip-day,
+.day-navigation .day-strip-day {
+  grid-template-columns: 1fr auto auto 1fr;
+  grid-template-areas:
+    ". weekday weekday ."
+    ". number  number  ."
+    ". count   high    .";
+  justify-items: center;
+  column-gap: 0.2rem;
+  row-gap: 0.1rem;
+  padding: 0.3rem 0.2rem;
+  border-color: transparent;
+  background: transparent;
+  text-align: center;
+}
+
+.day-strip-day,
+.day-navigation .day-strip-day {
+  justify-self: center;
+  width: min(100%, 6rem);
+}
+
+.day-strip-day[data-today] {
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-primary);
+}
+
+.day-strip-day[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.day-strip-weekday {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+
+.day-strip-day[data-today] .day-strip-weekday {
+  color: inherit;
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-weekday {
+  color: inherit;
+}
+
+.day-strip-count {
+  justify-self: center;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-count {
+  color: inherit;
+}
+
+/* Dia sem tarefas: o zero não aparece (a contagem continua no nome acessível). */
+.day-strip-day[data-empty] .day-strip-count {
+  visibility: hidden;
+}
+
+.day-strip-high {
+  justify-self: center;
+  padding: 0 0.2rem;
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+/* Nova tarefa: o campo em destaque sozinho; data, importância e Adicionar numa linha discreta abaixo. */
+.todo-form-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.todo-form .todo-form-meta input[type="date"],
+.todo-form .todo-form-meta select {
+  min-height: 2.55rem;
+  border-color: transparent;
+  color: var(--color-muted);
+  background-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-form .todo-form-meta input[type="date"]:hover,
+  .todo-form .todo-form-meta select:hover {
+    background-color: var(--color-surface);
+  }
+}
+
+.todo-form-meta .add-button {
+  min-height: 2.55rem;
+  margin-left: auto;
+  padding-block: 0.4rem;
+}
+
+/* Minha lista: só espaço separa o título da área de cima. */
+.list-heading {
+  padding-top: var(--space-4);
+  border-top: 0;
+}
+
+/* Lista num bloco único: linhas coladas com separador fino, cantos só no bloco. */
+.todo-list {
+  gap: 0;
+}
+
+.todo-list > .todo-item {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.todo-list > .todo-item:first-child {
+  border-top-color: transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.todo-list > .todo-item:last-child {
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.todo-list > .todo-item:only-child {
+  border-radius: var(--radius-sm);
+}
+
+.todo-list > .todo-item + .todo-item {
+  border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-surface));
+}
+
+/* Ações da linha sem moldura. Com mouse, Detalhes (sem descrição) e os selos Média/Baixa
+   só aparecem no hover ou no foco da linha; o selo Alta e o ícone com descrição ficam sempre. */
+.todo-details-button {
+  border-color: transparent;
+  transition: opacity var(--duration-fast), border-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.todo-actions select {
+  transition: opacity var(--duration-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-item:not(:hover):not(:focus-within):not(:has(.todo-details)) .todo-details-button:not([data-has-description]),
+  .todo-item:not(:hover):not(:focus-within):not(:has(.todo-details)) .todo-actions select:not([data-priority="alta"]) {
+    opacity: 0;
+  }
+
+  .todo-details-button:hover {
+    border-color: var(--color-line);
+  }
+}
+
+/* No toque não há hover: Média e Baixa viram texto discreto, sem selo. Detalhes sem descrição
+   sai da vista (tocar na linha abre o painel), mas continua no leitor de tela. */
+@media (pointer: coarse) {
+  .todo-details-button:not([data-has-description]):not([aria-expanded="true"]) {
+    position: absolute;
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+
+  .todo-actions select[data-priority="media"],
+  .todo-actions select[data-priority="baixa"] {
+    padding-inline: 0.3rem;
+    color: var(--color-muted);
+    background: transparent;
+  }
+}
+
+/* Mês: dias como blocos sem borda; hoje mantém o contorno caramelo. */
+.month-day {
+  border-color: transparent;
+}
+
+.month-day[data-today] {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 480px) {
+  .agenda-bar {
+    gap: var(--space-2);
+  }
+
+  .agenda-bar .view-switch {
+    flex: 1 1 100%;
+  }
+
+  .agenda-bar .view-switch button {
+    flex: 1 1 0;
+  }
+
+  .agenda-bar-end {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .agenda-bar-end .menu:last-child .menu-panel {
+    right: 0;
+  }
+
+  .agenda-bar-end .month-menu .menu-panel {
+    right: auto;
+    left: 0;
+  }
+
+  /* Sem caixas, os sete dias cabem na largura do celular. */
+  .day-strip {
+    grid-template-columns: repeat(7, minmax(2.4rem, 1fr));
+    gap: 0;
+  }
+
+  .day-strip-row .today-button {
+    padding-inline: var(--space-2);
+  }
+
+  .day-strip-day,
+  .day-navigation .day-strip-day {
+    width: 100%;
+  }
+
+  .todo-form-meta .add-button {
+    flex: 1 1 100%;
+  }
 }
 
 /* Seletores com respiro à direita: seta própria a 0,9rem da borda (a nativa ficava colada). */

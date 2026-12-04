@@ -46,6 +46,7 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
             type="button"
             className="day-strip-day"
             data-high={high || undefined}
+            data-empty={items?.length === 0 || undefined}
             data-today={day === today || undefined}
             aria-label={label}
             aria-pressed={day === date}
