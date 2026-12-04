@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { resetTodos } from '../../test/support/db.js';
 import { INVALID_TITLE_MESSAGE, TodosService } from './todos.service.js';
@@ -54,6 +54,20 @@ describe('TodosService', () => {
     (await service.findAll()).pop();
 
     expect(await service.findAll()).toHaveLength(1);
+  });
+
+  it('CA-3: remove recusa id inválido com 400 e id inexistente ou grande demais com 404, sem apagar nada', async () => {
+    const original = await service.create({ title: 'A', plannedDate: '2026-01-01' });
+    for (const id of ['abc', '0', '-1', '1.5', '1e3']) {
+      await expect(service.remove(id)).rejects.toThrow(BadRequestException);
+    }
+    for (const id of ['999', '2147483648']) {
+      await expect(service.remove(id)).rejects.toThrow(NotFoundException);
+    }
+    expect(await service.findAll()).toEqual([original]);
+    await service.remove(String(original.id));
+    await expect(service.remove(String(original.id))).rejects.toThrow('Tarefa não encontrada');
+    expect(await service.findAll()).toEqual([]);
   });
 
   it('CA-4: update com campo inválido não altera os campos válidos do mesmo corpo', async () => {

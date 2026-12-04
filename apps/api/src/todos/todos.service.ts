@@ -99,6 +99,22 @@ export class TodosService {
     }
   }
 
+  async remove(id: string): Promise<void> {
+    const numericId = Number(id);
+    if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
+      throw new BadRequestException('id deve ser um inteiro positivo');
+    }
+    if (numericId > MAX_DATABASE_ID) throw new NotFoundException('Tarefa não encontrada');
+    try {
+      await this.prisma.todo.delete({ where: { id: numericId } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new NotFoundException('Tarefa não encontrada');
+      }
+      throw error;
+    }
+  }
+
   private updateErrorMessage(input: unknown): string {
     const doneMessage = 'done é obrigatório e deve ser booleano';
     if (typeof input !== 'object' || input === null || Array.isArray(input)) return doneMessage;

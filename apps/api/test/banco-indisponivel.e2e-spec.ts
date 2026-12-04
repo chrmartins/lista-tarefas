@@ -42,6 +42,15 @@ describe('banco indisponível (TESTE-8)', () => {
     await request(server).patch('/api/todos/1').send({ done: 'x' }).expect(400);
   });
 
+  it('CA-4: DELETE com o banco fora responde 503 e id inválido continua 400', async () => {
+    process.env.DATABASE_URL = DEAD_DATABASE_URL;
+    app = await startApp();
+    const server = app.getHttpServer();
+
+    await request(server).delete('/api/todos/1').expect(503).expect(SERVICE_UNAVAILABLE);
+    await request(server).delete('/api/todos/abc').expect(400);
+  });
+
   it('CA-8: /api/health dá 503 com status error e database unavailable', async () => {
     process.env.DATABASE_URL = DEAD_DATABASE_URL;
     app = await startApp();

@@ -9,6 +9,7 @@ import {
   type TodoPriority,
   type UpdateTodoInput,
 } from '@lista-tarefas/contracts';
+import { DeleteConfirm } from './delete-confirm';
 import { linkify } from './linkify';
 
 const PRIORITY_LABEL = { alta: 'Alta', media: 'Média', baixa: 'Baixa' } as const;
@@ -51,11 +52,17 @@ type Props = {
   onDiscard: () => void;
   onKeepEditing: () => void;
   onSave: (changes: UpdateTodoInput) => Promise<SaveResult>;
+  /** Exclui a tarefa; em sucesso o painel é desmontado por quem chama. */
+  onDelete: () => Promise<SaveResult>;
+  /** A lixeira da linha pediu a exclusão: a confirmação ocupa o rodapé do painel. */
+  confirmingDelete: boolean;
+  /** Fecha a confirmação; quem chama devolve o foco à lixeira. */
+  onCancelDelete: () => void;
 };
 
 /** Painel de detalhes da tarefa: leitura (descrição com links e rodapé) e edição inline. */
 export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
-  { todo, id, dirtyRef, leaving, onDiscard, onKeepEditing, onSave },
+  { todo, id, dirtyRef, leaving, onDiscard, onKeepEditing, onSave, onDelete, confirmingDelete, onCancelDelete },
   ref,
 ) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -94,6 +101,7 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
   useEffect(() => {
     if (leaving) keepRef.current?.focus();
   }, [leaving]);
+
 
   function startEditing() {
     const initial = draftOf(todo);
@@ -139,7 +147,8 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== 'Escape' || !editing || event.defaultPrevented) return;
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    if (!editing) return;
     event.stopPropagation();
     if (leaving) keepEditing();
     else if (!saving) stopEditing();
@@ -220,7 +229,9 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
             <button type="button" disabled={saving} onClick={stopEditing}>Cancelar</button>
           </div>
         </form>
-      ) : (
+      ) : null}
+      {editing && confirmingDelete && <DeleteConfirm onConfirm={onDelete} onCancel={onCancelDelete} />}
+      {editing ? null : (
         <>
           <div className="todo-details-body">
             {todo.description ? (
@@ -237,7 +248,13 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
               <div><dt>Importância</dt><dd>{PRIORITY_LABEL[todo.priority]}</dd></div>
               <div><dt>Criada em</dt><dd>{new Date(todo.createdAt).toLocaleDateString('pt-BR')}</dd></div>
             </dl>
-            <button type="button" className="todo-edit-button" onClick={startEditing}>Editar</button>
+            {confirmingDelete ? (
+              <DeleteConfirm className="todo-footer-confirm" onConfirm={onDelete} onCancel={onCancelDelete} />
+            ) : (
+              <div className="todo-footer-actions">
+                <button type="button" className="todo-edit-button" onClick={startEditing}>Editar</button>
+              </div>
+            )}
           </div>
         </>
       )}

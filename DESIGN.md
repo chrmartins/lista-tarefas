@@ -25,12 +25,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
   <!-- revisão 2026-12 -->
 - **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (caramelo); hoje fica em caramelo no texto; dia sem tarefas não mostra o zero.**
-  <!-- dono, 2026-12-04 (reestruturar) -->
+  <!-- dono, 2026-12-04 (TESTE-9: sempre à vista) -->
 - **Lista num bloco único com separadores finos, cantos de 6 px só no bloco, em vez de um cartão por tarefa.**
   Por quê: dezenas de cartões separados viram ruído visual.
   <!-- dono, 2026-12-04 (reestruturar) -->
-- **Na linha da tarefa, só fica sempre à vista o selo Alta (▲) e o ícone de Detalhes quando a tarefa tem descrição. Com mouse, Detalhes e os selos Média/Baixa aparecem no hover ou no foco da linha (continuam no HTML e no Tab). No toque, Média/Baixa viram texto discreto, e Detalhes sem descrição sai da vista (tocar na linha abre o painel), mas continua para o leitor de tela.**
-  Por quê: a informação que importa (alta, tem descrição) aparece; o resto não compete com o título.
+- **No Dia, as ações da linha ficam sempre à vista, com ou sem hover: Detalhes, lixeira e o selo de importância. No toque, Média/Baixa viram texto discreto. Na Semana (coluna estreita), Detalhes sem descrição e Média/Baixa continuam só no hover ou no foco.**
+  Por quê: escondidas no hover, o desenvolvedor não achava Detalhes nem a importância, e a lixeira sempre visível ficava sozinha na linha (TESTE-9).
   <!-- dono, 2026-12-04 (reestruturar) -->
 - **Nova tarefa: o campo sozinho em destaque; abaixo, numa linha discreta, data e importância fantasmas e o Adicionar caramelo à direita.**
   <!-- dono, 2026-12-04 (reestruturar) -->
@@ -117,6 +117,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Foco de uma linha só: contorno de 2 px caramelo sobre a própria borda do campo (`outline-offset: -1px`), como no campo de nova tarefa.**
   Pendente: o resto dos controles ainda usa contorno de 3 px afastado (`outline-offset: 2–3px`). Unificar é decisão do dono (a regra vale para todos ou só para campos?).
   <!-- dono -->
+- **Excluir tarefa é só a lixeira da linha (no Dia, ao lado de Detalhes, sempre à vista, fantasma e vermelha no hover). Abre uma confirmação por tarefa (`alertdialog` "Excluir esta tarefa?", foco em Cancelar, Esc cancela): com o painel de Detalhes aberto, no rodapé dele, no lugar de Editar; fechado, logo abaixo da linha. O painel não tem botão Excluir próprio.**
+  Por quê: a exclusão é definitiva, então sempre confirma; com botão no painel e lixeira, a tela tinha três "Excluir" e duas confirmações podiam abrir juntas.
+  <!-- TESTE-9 -->
 - **Estados de hover só dentro de `@media (hover: hover) and (pointer: fine)`.**
   Por quê: no toque, o navegador aplica o `:hover` no primeiro toque e ele gruda até tocar em outro lugar.
   <!-- revisão 2026-12 -->

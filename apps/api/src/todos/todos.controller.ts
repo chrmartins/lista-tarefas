@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import type { Todo } from '@lista-tarefas/contracts';
 import { TodosService } from './todos.service.js';
 
@@ -19,5 +19,11 @@ export class TodosController {
   @Patch(':id')
   update(@Param('id') id: string, @Body() body: unknown): Promise<Todo> {
     return this.todos.update(id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(@Param('id') id: string): Promise<void> {
+    return this.todos.remove(id);
   }
 }

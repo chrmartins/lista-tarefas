@@ -302,6 +302,42 @@ describe('/api/todos (aceite, issue #4)', () => {
     });
   });
 
+  describe('DELETE /api/todos/:id', () => {
+    const create = async (title: string) =>
+      (await request(server()).post('/api/todos').send({ title, plannedDate: '2026-04-01' }).expect(201)).body as Todo;
+    const NOT_FOUND = { statusCode: 404, message: 'Tarefa não encontrada', error: 'Not Found' };
+
+    it('CA-1: DELETE remove só a tarefa pedida, responde 204 sem corpo e não reaproveita o id', async () => {
+      const first = await create('A');
+      const second = await create('B');
+      const response = await request(server()).delete(`/api/todos/${first.id}`).expect(204);
+      expect(response.text).toBe('');
+      expect(response.body).toEqual({});
+      expect(await listTodos()).toEqual([second]);
+      expect((await create('C')).id).toBe(second.id + 1);
+    });
+
+    it('CA-2: DELETE com id inválido responde 400 e nada some', async () => {
+      await create('A');
+      const before = await listTodos();
+      for (const id of ['abc', '0', '-1', '1.5', '1e3']) {
+        await request(server()).delete(`/api/todos/${id}`).expect(400)
+          .expect({ statusCode: 400, message: 'id deve ser um inteiro positivo', error: 'Bad Request' });
+      }
+      expect(await listTodos()).toEqual(before);
+    });
+
+    it('CA-3: DELETE de id inexistente, acima de 2147483647 ou já excluído responde 404 e nada some', async () => {
+      const first = await create('A');
+      const second = await create('B');
+      await request(server()).delete('/api/todos/999').expect(404).expect(NOT_FOUND);
+      await request(server()).delete('/api/todos/2147483648').expect(404).expect(NOT_FOUND);
+      await request(server()).delete(`/api/todos/${first.id}`).expect(204);
+      await request(server()).delete(`/api/todos/${first.id}`).expect(404).expect(NOT_FOUND);
+      expect(await listTodos()).toEqual([second]);
+    });
+  });
+
   describe('descrição e edição completa', () => {
     const post = (body: object) => request(server()).post('/api/todos').send(body);
     const patch = (id: number | string, body: unknown) => request(server()).patch(`/api/todos/${id}`).send(body as object);
