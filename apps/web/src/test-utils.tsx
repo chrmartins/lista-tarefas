@@ -28,3 +28,36 @@ export function mudarDia(offset: number) {
   const valor = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
   fireEvent.change(campo, { target: { value: valor } });
 }
+
+/** Abre o menu (se fechado) cujo botão tem esse nome: Filtros ou Mês e ano. */
+function abrirMenu(nome: RegExp) {
+  const botao = screen.getByRole('button', { name: nome });
+  if (botao.getAttribute('aria-expanded') !== 'true') fireEvent.click(botao);
+}
+
+/** Status e importância ficam no menu Filtros: abre o menu e devolve o controle. */
+export function botaoFiltro(nome: 'Todas' | 'Pendentes' | 'Concluídas') {
+  abrirMenu(/^Filtros/);
+  return screen.getByRole('button', { name: nome });
+}
+
+export function grupoFiltros() {
+  abrirMenu(/^Filtros/);
+  return screen.getByRole('group', { name: 'Filtrar tarefas' });
+}
+
+export function campoImportancia() {
+  abrirMenu(/^Filtros/);
+  return screen.getByLabelText('Filtrar importância');
+}
+
+/** Mês e ano ficam no menu do botão com o mês aberto ("Mês e ano: Dezembro 2026"). */
+export function campoMes() {
+  abrirMenu(/^Mês e ano/);
+  return screen.getByLabelText('Mês');
+}
+
+export function campoAno() {
+  abrirMenu(/^Mês e ano/);
+  return screen.getByLabelText('Ano');
+}

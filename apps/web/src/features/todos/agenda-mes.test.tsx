@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { render } from '../../test-utils';
+import { botaoFiltro, campoAno, campoImportancia, campoMes, render } from '../../test-utils';
 import { TodosPanel } from './todos-panel';
 
 function todo(id: number, title: string, plannedDate: string, options: Partial<Todo> = {}): Todo {
@@ -30,15 +30,15 @@ async function openMonth() {
 }
 
 function monthYear() {
-  return `${(screen.getByLabelText('Ano') as HTMLInputElement).value}-${(screen.getByLabelText('Mês') as HTMLSelectElement).value}`;
+  return `${(campoAno() as HTMLInputElement).value}-${(campoMes() as HTMLSelectElement).value}`;
 }
 
 /** Escolhe o mês no select e digita o ano de quatro dígitos, como a pessoa faria. */
 async function pickMonth(value: string) {
   const [year, month] = value.split('-');
-  fireEvent.change(screen.getByLabelText('Mês'), { target: { value: month } });
+  fireEvent.change(campoMes(), { target: { value: month } });
   await settle();
-  fireEvent.change(screen.getByLabelText('Ano'), { target: { value: year } });
+  fireEvent.change(campoAno(), { target: { value: year } });
   await settle();
 }
 
@@ -66,7 +66,7 @@ it('CA-1: o seletor abre Mês em 1999 e 2101 sem ajustar o ano, a partir de Dia,
   await settle();
 
   expect(monthYear()).toBe('2026-03');
-  expect(within(screen.getByLabelText('Mês')).getAllByRole('option').map((option) => option.textContent)).toEqual(['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']);
+  expect(within(campoMes()).getAllByRole('option').map((option) => option.textContent)).toEqual(['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']);
   await pickMonth('1999-02');
   expect(screen.getByRole('navigation', { name: 'Navegação do mês' })).toHaveTextContent('Fevereiro de 1999');
   expect(fetchMock).toHaveBeenCalledWith('/api/todos?from=1999-02-01&to=1999-02-28', expect.anything());
@@ -122,8 +122,8 @@ it('CA-2: totais e concluídas ignoram filtros e não projetam atrasadas em hoje
   vi.stubGlobal('fetch', api(records));
   render(<TodosPanel includeOverdue />);
   await settle();
-  fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'baixa' } });
+  fireEvent.click(botaoFiltro('Concluídas'));
+  fireEvent.change(campoImportancia(), { target: { value: 'baixa' } });
   await openMonth();
 
   const antes = [cell('05/03/2026'), cell('06/03/2026'), cell('02/03/2026'), cell('10/03/2026')].map((item) => item.getAttribute('aria-label'));
@@ -136,7 +136,7 @@ it('CA-2: totais e concluídas ignoram filtros e não projetam atrasadas em hoje
   // os filtros voltam ao padrão na visão Dia e o calendário não muda
   fireEvent.click(screen.getByRole('button', { name: /^Dia$/ }));
   await settle();
-  fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
+  fireEvent.click(botaoFiltro('Pendentes'));
   await openMonth();
   expect([cell('05/03/2026'), cell('06/03/2026'), cell('02/03/2026'), cell('10/03/2026')].map((item) => item.getAttribute('aria-label'))).toEqual(antes);
 });
@@ -146,8 +146,8 @@ it('CA-3: o indicador de alta pendente deriva de todas as tarefas do dia, com qu
   vi.stubGlobal('fetch', api(records));
   render(<TodosPanel includeOverdue />);
   await settle();
-  fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'baixa' } });
+  fireEvent.click(botaoFiltro('Concluídas'));
+  fireEvent.change(campoImportancia(), { target: { value: 'baixa' } });
   await openMonth();
 
   expect(cell('05/03/2026')).toHaveAccessibleName(/com tarefa de alta importância pendente/);
@@ -162,16 +162,16 @@ it('CA-4: selecionar um dia abre Dia nessa data e preserva os filtros', async ()
   vi.stubGlobal('fetch', api(records));
   render(<TodosPanel includeOverdue />);
   await settle();
-  fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  fireEvent.click(botaoFiltro('Pendentes'));
+  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
   await openMonth();
 
   fireEvent.click(cell('05/03/2026'));
   await settle();
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time')).toHaveAttribute('datetime', '2026-03-05');
   expect(screen.getByRole('button', { name: /^Dia$/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByRole('button', { name: /Pendentes/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByLabelText('Filtrar importância')).toHaveValue('alta');
+  expect(botaoFiltro('Pendentes')).toHaveAttribute('aria-pressed', 'true');
+  expect(campoImportancia()).toHaveValue('alta');
   const lista = screen.getByRole('list', { name: 'Tarefas' });
   expect(within(lista).getAllByRole('checkbox').map((item) => item.getAttribute('aria-label'))).toEqual(['Alta pendente']);
 });
@@ -241,7 +241,7 @@ it('CA-1: ano incompleto não troca o período e o campo volta ao ano aberto ao 
   await settle();
   const calls = fetchMock.mock.calls.length;
 
-  const ano = screen.getByLabelText('Ano') as HTMLInputElement;
+  const ano = campoAno() as HTMLInputElement;
   fireEvent.change(ano, { target: { value: '199' } });
   await settle();
   expect(ano.value).toBe('199');

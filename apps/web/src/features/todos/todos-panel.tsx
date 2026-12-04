@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
 import { TodoDetails, type SaveResult } from './todo-details';
 import { DayStrip, newTodoPlaceholder } from './day-strip';
+import { MenuButton } from './menu-button';
 import { LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
@@ -25,6 +26,9 @@ function formatPlannedDate(date: string) {
 }
 
 const PRIORITY_ORDER: Record<TodoPriority, number> = { alta: 0, media: 1, baixa: 2 };
+
+/** Contagens com separador de milhar (1.284), como o resto da interface em pt-BR. */
+const formatCount = (value: number) => value.toLocaleString('pt-BR');
 
 function EmptyIllustration({ filtered = false }: { filtered?: boolean }) {
   return (
@@ -62,6 +66,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const currentWeek = Boolean(range && today && range.start <= today && today <= range.end);
   const blockPartialList = includeOverdue && !isMonth && (view === 'Semana' ? currentWeek : date === today) && status !== 'ready';
   const showFilters = !blockPartialList && !isMonth && todos.length > 0;
+  const activeFilters = (filter === 'Todas' ? 0 : 1) + (priorityFilter === 'Todas' ? 0 : 1);
   const filterRef = useRef<TodoFilter>(filter);
   const priorityFilterRef = useRef(priorityFilter);
   const dateRef = useRef(date);
@@ -355,45 +360,47 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
           onChange={(event) => void handleToggle(todo, event.target.checked)}
         />
         {todo.title}
+        <div className="todo-actions">
+          <button
+            type="button"
+            ref={(element) => {
+              if (element) buttonRefs.current.set(todo.id, element);
+              else buttonRefs.current.delete(todo.id);
+            }}
+            className="todo-details-button"
+            aria-label={`Detalhes de ${todo.title}${todo.description ? ' (com descrição)' : ''}`}
+            aria-expanded={expanded}
+            aria-controls={expanded ? detailsId : undefined}
+            data-has-description={todo.description ? true : undefined}
+            disabled={exiting}
+            onClick={() => (view === 'Dia' ? toggleDetails(todo.id) : showDetailsInDay(todo))}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path className="sheet" d="M5 2.5h7l3.5 3.5v11a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
+              {todo.description && <path className="lines" d="M7 9.5h6M7 12.5h6M7 15h3.5" />}
+            </svg>
+            <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+              <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
+            </svg>
+          </button>
+          <select
+            aria-label={`Importância de ${todo.title}`}
+            data-priority={todo.priority}
+            value={todo.priority}
+            disabled={updatingIds.has(todo.id) || exiting}
+            onChange={(event) => {
+              rememberPositions();
+              void updateTodo(todo.id, { priority: event.target.value as TodoPriority });
+            }}
+          >
+            <option value="alta">Alta</option>
+            <option value="media">Média</option>
+            <option value="baixa">Baixa</option>
+          </select>
+        </div>
         {isOverdue && (
           <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
         )}
-        <button
-          type="button"
-          ref={(element) => {
-            if (element) buttonRefs.current.set(todo.id, element);
-            else buttonRefs.current.delete(todo.id);
-          }}
-          className="todo-details-button"
-          aria-label={`Detalhes de ${todo.title}${todo.description ? ' (com descrição)' : ''}`}
-          aria-expanded={expanded}
-          aria-controls={expanded ? detailsId : undefined}
-          data-has-description={todo.description ? true : undefined}
-          disabled={exiting}
-          onClick={() => (view === 'Dia' ? toggleDetails(todo.id) : showDetailsInDay(todo))}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path className="sheet" d="M5 2.5h7l3.5 3.5v11a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
-            {todo.description && <path className="lines" d="M7 9.5h6M7 12.5h6M7 15h3.5" />}
-          </svg>
-          <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
-            <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
-          </svg>
-        </button>
-        <select
-          aria-label={`Importância de ${todo.title}`}
-          data-priority={todo.priority}
-          value={todo.priority}
-          disabled={updatingIds.has(todo.id) || exiting}
-          onChange={(event) => {
-            rememberPositions();
-            void updateTodo(todo.id, { priority: event.target.value as TodoPriority });
-          }}
-        >
-          <option value="alta">Alta</option>
-          <option value="media">Média</option>
-          <option value="baixa">Baixa</option>
-        </select>
         {expanded && (
           <TodoDetails
             todo={todo}
@@ -426,66 +433,77 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   return (
     <Card aria-label="Suas tarefas">
       <div className="agenda-bar">
-        <div className="agenda-bar-start">
-          <div className="view-switch" role="group" aria-label="Visão da agenda">
-            {(['Dia', 'Semana', 'Mês'] as const satisfies readonly AgendaView[]).map((option) => (
-              <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => setView(option)}>
-                {option}
-              </Button>
-            ))}
-          </div>
+        <div className="view-switch" role="group" aria-label="Visão da agenda">
+          {(['Dia', 'Semana', 'Mês'] as const satisfies readonly AgendaView[]).map((option) => (
+            <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => setView(option)}>
+              {option}
+            </Button>
+          ))}
         </div>
         <div className="agenda-bar-end">
-          {showFilters && (<>
-            <div className="todo-filters" role="group" aria-label="Filtrar tarefas">
-              {FILTERS.map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  variant="filter"
-                  aria-pressed={filter === option}
-                  onClick={() => changeFilter(option)}
-                >
-                  {filter === option && (
-                    <span className="filter-selected-mark" aria-hidden="true">✓</span>
-                  )}
-                  {option}
-                </Button>
-              ))}
+          {/* Mês e ano saem da barra: o botão mostra o mês aberto e abre os dois campos. */}
+          <MenuButton
+            className="month-menu"
+            accessibleLabel={`Mês e ano${date ? `: ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : ''}`}
+            label={date ? `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : 'Mês e ano'}
+          >
+            <div className="month-picker" role="group" aria-label="Mês e ano">
+              <label>
+                <span className="sr-only">Mês</span>
+                <Select value={date.slice(5, 7)} disabled={!date} onChange={(event) => openMonth(`${date.slice(0, 4)}-${event.target.value}`)}>
+                  {MONTH_NAMES.map((name, index) => (
+                    <option key={name} value={String(index + 1).padStart(2, '0')}>{name}</option>
+                  ))}
+                </Select>
+              </label>
+              <label>
+                <span className="sr-only">Ano</span>
+                <Input
+                  className="month-year"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={yearDraft ?? date.slice(0, 4)}
+                  disabled={!date}
+                  onChange={(event) => changeYear(event.target.value)}
+                  onBlur={() => setYearDraft(null)}
+                />
+              </label>
             </div>
-            <label className="priority-filter">
-              <span className="sr-only">Filtrar importância</span>
-              <select value={priorityFilter} onChange={(event) => changeFilter(filter, event.target.value as TodoPriority | 'Todas')}>
-                <option value="Todas">Importância: todas</option>
-                <option value="alta">Alta</option>
-                <option value="media">Média</option>
-                <option value="baixa">Baixa</option>
-              </select>
-            </label>
-          </>)}
-          <div className="month-picker" role="group" aria-label="Mês e ano">
-            <label>
-              <span className="sr-only">Mês</span>
-              <Select value={date.slice(5, 7)} disabled={!date} onChange={(event) => openMonth(`${date.slice(0, 4)}-${event.target.value}`)}>
-                {MONTH_NAMES.map((name, index) => (
-                  <option key={name} value={String(index + 1).padStart(2, '0')}>{name}</option>
+          </MenuButton>
+          {showFilters && (
+            <MenuButton
+              className="filters-menu"
+              accessibleLabel={activeFilters > 0 ? `Filtros (${activeFilters} ${activeFilters === 1 ? 'ativo' : 'ativos'})` : undefined}
+              label={<>Filtros{activeFilters > 0 && <span className="menu-count" aria-hidden="true">{activeFilters}</span>}</>}
+            >
+              <div className="todo-filters" role="group" aria-label="Filtrar tarefas">
+                {FILTERS.map((option) => (
+                  <Button
+                    key={option}
+                    type="button"
+                    variant="filter"
+                    aria-pressed={filter === option}
+                    onClick={() => changeFilter(option)}
+                  >
+                    {filter === option && (
+                      <span className="filter-selected-mark" aria-hidden="true">✓</span>
+                    )}
+                    {option}
+                  </Button>
                 ))}
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Ano</span>
-              <Input
-                className="month-year"
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                value={yearDraft ?? date.slice(0, 4)}
-                disabled={!date}
-                onChange={(event) => changeYear(event.target.value)}
-                onBlur={() => setYearDraft(null)}
-              />
-            </label>
-          </div>
+              </div>
+              <label className="priority-filter">
+                <span className="sr-only">Filtrar importância</span>
+                <select value={priorityFilter} onChange={(event) => changeFilter(filter, event.target.value as TodoPriority | 'Todas')}>
+                  <option value="Todas">Importância: todas</option>
+                  <option value="alta">Alta</option>
+                  <option value="media">Média</option>
+                  <option value="baixa">Baixa</option>
+                </select>
+              </label>
+            </MenuButton>
+          )}
         </div>
       </div>
 
@@ -531,6 +549,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             aria-describedby={formError ? errorId : undefined}
             placeholder={newTodoPlaceholder(date)}
           />
+        </div>
+        <div className="todo-form-meta">
           <label htmlFor={dateId} className="sr-only">Data planejada</label>
           <input id={dateId} type="date" {...register('plannedDate', { onChange: (event) => openPlannedDate(event.target.value) })} aria-invalid={errors.plannedDate ? true : undefined}
             aria-describedby={errors.plannedDate ? dateErrorId : undefined} />
@@ -550,7 +570,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
 
       {!isMonth && <div className="list-heading">
         <h3>Minha lista</h3>
-        {!blockPartialList && todos.length > 0 && <span className="task-count">{todos.length} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
+        {!blockPartialList && todos.length > 0 && <span className="task-count">{formatCount(todos.length)} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
       </div>}
 
       {status === 'loading' && (
@@ -603,7 +623,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
                 onClick={() => openDay(cell.day)}
               >
                 <span className="month-day-number" aria-hidden="true">{Number(cell.day.slice(8))}</span>
-                {cell.total > 0 && <span className="month-day-count" aria-hidden="true">{cell.done}/{cell.total}</span>}
+                {cell.total > 0 && <span className="month-day-count" aria-hidden="true">{formatCount(cell.done)}/{formatCount(cell.total)}</span>}
                 {cell.high && <span className="month-day-high" aria-hidden="true">▲ alta</span>}
               </button>
             ) : <span key={`vazio-${index}`} className="month-blank" aria-hidden="true" />)}

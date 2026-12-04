@@ -50,6 +50,10 @@ Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contrac
 - Não rode Playwright diretamente sem builds recentes; use os scripts da raiz via Turbo.
 - Ao mudar comportamento da UI, prefira testar resultados acessíveis e observáveis em vez de detalhes internos do hook.
 
+## Design
+
+Antes de criar ou mudar UI, leia `DESIGN.md` (regras visuais e de interação, cada uma com o motivo).
+
 ## Next.js
 
 Antes de alterar código web, siga também `apps/web/AGENTS.md`: esta versão do Next exige consultar a documentação instalada em `node_modules/next/dist/docs/`.

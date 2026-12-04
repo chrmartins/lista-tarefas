@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { abrirMenu } from './menus.js';
 
 // A jornada de quem usa a lista, passo a passo, como um QA testaria na tela.
 // Roda contra a API real. Os títulos levam um sufixo único, então a jornada
@@ -14,8 +15,11 @@ test.describe('jornada da lista de tarefas', () => {
     const campo = page.getByRole('textbox', { name: 'Nova tarefa' });
     const tarefas = page.getByRole('list', { name: 'Tarefas' }).getByRole('listitem');
     const tarefa = (titulo: string) => tarefas.filter({ hasText: titulo });
-    const filtro = (nome: string) =>
-      page.getByRole('group', { name: 'Filtrar tarefas' }).getByRole('button', { name: nome });
+    // Os filtros ficam no menu Filtros: abre o menu (se fechado) e devolve o botão.
+    const filtro = async (nome: string) => {
+      await abrirMenu(page, 'Filtros');
+      return page.getByRole('group', { name: 'Filtrar tarefas' }).getByRole('button', { name: nome });
+    };
 
     await test.step('abre a aplicação', async () => {
       await page.goto('/');
@@ -48,14 +52,14 @@ test.describe('jornada da lista de tarefas', () => {
     });
 
     await test.step('filtra Pendentes: só a segunda aparece', async () => {
-      await filtro('Pendentes').click();
-      await expect(filtro('Pendentes')).toHaveAttribute('aria-pressed', 'true');
+      await (await filtro('Pendentes')).click();
+      await expect(await filtro('Pendentes')).toHaveAttribute('aria-pressed', 'true');
       await expect(tarefa(segunda)).toBeVisible();
       await expect(tarefa(primeira)).toHaveCount(0);
     });
 
     await test.step('filtra Concluídas: só a primeira aparece, ticada', async () => {
-      await filtro('Concluídas').click();
+      await (await filtro('Concluídas')).click();
       await expect(tarefa(primeira)).toBeVisible();
       await expect(page.getByRole('checkbox', { name: primeira })).toBeChecked();
       await expect(tarefa(segunda)).toHaveCount(0);
@@ -67,7 +71,7 @@ test.describe('jornada da lista de tarefas', () => {
     });
 
     await test.step('volta para Todas: as duas pendentes, na ordem em que foram criadas', async () => {
-      await filtro('Todas').click();
+      await (await filtro('Todas')).click();
       await expect(page.getByRole('checkbox', { name: primeira })).not.toBeChecked();
       await expect(page.getByRole('checkbox', { name: segunda })).not.toBeChecked();
       const textos = await tarefas.allTextContents();
