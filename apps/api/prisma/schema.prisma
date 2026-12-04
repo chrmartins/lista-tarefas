@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Priority {
+  alta
+  media
+  baixa
+}
+
+model Todo {
+  id          Int      @id @default(autoincrement())
+  title       String   @db.VarChar(200)
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  plannedDate DateTime @db.Date
+  priority    Priority @default(media)
+  description String?  @db.Text
+
+  @@index([plannedDate])
+}

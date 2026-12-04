@@ -11,6 +11,14 @@ description: Ensina a adicionar endpoints e regras de domínio na API NestJS des
 4. Use exceções Nest apropriadas para erros HTTP. Preserve o formato de erro já esperado pelos clientes.
 5. Se o endpoint afeta o contrato público, atualize o contrato compartilhado e os testes HTTP.
 
+## Banco (Prisma)
+
+- O service é `async` e usa `PrismaService`; o controller devolve `Promise<T>`. Datas de calendário (`plannedDate`) vão como meia-noite UTC e voltam com `toISOString().slice(0, 10)`; `orderBy: { id: 'asc' }` em listagens.
+- Mudou o schema (`apps/api/prisma/schema.prisma`)? Rode `pnpm db:migrate` e commite a migração gerada; o cliente (`src/generated/prisma`) é gerado, ignorado pelo git e importado de `../generated/prisma/client.js`.
+- Falha de conexão vira 503 `Banco de dados indisponível` pelo filtro de `configureApp` (`database-unavailable.filter.ts`); `/api/health` consulta o banco. Valide texto e ids antes de ir ao banco (NUL e inteiro acima de 2147483647 estouram o Postgres). Outros erros do Prisma (`P2025` = não encontrado) são tratados no service.
+- Prisma 7: a URL de conexão vem de `apps/api/prisma.config.ts` (`datasource.url`, lido de `DATABASE_URL`), não do `schema.prisma`. O cliente gerado (`src/generated/prisma`) usa `@prisma/adapter-pg` com um `pg.Pool` próprio, criado em `PrismaService` com `pool.on('error')`, para que a queda de uma conexão ociosa não derrube o processo. `PrismaService` não lança se o banco estiver fora (só falha sem `DATABASE_URL`).
+- Carregar o `.env` da raiz é feito por flag de linha de comando (`node --env-file-if-exists=../../.env`, nos scripts `dev` e `start`) ou por `prisma.config.ts`; `NODE_OPTIONS` não aceita `--env-file-if-exists`. Nunca leia o `.env` para copiar valores.
+
 ## Referências e exemplo
 
 - Controller: `apps/api/src/todos/todos.controller.ts`
@@ -18,11 +26,11 @@ description: Ensina a adicionar endpoints e regras de domínio na API NestJS des
 - Registro do domínio: `apps/api/src/todos/todos.module.ts`
 - Teste HTTP: `apps/api/test/todos.e2e-spec.ts`
 
-O controller existente usa `@Get()` para `findAll()` e `@Post()` para `create(@Body() body: unknown)`. O service valida o título antes de alterar a lista e lança `BadRequestException` para entrada inválida.
+O controller existente usa `@Get()` para `findAll()`, `@Post()` para `create(@Body() body: unknown)` e `@Patch(':id')` para `update`, todos devolvendo `Promise<T>`. O service valida a entrada com os esquemas de `@lista-tarefas/contracts` antes de gravar com o `PrismaService`, e lança `BadRequestException` para entrada inválida e `NotFoundException` para id inexistente.
 
 ## Evite
 
 - Colocar regra de domínio ou parsing complexo no controller.
 - Tratar `@Body()` como confiável só porque existe um tipo TypeScript.
-- Guardar dados mutáveis em variável de módulo; o estado atual pertence ao provider da aplicação e vive apenas em memória.
+- Guardar dados em memória ou em variável de módulo: o estado vive no PostgreSQL, acessado pelo `PrismaService` (`apps/api/src/prisma/`).
 - Usar imports relativos sem `.js` no backend ESM.

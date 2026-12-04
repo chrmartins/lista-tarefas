@@ -80,15 +80,56 @@
       "outputs": [
         "playwright-report/**",
         "test-results/**"
-      ]
+      ],
+      "cache": false
     },
     "@lista-tarefas/api#test": {
       "dependsOn": [
-        "^build"
+        "^build",
+        "generate"
       ],
       "env": [
         "RUN_ACCEPTANCE"
+      ],
+      "cache": false
+    },
+    "generate": {
+      "inputs": [
+        "prisma/schema.prisma",
+        "prisma.config.ts"
+      ],
+      "outputs": [
+        "src/generated/**"
+      ]
+    },
+    "@lista-tarefas/api#build": {
+      "dependsOn": [
+        "^build",
+        "generate"
+      ],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**"
+      ]
+    },
+    "@lista-tarefas/api#lint": {
+      "dependsOn": [
+        "^build",
+        "generate"
+      ]
+    },
+    "@lista-tarefas/api#typecheck": {
+      "dependsOn": [
+        "^build",
+        "generate"
       ]
     }
-  }
+  },
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "TEST_DATABASE_URL",
+    "E2E_DATABASE_URL",
+    "POSTGRES_PORT"
+  ]
 }

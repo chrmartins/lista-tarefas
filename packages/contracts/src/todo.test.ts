@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createTodoSchema, finalCreateTodoSchema, plannedDateSchema, todoPrioritySchema, updateTodoSchema } from './todo.js';
+import {
+  MAX_DESCRIPTION_LENGTH, createTodoSchema, descriptionSchema, finalCreateTodoSchema, plannedDateSchema, todoPrioritySchema, updateTodoSchema,
+} from './todo.js';
 
 describe('esquemas de tarefas', () => {
   it('CA-1: valida datas de calendário e distingue criação transitória do contrato final', () => {
@@ -52,5 +54,51 @@ describe('esquemas de tarefas', () => {
   it.each([undefined, null, '', [], {}, { done: undefined }, { done: null }, { done: 0 },
     { done: 'true' }, { done: [] }])('CA-1: rejeita corpo ou done inválido %j', (input) => {
     expect(updateTodoSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('CA-6: descriptionSchema apara, limita a 50.000 e transforma vazio em ausente', () => {
+    expect(MAX_DESCRIPTION_LENGTH).toBe(50000);
+    expect(descriptionSchema.parse('  texto  ')).toBe('texto');
+    expect(descriptionSchema.parse(` ${'a'.repeat(50000)} `)).toHaveLength(50000);
+    expect(descriptionSchema.safeParse('a'.repeat(50001)).success).toBe(false);
+    for (const empty of ['', '   ', '\n\t']) expect(descriptionSchema.parse(empty)).toBeUndefined();
+    for (const bad of [1, null, {}, [], true]) expect(descriptionSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it('CA-6: criação aceita description opcional e recusa não texto ou 50.001', () => {
+    const base = { title: 'A', plannedDate: '2026-01-01' };
+    expect(createTodoSchema.parse({ ...base, description: ' x ' }).description).toBe('x');
+    expect(createTodoSchema.parse({ ...base, description: '  ' }).description).toBeUndefined();
+    expect(createTodoSchema.parse(base).description).toBeUndefined();
+    for (const description of [1, null, {}, 'a'.repeat(50001)]) {
+      expect(createTodoSchema.safeParse({ ...base, description }).success).toBe(false);
+    }
+  });
+
+  it('CA-6: updateTodoSchema aceita qualquer combinação não vazia de campos de edição', () => {
+    expect(updateTodoSchema.parse({ title: ' B ' })).toEqual({ title: 'B' });
+    expect(updateTodoSchema.parse({ description: '   ' })).toEqual({ description: '' });
+    expect(updateTodoSchema.parse({ description: 'a'.repeat(50000) })).toEqual({ description: 'a'.repeat(50000) });
+    expect(updateTodoSchema.parse({ title: 'B', plannedDate: '2026-02-03', priority: 'alta', description: ' d ' }))
+      .toEqual({ title: 'B', plannedDate: '2026-02-03', priority: 'alta', description: 'd' });
+    expect(updateTodoSchema.parse({ plannedDate: '2026-02-03', priority: 'baixa' })).toEqual({ plannedDate: '2026-02-03', priority: 'baixa' });
+  });
+
+  it.each([
+    {}, { title: '' }, { title: 'a'.repeat(201) }, { plannedDate: '2026-02-30' }, { priority: 'x' },
+    { description: 'a'.repeat(50001) }, { description: 1 }, { description: null }, { extra: 1 },
+    { title: 'B', extra: 1 }, { done: true, title: 'B' }, { done: true, description: 'x' },
+    { title: 'B', priority: 'x' },
+  ])('CA-6: updateTodoSchema recusa %j', (input) => {
+    expect(updateTodoSchema.safeParse(input).success).toBe(false);
+  });
+
+  it('CA-10: título e descrição recusam o caractere NUL na criação e na edição', () => {
+    const nul = 'a\u0000b';
+    expect(createTodoSchema.safeParse({ title: nul, plannedDate: '2026-01-01' }).success).toBe(false);
+    expect(createTodoSchema.safeParse({ title: 'A', plannedDate: '2026-01-01', description: nul }).success).toBe(false);
+    expect(updateTodoSchema.safeParse({ title: nul }).success).toBe(false);
+    expect(updateTodoSchema.safeParse({ description: nul }).success).toBe(false);
+    expect(createTodoSchema.safeParse({ title: 'A', plannedDate: '2026-01-01', description: 'ok' }).success).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { testDatabaseUrl } from '../api/scripts/test-db.mjs';
 
 const WEB_PORT = Number(process.env.WEB_PORT ?? 3000);
 const API_PORT = Number(process.env.API_PORT ?? 3001);
@@ -10,8 +11,9 @@ const SLOWMO = Number(process.env.SLOWMO ?? 0);
 export default defineConfig({
   timeout: SLOWMO > 0 ? 10 * 60_000 : 30_000,
   testDir: './tests',
-  // Os dados da api ficam em memória e não há rota de reset: um worker só, e
-  // nenhum teste depende da api vazia (títulos únicos ou respostas simuladas).
+  // A api grava no banco lista_tarefas_e2e (esvaziado por `db:test:prepare e2e`
+  // antes da execução) e não há rota de reset: um worker só, e nenhum teste
+  // depende da api vazia durante a execução (títulos únicos ou respostas simuladas).
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -31,7 +33,7 @@ export default defineConfig({
       command: 'node ../api/dist/main.js',
       cwd: import.meta.dirname,
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { API_PORT: String(API_PORT) },
+      env: { API_PORT: String(API_PORT), DATABASE_URL: testDatabaseUrl('e2e') },
       reuseExistingServer: false,
       timeout: 60_000,
     },

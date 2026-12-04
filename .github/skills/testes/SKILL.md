@@ -9,21 +9,27 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 2. Para contrato HTTP da API, adicione `*.e2e-spec.ts` em `apps/api/test/`; crie uma aplicação Nest por teste e feche-a em `afterEach`.
 3. Para componentes/hooks web, coloque `*.test.tsx` junto à feature e use Vitest + Testing Library. Verifique comportamento visível e acessível. Para checkbox controlado que só atualiza após resposta assíncrona, use `click()` e aguarde o estado esperado com `waitFor`/`toBeChecked()`; `check()` espera uma mudança imediata.
 4. Para jornadas reais do navegador, use `apps/e2e/tests/*.spec.ts`. Sincronize com eventos/respostas, não com sleeps.
-5. Rode `pnpm test` da raiz para Vitest e Playwright. O Turbo compila dependências antes dos testes.
-6. Rode os aceites com `pnpm test:acceptance`, `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e`. Não invoque Playwright diretamente: exige builds e servidores corretos.
-7. Se as portas padrão do aceite Playwright estiverem ocupadas, escolha portas livres e rode, por exemplo, `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. O `API_PORT` precisa estar definido também no comando Turbo, pois o rewrite do Next é incorporado ao build da web.
+5. Testes da API usam o banco `lista_tarefas_test` (o Playwright, `lista_tarefas_e2e`), com o Postgres no ar (`pnpm db:up`; porta ocupada: `POSTGRES_PORT`). O `globalSetup` migra o banco; esvazie a tabela no `beforeEach` com `resetTodos()` (`apps/api/test/support/db.ts`, `TRUNCATE ... RESTART IDENTITY`, id volta a 1). O Vitest da API roda com `fileParallelism: false` porque os arquivos dividem o banco. Teste de banco fora do ar usa `DATABASE_URL` apontando para porta sem banco; migrações, um banco temporário `*_test`.
+6. Rode `pnpm test` da raiz para Vitest e Playwright. O Turbo compila dependências antes dos testes.
+7. Rode os aceites com `pnpm test:acceptance`, `pnpm test:acceptance:api` ou `pnpm test:acceptance:e2e`. Não invoque Playwright diretamente: exige builds e servidores corretos.
+8. Se as portas padrão do aceite Playwright estiverem ocupadas, escolha portas livres e rode, por exemplo, `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. O `API_PORT` precisa estar definido também no comando Turbo, pois o rewrite do Next é incorporado ao build da web.
 
 ## Armadilhas do ambiente
 
-- `pnpm test` também executa Playwright: se necessário, defina `WEB_PORT` e `API_PORT` livres no comando inteiro. Não dependa de ordem entre testes nem da API em memória estar vazia; isole respostas ou use dados únicos.
+- `pnpm test` também executa Playwright: se necessário, defina `WEB_PORT` e `API_PORT` livres no comando inteiro. Não dependa de ordem entre testes nem da API estar vazia no meio da execução (o banco e2e só é esvaziado no início); isole respostas ou use dados únicos.
 - O setup web usa `notifyManager.setScheduler(queueMicrotask)` para que as notificações de TanStack Query não adicionem timers aos testes com relógio falso; mantenha esse ajuste no setup, não na aplicação.
 - Para gerar telas, use `TELAS_DIR=<caminho absoluto> pnpm test:telas` com diretório novo: o gerador não sobrescreve arquivos. As capturas usam `fullPage`, então a altura do PNG pode exceder a do viewport; compare dimensões e conteúdo dos pares.
 - `apps/e2e/playwright.config.ts` fixa `locale: 'pt-BR'`; controles nativos (como `input type="month"`) seguem o idioma do navegador, não o da página.
 - Testing Library `getByRole` não aceita `exact` (só o Playwright): use regex como `/^Semana$/`. Com Playwright, `pnpm test:e2e <arquivo> --repeat-each=3` repassa argumentos; `pnpm test:acceptance:e2e` não. `pnpm test:telas --grep "mes-"` gera só os estados filtrados (sem `^`: o título inclui o arquivo); apague do diretório novo as imagens que não são da spec.
-- A jornada única é `apps/e2e/tests/jornada-agenda.spec.ts`; execuções repetidas acumulam tarefas na API em memória, então localize itens (por exemplo o marcador "Atrasada desde") dentro do `listitem` da tarefa criada.
+- A jornada única é `apps/e2e/tests/jornada-agenda.spec.ts`; execuções repetidas acumulam tarefas no banco e2e (esvaziado só no início de cada execução dos scripts), então localize itens (por exemplo o marcador "Atrasada desde") dentro do `listitem` da tarefa criada.
 - Mock de `fetch` pendente não pode reutilizar o mesmo `Response` entre consultas: o corpo só lê uma vez.
 - Teste de componente que conta chamadas de `fetch` deve envolver o mock em `withoutWeekStrip` (`apps/web/src/test-utils.tsx`): na visão Dia, a faixa de dias faz uma GET extra da semana, que sem o helper entra na contagem.
 - Ao aguardar `page.once('close', ...)` em `Promise<void>`, use `() => resolve()`: o evento passa a página ao callback.
+- O jsdom não aplica `maxLength` com `fireEvent.change`: o `onChange` também precisa cortar (como o `slice` do editor de descrição). Teste o corte pelo componente, com texto colado maior que o limite.
+- Testes de componente localizam a tarefa por `getByText(título, { selector: 'li' })`: o título continua texto direto do `<li>`, e o nome acessível fica no checkbox.
+- O web não tem `@testing-library/user-event`: teclado (Enter e Espaço em botão) só se prova no e2e.
+- No Playwright, painéis são `getByRole('region', { name: '…' })` com o nome completo; o Card "Suas tarefas" também é `region`, então um nome genérico casa com ele.
+- Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo
 

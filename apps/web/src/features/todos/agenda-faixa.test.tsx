@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { render } from '../../test-utils';
+import { botaoFiltro, campoImportancia, render } from '../../test-utils';
 import { TodosPanel } from './todos-panel';
 
 // Quinta-feira, 01/01/2026: a semana vai de segunda 29/12/2025 a domingo 04/01/2026.
@@ -105,8 +105,8 @@ it('CA-3: marca alta pendente, ignora concluída e atrasadas, e a contagem não 
   expect(dia('2025-12-30')).toHaveAccessibleName('terça-feira, 30/12/2025: 1 tarefa');
   expect(dia('2026-01-01')).toHaveAccessibleName('quinta-feira, 01/01/2026: 1 tarefa');
 
-  fireEvent.click(screen.getByRole('button', { name: 'Concluídas' }));
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  fireEvent.click(botaoFiltro('Concluídas'));
+  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
   await settle();
   expect(dia('2026-01-01')).toHaveAccessibleName('quinta-feira, 01/01/2026: 1 tarefa');
   expect(dia('2026-01-02')).toHaveAccessibleName('sexta-feira, 02/01/2026: 1 tarefa, com tarefa de alta importância pendente');
@@ -115,7 +115,7 @@ it('CA-3: marca alta pendente, ignora concluída e atrasadas, e a contagem não 
 it('CA-4: clicar num dia abre esse dia mantendo os filtros; destaca o aberto e identifica hoje', async () => {
   await open([todo(1, 'Hoje', '2026-01-01'), todo(2, 'Outra pendente', '2026-01-02'), todo(3, 'Outra feita', '2026-01-02', { done: true })]);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
+  fireEvent.click(botaoFiltro('Pendentes'));
   expect(dia('2026-01-01')).toHaveAttribute('aria-pressed', 'true');
   expect(dia('2026-01-01')).toHaveAttribute('aria-current', 'date');
   expect(dia('2026-01-02')).toHaveAttribute('aria-pressed', 'false');
@@ -129,7 +129,7 @@ it('CA-4: clicar num dia abre esse dia mantendo os filtros; destaca o aberto e i
   expect(dia('2026-01-02')).toHaveAttribute('aria-pressed', 'true');
   expect(dia('2026-01-01')).toHaveAttribute('aria-pressed', 'false');
   expect(dia('2026-01-01')).toHaveAttribute('aria-current', 'date');
-  expect(screen.getByRole('button', { name: 'Pendentes' })).toHaveAttribute('aria-pressed', 'true');
+  expect(botaoFiltro('Pendentes')).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByRole('checkbox', { name: 'Outra pendente' })).toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: 'Outra feita' })).not.toBeInTheDocument();
 });
@@ -211,4 +211,29 @@ it('CA-8: o placeholder traz o dia da semana aberto e o nome acessível segue "N
   fireEvent.click(dia('2026-01-04'));
   await settle();
   expect(screen.getByRole('textbox', { name: 'Nova tarefa' })).toHaveAttribute('placeholder', 'O que você vai fazer no domingo?');
+});
+
+it('faixa rolável: leva o dia aberto ao centro ao carregar e ao mudar de dia, sem animação com movimento reduzido', async () => {
+  const scroll = vi.fn();
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+  Element.prototype.scrollIntoView = function (this: Element, options?: ScrollIntoViewOptions) {
+    scroll(this.getAttribute('aria-label'), options);
+  };
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  try {
+    await open([todo(1, 'A', '2026-01-01')]);
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('quinta-feira, 01/01/2026'), { inline: 'center', block: 'nearest', behavior: 'auto' });
+
+    fireEvent.click(dia('2026-01-04'));
+    await settle();
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('domingo, 04/01/2026'), { inline: 'center', block: 'nearest', behavior: 'auto' });
+
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    fireEvent.click(dia('2026-01-02'));
+    await settle();
+    expect(scroll).toHaveBeenLastCalledWith(expect.stringContaining('sexta-feira, 02/01/2026'), { inline: 'center', block: 'nearest', behavior: 'smooth' });
+  } finally {
+    if (original) Object.defineProperty(Element.prototype, 'scrollIntoView', original);
+    else Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  }
 });
