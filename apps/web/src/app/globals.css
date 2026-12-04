@@ -2049,13 +2049,20 @@ input:focus-visible {
     flex: 1 1 0;
   }
 
+  /* O campo de busca desce para uma linha própria, na largura toda, sem mudar a ordem do HTML. */
   .agenda-bar-end {
+    flex-wrap: wrap;
     width: 100%;
     justify-content: space-between;
     margin-left: 0;
   }
 
-  .agenda-bar-end .menu:last-child .menu-panel {
+  .agenda-bar-end .search-field {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .agenda-bar-end .filters-menu .menu-panel {
     right: 0;
   }
 
@@ -2092,4 +2099,148 @@ input:focus-visible {
   background-repeat: no-repeat;
   background-position: right 0.9rem center;
   background-size: 0.95rem;
+}
+
+/* Busca: campo fantasma na barra, "×" dentro dele e resultados só leitura num bloco único. */
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 17rem;
+  min-width: 0;
+}
+
+.search-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.55rem;
+  padding: 0 2.6rem 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  font: inherit;
+}
+
+.search-input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.search-input:focus-visible {
+  /* Uma linha só, como o campo de nova tarefa. */
+  border-color: var(--color-focus);
+  background: var(--color-field);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.search-clear:active {
+  transform: translateY(-50%) scale(0.97);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.search-status {
+  margin: var(--space-5) 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.search-results-area {
+  margin-top: var(--space-4);
+}
+
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.search-results > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 40%, var(--color-surface));
+}
+
+.search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  width: 100%;
+  min-height: 2.8rem;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  color: var(--color-ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-result:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-result:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.search-result-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .search-input {
+    font-size: max(16px, 1em);
+    min-height: 36px;
+  }
+
+  .search-clear {
+    width: 36px;
+    height: 36px;
+  }
+
+  .search-result {
+    min-height: 36px;
+  }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
-import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, type CreateTodoInput, type Todo, type TodoPriority, type UpdateTodoInput } from '@lista-tarefas/contracts';
+import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, MAX_SEARCH_LENGTH, SEARCH_LIMIT, type CreateTodoInput, type Todo, type TodoPriority, type UpdateTodoInput } from '@lista-tarefas/contracts';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Input } from '../../components/ui/input';
@@ -12,6 +12,7 @@ import { DeleteConfirm } from './delete-confirm';
 import { DayStrip, newTodoPlaceholder } from './day-strip';
 import { MenuButton } from './menu-button';
 import { DELETE_ERROR, LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
+import { SEARCH_ERROR, useTodoSearch } from './use-todo-search';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
 /** Tempo do aviso na tela; hover ou foco dentro dele pausam, e ao sair ele recomeça inteiro. */
@@ -33,6 +34,8 @@ function formatPlannedDate(date: string) {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
 }
+
+const PRIORITY_LABEL: Record<TodoPriority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 
 const PRIORITY_ORDER: Record<TodoPriority, number> = { alta: 0, media: 1, baixa: 2 };
 
@@ -74,7 +77,13 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const formError = errors.title?.message ?? error;
   const currentWeek = Boolean(range && today && range.start <= today && today <= range.end);
   const blockPartialList = includeOverdue && !isMonth && (view === 'Semana' ? currentWeek : date === today) && status !== 'ready';
-  const showFilters = !blockPartialList && !isMonth && todos.length > 0;
+  const [searchText, setSearchText] = useState('');
+  const searchTerm = searchText.trim();
+  const searching = searchTerm !== '';
+  const search = useTodoSearch({ texto: searchText, status: filter, priority: priorityFilter });
+  const searchRef = useRef<HTMLInputElement>(null);
+  // No modo busca o menu Filtros fica à vista sempre: o servidor filtra e um filtro pode zerar a lista.
+  const showFilters = searching || (!blockPartialList && !isMonth && todos.length > 0);
   const activeFilters = (filter === 'Todas' ? 0 : 1) + (priorityFilter === 'Todas' ? 0 : 1);
   const filterRef = useRef<TodoFilter>(filter);
   const priorityFilterRef = useRef(priorityFilter);
@@ -108,6 +117,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const dateId = useId();
   const dateErrorId = useId();
   const priorityId = useId();
+  const searchId = useId();
   const filteredTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter));
   const displayedTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter) || exitingIds.has(todo.id))
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt));
@@ -234,6 +244,12 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
 
   function changeFilter(nextFilter: TodoFilter, nextPriority = priorityFilter) {
     if (nextFilter === filter && nextPriority === priorityFilter) return;
+    if (searching) {
+      // Na busca quem filtra é o servidor: nada de saída animada da agenda.
+      setFilter(nextFilter);
+      setPriorityFilter(nextPriority);
+      return;
+    }
     rememberPositions();
     filterRef.current = nextFilter;
     priorityFilterRef.current = nextPriority;
@@ -276,6 +292,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
 
   function openMonth(value: string) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || value.startsWith('0000')) return;
+    setSearchText('');
     setView('Mês');
     setDate(`${value}-01`);
   }
@@ -374,6 +391,22 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     setOpenId(todo.id);
     pendingFocus.current = { id: todo.id, target: 'panel' };
   }
+
+  function openSearchResult(todo: Todo) {
+    setSearchText('');
+    setOpenId(null);
+    pendingFocus.current = { id: todo.id, target: 'checkbox' };
+    openDay(todo.plannedDate);
+  }
+
+  function clearSearch() {
+    setSearchText('');
+    searchRef.current?.focus();
+  }
+
+  const searchCounter = search.total > SEARCH_LIMIT
+    ? `mostrando ${formatCount(SEARCH_LIMIT)} de ${formatCount(search.total)}`
+    : `${formatCount(search.total)} ${search.total === 1 ? 'resultado' : 'resultados'}`;
 
   function openDay(day: string) {
     setView('Dia');
@@ -561,7 +594,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       <div className="agenda-bar">
         <div className="view-switch" role="group" aria-label="Visão da agenda">
           {(['Dia', 'Semana', 'Mês'] as const satisfies readonly AgendaView[]).map((option) => (
-            <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => setView(option)}>
+            <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => { setSearchText(''); setView(option); }}>
               {option}
             </Button>
           ))}
@@ -630,8 +663,76 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
               </label>
             </MenuButton>
           )}
+          <div className="search-field">
+            <label htmlFor={searchId} className="sr-only">Buscar tarefas</label>
+            <input
+              id={searchId}
+              ref={searchRef}
+              type="text"
+              className="search-input"
+              autoComplete="off"
+              maxLength={MAX_SEARCH_LENGTH}
+              placeholder="Buscar tarefas"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value.slice(0, MAX_SEARCH_LENGTH))}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  search.search();
+                } else if (event.key === 'Escape' && searchText) {
+                  event.preventDefault();
+                  setSearchText('');
+                }
+              }}
+            />
+            {searchText && (
+              <button type="button" className="search-clear" aria-label="Limpar busca" onClick={clearSearch}>
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
+
+      {searching && (
+        <section className="search-results-area" aria-label="Busca">
+          {search.status === 'pending' && <p role="status" className="search-status">Buscando…</p>}
+          {search.status === 'error' && <p role="alert" className="todo-error">{SEARCH_ERROR}</p>}
+          {search.status === 'ready' && search.items.length === 0 && (
+            <div className="empty-state filtered-empty">
+              <EmptyIllustration filtered />
+              <p>Nenhuma tarefa encontrada para «{searchTerm}»</p>
+              {activeFilters > 0 && <span>Há filtros ativos: experimente outra opção em Filtros.</span>}
+            </div>
+          )}
+          {search.status === 'ready' && search.items.length > 0 && (
+            <>
+              <div className="list-heading">
+                <h3>Resultados</h3>
+                <span role="status" className="task-count">{searchCounter}</span>
+              </div>
+              <ul aria-label="Resultados da busca" className="search-results">
+                {search.items.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" className="search-result" onClick={() => openSearchResult(item)}>
+                      <span className="search-result-title">{item.title}</span>
+                      <span className="search-result-meta">
+                        <span>{formatPlannedDate(item.plannedDate)}</span>
+                        <span className="search-result-priority" data-priority={item.priority}>
+                          {item.priority === 'alta' && <span aria-hidden="true">▲ </span>}{PRIORITY_LABEL[item.priority]}
+                        </span>
+                        {item.done && <span className="search-result-done">Concluída</span>}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      {!searching && <>
 
       <nav className="day-navigation" data-view={view} aria-label={isMonth ? 'Navegação do mês' : view === 'Semana' ? 'Navegação da semana' : 'Navegação do dia'}>
         {isMonth ? (
@@ -808,6 +909,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         <p className="week-empty-note">Nenhuma tarefa ainda nesta semana.</p>
       )}
       {updateError && <p role="alert" className="todo-error update-error">{updateError}</p>}
+      </>}
     </Card>
   );
 }

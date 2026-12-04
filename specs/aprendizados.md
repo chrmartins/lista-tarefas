@@ -46,3 +46,4 @@
 - [TESTE-7 · implementar] text-decoration (risco de .is-done) atravessa filhos flex do li; só `float` no filho interrompe a propagação em Chromium (inline-flex, overflow, contain não).
 - [TESTE-7 · implementar] `getByRole('region')` casa também o Card "Suas tarefas"; filtre por name /^Detalhes de/. Sem @testing-library/user-event: Enter/Espaço em botão só no e2e.
 - [TESTE-10 · implementar] apps/web/src/features/todos/agenda-criacao.test.tsx e agenda-semana.test.tsx: 4 avisos do oxlint (no-base-to-string) já existentes, sem erros
+- [TESTE-11 · implementar] com relógio falso e shouldAdvanceTime, `await act(...)` entre o avanço e a conferência deixa o relógio real andar e dispara o timer antes da hora (flaky só na suíte inteira): chame `advance(299)` sem await e confira na hora.

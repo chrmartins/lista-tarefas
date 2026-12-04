@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import type { Todo } from '@lista-tarefas/contracts';
+import type { Todo, TodoSearchResponse } from '@lista-tarefas/contracts';
 import { TodosService } from './todos.service.js';
 
 @Controller('todos')
@@ -9,6 +9,12 @@ export class TodosController {
   @Get()
   findAll(@Query() query: unknown): Promise<Todo[]> {
     return this.todos.findAll(query);
+  }
+
+  // Antes de qualquer rota com :id, para "search" não ser tomado por id.
+  @Get('search')
+  search(@Query() query: unknown): Promise<TodoSearchResponse> {
+    return this.todos.search(query);
   }
 
   @Post()

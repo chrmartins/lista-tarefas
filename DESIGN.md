@@ -18,6 +18,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Barra: Dia/Semana/Mês num controle segmentado (um trilho, o selecionado em caramelo); à direita, dois menus fantasmas: "Dezembro 2026" (mês e ano) e "Filtros" (status e importância). Os filtros não ficam soltos na barra.**
   Por quê: eram oito controles na barra; agora são três à vista.
   <!-- dono, 2026-12-04: escolheu "Reestruturar" -->
+- **Busca: o campo "Buscar tarefas" fica sempre à vista na barra, fantasma (sem borda até o foco), logo depois do "Filtros" no HTML; no celular desce para uma linha própria, na largura toda. Com texto, os resultados (só leitura: título, data, importância em texto, "Concluída") substituem a agenda; clicar num resultado abre o Dia da tarefa. "×" e Esc limpam e voltam à agenda. Os filtros do menu "Filtros" valem para a busca e são aplicados no servidor (`status` e `priority`), nunca no cliente; com a busca aberta o menu fica à vista mesmo com zero resultados, para a pessoa poder remover o filtro.**
+  Por quê: a busca vale para todas as datas, e filtrar no cliente só os 50 carregados esconderia tarefas sem avisar; o resultado só leitura evita repetir no resultado as ações que o Dia já tem.
+  <!-- dono, TESTE-11 -->
 - **Com algum filtro ativo e o menu fechado, o botão mostra quantos (`Filtros 2`, nome acessível "Filtros (2 ativos)").**
   Por quê: a lista pode estar filtrada sem que os filtros estejam à vista.
   <!-- revisão 2026-12 -->

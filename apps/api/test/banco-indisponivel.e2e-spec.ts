@@ -42,6 +42,15 @@ describe('banco indisponível (TESTE-8)', () => {
     await request(server).patch('/api/todos/1').send({ done: 'x' }).expect(400);
   });
 
+  it('CA-5: a busca com q válido dá 503 e com q inválido continua 400', async () => {
+    process.env.DATABASE_URL = DEAD_DATABASE_URL;
+    app = await startApp();
+    const server = app.getHttpServer();
+
+    await request(server).get('/api/todos/search').query({ q: 'abc' }).expect(503).expect(SERVICE_UNAVAILABLE);
+    await request(server).get('/api/todos/search').query({ q: ' ' }).expect(400);
+  });
+
   it('CA-4: DELETE com o banco fora responde 503 e id inválido continua 400', async () => {
     process.env.DATABASE_URL = DEAD_DATABASE_URL;
     app = await startApp();

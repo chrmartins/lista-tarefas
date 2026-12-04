@@ -496,6 +496,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await tab(page.getByRole('button', { name: 'Pendentes' }));
       await tab(page.getByRole('button', { name: 'Concluídas' }));
       await tab(page.getByLabel('Filtrar importância'));
+      await tab(page.getByLabel('Buscar tarefas'));
       const nav = page.getByRole('navigation', { name: 'Navegação do dia' });
       await tab(nav.getByRole('button', { name: 'Semana anterior' }));
       const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');

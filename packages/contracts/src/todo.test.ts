@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_DESCRIPTION_LENGTH, createTodoSchema, descriptionSchema, finalCreateTodoSchema, plannedDateSchema, todoPrioritySchema, updateTodoSchema,
+  todoSearchQuerySchema, todoSearchResponseSchema,
 } from './todo.js';
 
 describe('esquemas de tarefas', () => {
@@ -100,5 +101,26 @@ describe('esquemas de tarefas', () => {
     expect(updateTodoSchema.safeParse({ title: nul }).success).toBe(false);
     expect(updateTodoSchema.safeParse({ description: nul }).success).toBe(false);
     expect(createTodoSchema.safeParse({ title: 'A', plannedDate: '2026-01-01', description: 'ok' }).success).toBe(true);
+  });
+
+  it('CA-7: todoSearchQuerySchema apara q, recusa inválidos e ignora chaves desconhecidas', () => {
+    expect(todoSearchQuerySchema.parse({ q: '  ação  ', from: 'x' })).toEqual({ q: 'ação' });
+    expect(todoSearchQuerySchema.parse({ q: 'a'.repeat(200), status: 'pendentes', priority: 'alta' }))
+      .toEqual({ q: 'a'.repeat(200), status: 'pendentes', priority: 'alta' });
+    for (const input of [
+      {}, { q: '' }, { q: '   ' }, { q: 'a'.repeat(201) }, { q: 'a\u0000b' }, { q: ['a', 'b'] },
+      { q: 'a', status: 'todas' }, { q: 'a', status: '' }, { q: 'a', priority: 'x' }, { q: 'a', priority: ['alta', 'baixa'] },
+    ]) {
+      expect(todoSearchQuerySchema.safeParse(input).success, JSON.stringify(input)).toBe(false);
+    }
+  });
+
+  it('CA-7: todoSearchResponseSchema aceita { items, total } válido e recusa total ruim e item inválido', () => {
+    const item = { id: 1, title: 'A', done: false, createdAt: '2026-01-01T00:00:00.000Z', plannedDate: '2026-01-01', priority: 'media' };
+    expect(todoSearchResponseSchema.safeParse({ items: [item], total: 1 }).success).toBe(true);
+    expect(todoSearchResponseSchema.safeParse({ items: [], total: 0 }).success).toBe(true);
+    expect(todoSearchResponseSchema.safeParse({ items: [], total: -1 }).success).toBe(false);
+    expect(todoSearchResponseSchema.safeParse({ items: [], total: 1.5 }).success).toBe(false);
+    expect(todoSearchResponseSchema.safeParse({ items: [{ id: 'x' }], total: 1 }).success).toBe(false);
   });
 });

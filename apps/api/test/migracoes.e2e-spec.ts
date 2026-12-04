@@ -87,4 +87,41 @@ describe('migrações (TESTE-8)', () => {
 
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
   }, 60_000);
+
+  it('CA-6: aplicar a migração da extensão unaccent mantém as linhas, cria a extensão e o migrate diff é vazio', async () => {
+    const name3 = `lista_tarefas_migracoes_unaccent_${Date.now()}_test`;
+    const url3 = withDatabase(testDatabaseUrl('test'), name3);
+    await ensureDatabase(url3);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('todo_search_unaccent'))!;
+      const before = migrations.slice(0, migrations.indexOf(last));
+      const old = new pg.Client({ connectionString: url3 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate") VALUES ('antiga', '2026-01-01')`);
+        const snapshot = (await old.query(`SELECT * FROM "Todo"`)).rows;
+        expect((await old.query(`SELECT 1 FROM pg_extension WHERE extname = 'unaccent'`)).rowCount).toBe(0);
+        await old.query(readFileSync(join(dir, last, 'migration.sql'), 'utf8'));
+        expect((await old.query(`SELECT * FROM "Todo"`)).rows).toEqual(snapshot);
+        expect((await old.query(`SELECT 1 FROM pg_extension WHERE extname = 'unaccent'`)).rowCount).toBe(1);
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url3 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url3);
+      const admin = new pg.Client({ connectionString: withDatabase(url3, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name3)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
 });

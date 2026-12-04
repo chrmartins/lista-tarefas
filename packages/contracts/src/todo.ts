@@ -64,3 +64,35 @@ export type CreateTodoInput = z.infer<typeof createTodoSchema>;
 export type FinalCreateTodoInput = z.infer<typeof finalCreateTodoSchema>;
 export type TodoDateRange = z.infer<typeof todoDateRangeSchema>;
 export type UpdateTodoInput = z.infer<typeof updateTodoSchema>;
+
+export const SEARCH_LIMIT = 50;
+export const MAX_SEARCH_LENGTH = 200;
+export const INVALID_SEARCH_MESSAGE = 'q deve ser um texto de 1 a 200 caracteres';
+export const INVALID_STATUS_MESSAGE = 'status deve ser pendentes ou concluidas';
+export const INVALID_PRIORITY_MESSAGE = 'priority deve ser alta, media ou baixa';
+
+export const todoStatusSchema = z.enum(['pendentes', 'concluidas']);
+export type TodoStatus = z.infer<typeof todoStatusSchema>;
+
+export const todoSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH).refine(hasNoNul),
+  status: todoStatusSchema.optional(),
+  priority: todoPrioritySchema.optional(),
+});
+export type TodoSearchQuery = z.infer<typeof todoSearchQuerySchema>;
+
+const todoSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  done: z.boolean(),
+  createdAt: z.string(),
+  plannedDate: plannedDateSchema,
+  priority: todoPrioritySchema,
+  description: z.string().optional(),
+});
+
+export const todoSearchResponseSchema = z.object({
+  items: z.array(todoSchema),
+  total: z.number().int().nonnegative(),
+});
+export type TodoSearchResponse = { items: Todo[]; total: number };

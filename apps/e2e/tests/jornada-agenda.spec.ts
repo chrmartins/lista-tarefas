@@ -317,4 +317,58 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: desfeita })).toHaveCount(0);
   });
+  const buscaId = randomUUID();
+  const comAcento = `Ação ${buscaId}`;
+  const semAcento = `Acao ${buscaId} extra`;
+  const diaDistante = '2031-06-15';
+  const busca = page.getByLabel('Buscar tarefas');
+  const resultadosBusca = page.getByRole('list', { name: 'Resultados da busca' });
+
+  await test.step('cria duas tarefas pela API numa data distante, uma com acento e alta, outra baixa', async () => {
+    expect((await page.request.post('/api/todos', { data: { title: comAcento, plannedDate: diaDistante, priority: 'alta' } })).ok()).toBeTruthy();
+    expect((await page.request.post('/api/todos', { data: { title: semAcento, plannedDate: diaDistante, priority: 'baixa' } })).ok()).toBeTruthy();
+    await page.reload();
+    await expect(busca).toBeVisible();
+  });
+
+  await test.step(`digita "acao ${buscaId}" e vê o resultado com a data e "2 resultados"`, async () => {
+    await busca.pressSequentially(`acao ${buscaId}`, { delay: 60 });
+    await expect(resultadosBusca).toBeVisible();
+    await expect(resultadosBusca.getByRole('listitem').filter({ hasText: comAcento })).toContainText('15/06/2031');
+    await expect(page.getByText('2 resultados')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Nova tarefa' })).toHaveCount(0);
+  });
+
+  await test.step('filtra por importância Alta e vê só uma, "1 resultado"', async () => {
+    await abrirMenu(page, 'Filtros');
+    await page.getByLabel('Filtrar importância').selectOption('alta');
+    await expect(page.getByText('1 resultado', { exact: true })).toBeVisible();
+    await expect(resultadosBusca.getByRole('listitem')).toHaveCount(1);
+    await expect(resultadosBusca).toContainText(comAcento);
+  });
+
+  await test.step('busca um texto inexistente e vê "Nenhuma tarefa encontrada"', async () => {
+    await busca.fill(`inexistente ${buscaId}`);
+    await expect(page.getByText(`Nenhuma tarefa encontrada para «inexistente ${buscaId}»`)).toBeVisible();
+    await expect(page.getByText('Há filtros ativos: experimente outra opção em Filtros.')).toBeVisible();
+    await busca.fill(`acao ${buscaId}`);
+    await expect(resultadosBusca.getByRole('listitem')).toHaveCount(1);
+  });
+
+  await test.step('clica no resultado: a visão Dia abre na data com a tarefa e o campo fica vazio', async () => {
+    await resultadosBusca.getByRole('button', { name: new RegExp(`^${comAcento}`) }).click();
+    await expect(nav.locator('time')).toHaveAttribute('datetime', diaDistante);
+    await expect(page.getByRole('checkbox', { name: comAcento })).toBeFocused();
+    await expect(busca).toHaveValue('');
+  });
+
+  await test.step('digita de novo, aperta Esc e a agenda volta', async () => {
+    await busca.pressSequentially(`acao ${buscaId}`, { delay: 60 });
+    await expect(resultadosBusca).toBeVisible();
+    await busca.press('Escape');
+    await expect(resultadosBusca).toHaveCount(0);
+    await expect(busca).toHaveValue('');
+    await expect(busca).toBeFocused();
+    await expect(page.getByRole('checkbox', { name: comAcento })).toBeVisible();
+  });
 });
