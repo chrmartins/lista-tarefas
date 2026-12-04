@@ -4,6 +4,8 @@ import {
 } from '../scripts/test-db.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const apiDir = fileURLToPath(new URL('..', import.meta.url));
 
@@ -43,6 +45,39 @@ describe('migrações (TESTE-8)', () => {
     )).rejects.toThrow();
     await client.query(`INSERT INTO "Todo" ("title", "plannedDate") VALUES ($1, '2026-01-01')`, ['a'.repeat(200)]);
   });
+
+  it('CA-6: linhas existentes antes da migração do deletedAt continuam visíveis e a coluna aceita nulo', async () => {
+    const name2 = `lista_tarefas_migracoes_antes_${Date.now()}_test`;
+    const url2 = withDatabase(testDatabaseUrl('test'), name2);
+    await ensureDatabase(url2);
+    try {
+      const migrations = readdirSync(join(apiDir, 'prisma', 'migrations'), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const deletedAtMigration = migrations.find((dir) => dir.endsWith('todo_deleted_at'))!;
+      const initSql = readFileSync(join(apiDir, 'prisma', 'migrations', migrations[0]!, 'migration.sql'), 'utf8');
+      const alterSql = readFileSync(join(apiDir, 'prisma', 'migrations', deletedAtMigration, 'migration.sql'), 'utf8');
+      const old = new pg.Client({ connectionString: url2 });
+      await old.connect();
+      try {
+        const middle = migrations.slice(1, migrations.indexOf(deletedAtMigration));
+        await old.query(initSql);
+        for (const dir of middle) await old.query(readFileSync(join(apiDir, 'prisma', 'migrations', dir, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate") VALUES ('antiga', '2026-01-01')`);
+        await old.query(alterSql);
+        const rows = await old.query(`SELECT "title", "deletedAt" FROM "Todo" WHERE "deletedAt" IS NULL`);
+        expect(rows.rows).toEqual([{ title: 'antiga', deletedAt: null }]);
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "deletedAt") VALUES ('nula', '2026-01-01', NULL)`);
+      } finally {
+        await old.end();
+      }
+    } finally {
+      assertTestDatabase(url2);
+      const admin = new pg.Client({ connectionString: withDatabase(url2, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name2)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
 
   it('CA-11: prisma migrate diff entre as migrações e o schema.prisma não mostra diferença', () => {
     const result = spawnSync('pnpm', [

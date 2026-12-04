@@ -18,6 +18,7 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 
 - `pnpm test` também executa Playwright: se necessário, defina `WEB_PORT` e `API_PORT` livres no comando inteiro. Não dependa de ordem entre testes nem da API estar vazia no meio da execução (o banco e2e só é esvaziado no início); isole respostas ou use dados únicos.
 - O setup web usa `notifyManager.setScheduler(queueMicrotask)` para que as notificações de TanStack Query não adicionem timers aos testes com relógio falso; mantenha esse ajuste no setup, não na aplicação.
+- Com relógio falso (`vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })`), depois da ação faça `await act(async () => {})` antes de `vi.advanceTimersByTime`: o efeito que agenda o timer só roda depois do render, e sem isso o teste fica instável sob carga (ver `desfazer-exclusao.test.tsx`).
 - Para gerar telas, use `TELAS_DIR=<caminho absoluto> pnpm test:telas` com diretório novo: o gerador não sobrescreve arquivos. As capturas usam `fullPage`, então a altura do PNG pode exceder a do viewport; compare dimensões e conteúdo dos pares.
 - `apps/e2e/playwright.config.ts` fixa `locale: 'pt-BR'`; controles nativos (como `input type="month"`) seguem o idioma do navegador, não o da página.
 - Testing Library `getByRole` não aceita `exact` (só o Playwright): use regex como `/^Semana$/`. Com Playwright, `pnpm test:e2e <arquivo> --repeat-each=3` repassa argumentos; `pnpm test:acceptance:e2e` não. `pnpm test:telas --grep "mes-"` gera só os estados filtrados (sem `^`: o título inclui o arquivo); apague do diretório novo as imagens que não são da spec.
@@ -29,6 +30,7 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - Testes de componente localizam a tarefa por `getByText(título, { selector: 'li' })`: o título continua texto direto do `<li>`, e o nome acessível fica no checkbox.
 - O web não tem `@testing-library/user-event`: teclado (Enter e Espaço em botão) só se prova no e2e.
 - No Playwright, painéis são `getByRole('region', { name: '…' })` com o nome completo; o Card "Suas tarefas" também é `region`, então um nome genérico casa com ele.
+- No Playwright, `getByRole(..., { name })` casa por substring: `getByRole('button', { name: 'Desfazer' })` também acha "Excluir Desfazer …". Use `exact: true` ou títulos que não contenham o texto do botão (ver `apps/e2e/tests/jornada-agenda.spec.ts`).
 - Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo

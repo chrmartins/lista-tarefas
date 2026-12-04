@@ -8,6 +8,7 @@ export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novamente.';
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 export const DELETE_ERROR = 'Não foi possível excluir a tarefa. Tente novamente.';
+export const RESTORE_ERROR = 'Não foi possível desfazer a exclusão. Tente novamente.';
 
 export type TodosStatus = 'loading' | 'ready' | 'error';
 type Session = { created: boolean; updated: Map<number, Todo>; unqueried: Map<number, Todo>; moved: Set<number>; deleted: Set<number> };
@@ -116,6 +117,51 @@ async function postTodo(input: CreateTodoInput): Promise<Todo> {
 async function deleteTodoRequest(id: number): Promise<void> {
   const response = await fetch(`${TODOS_URL}/${id}`, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) throw new SubmitResponseError(await readErrorMessage(response, DELETE_ERROR));
+}
+
+/** Erro 4xx do restore: a mensagem é do servidor e o aviso de desfazer deve ser encerrado. */
+class RestoreRejectedError extends Error {}
+
+async function restoreTodoRequest(id: number): Promise<Todo> {
+  const response = await fetch(`${TODOS_URL}/${id}/restore`, { method: 'POST' });
+  if (!response.ok) {
+    const message = await readErrorMessage(response, RESTORE_ERROR);
+    if (response.status >= 400 && response.status < 500) throw new RestoreRejectedError(message);
+    throw new Error(RESTORE_ERROR);
+  }
+  const restored: unknown = await response.json();
+  if (!isTodo(restored) || restored.id !== id) throw new Error(RESTORE_ERROR);
+  return restored;
+}
+
+/** Chave de cache de uma sessão (`__all__`, um dia ou `início:fim`). */
+function sessionQueryKey(name: string): readonly string[] {
+  if (name === '__all__') return ['todos', 'all'];
+  const [start, end = start] = name.split(':');
+  return name.includes(':') ? ['todos', start, end] : ['todos', start];
+}
+
+/**
+ * Devolve a tarefa restaurada aos caches cujo intervalo a contém (na ordem por id, onde ela estava)
+ * e tira o id de `deleted` das sessões, para um GET em voo não a esconder.
+ */
+function applyRestore(client: QueryClient, restored: Todo) {
+  // Sessões primeiro: o merge do cache consulta `deleted` ao publicar a lista nova.
+  for (const [name, session] of sessions.get(client) ?? []) {
+    session.deleted.delete(restored.id);
+    const bounds = sessionBounds(name);
+    if (name && (!bounds || (bounds[0] <= restored.plannedDate && restored.plannedDate <= bounds[1]))) {
+      const state = client.getQueryState<Todo[]>(sessionQueryKey(name));
+      if (state?.status !== 'success' && state?.status !== 'error') session.unqueried.set(restored.id, restored);
+    }
+  }
+  for (const [key, data] of client.getQueriesData<Todo[]>({ queryKey: ['todos'] })) {
+    if (!data || data.some((todo) => todo.id === restored.id)) continue;
+    const bounds: [string, string] | null = key[1] === 'all' ? null : key.length === 2 ? [String(key[1]), String(key[1])] : [String(key[1]), String(key[2])];
+    if (bounds && (!bounds[0] || restored.plannedDate < bounds[0] || restored.plannedDate > bounds[1])) continue;
+    const at = data.findIndex((todo) => todo.id > restored.id);
+    client.setQueryData<Todo[]>(key, at === -1 ? [...data, restored] : [...data.slice(0, at), restored, ...data.slice(at)]);
+  }
 }
 
 async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }): Promise<Todo> {
@@ -454,8 +500,30 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
     }
   }, [client]);
 
+  /**
+   * Desfaz a exclusão. `onError(mensagem, encerra)`: `encerra` é verdadeiro no 4xx (o servidor recusou:
+   * não adianta tentar de novo). Devolve a tarefa restaurada ou `null`.
+   */
+  const restoreTodo = useCallback(async (id: number, onError?: (message: string, closes: boolean) => void): Promise<Todo | null> => {
+    if (updatingRef.current.has(id)) return null;
+    updatingRef.current.add(id);
+    setUpdatingIds(new Set(updatingRef.current));
+    try {
+      const restored = await restoreTodoRequest(id);
+      applyRestore(client, restored);
+      return restored;
+    } catch (failure) {
+      if (failure instanceof RestoreRejectedError) onError?.(failure.message, true);
+      else onError?.(RESTORE_ERROR, false);
+      return null;
+    } finally {
+      updatingRef.current.delete(id);
+      setUpdatingIds(new Set(updatingRef.current));
+    }
+  }, [client]);
+
   const overdueIds = new Set(
     isCurrentPeriod ? selectedTodos.filter((todo) => todo.plannedDate < today && !todo.done).map((todo) => todo.id) : [],
   );
-  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, updatingIds, updateError };
+  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, updatingIds, updateError };
 }

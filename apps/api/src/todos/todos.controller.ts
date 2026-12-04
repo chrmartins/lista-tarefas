@@ -21,6 +21,12 @@ export class TodosController {
     return this.todos.update(id, body);
   }
 
+  @Post(':id/restore')
+  @HttpCode(200)
+  restore(@Param('id') id: string): Promise<Todo> {
+    return this.todos.restore(id);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('id') id: string): Promise<void> {

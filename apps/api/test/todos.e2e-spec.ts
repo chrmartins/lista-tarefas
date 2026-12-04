@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -335,6 +336,150 @@ describe('/api/todos (aceite, issue #4)', () => {
       await request(server()).delete(`/api/todos/${first.id}`).expect(204);
       await request(server()).delete(`/api/todos/${first.id}`).expect(404).expect(NOT_FOUND);
       expect(await listTodos()).toEqual([second]);
+    });
+  });
+
+  describe('exclusão lógica e restore (TESTE-10)', () => {
+    const create = async (extra: object = {}) =>
+      (await request(server()).post('/api/todos').send({ title: 'A', plannedDate: '2026-04-01', ...extra }).expect(201)).body as Todo;
+    const NOT_FOUND = { statusCode: 404, message: 'Tarefa não encontrada', error: 'Not Found' };
+    const del = (id: number | string) => request(server()).delete(`/api/todos/${id}`);
+    const restore = (id: number | string) => request(server()).post(`/api/todos/${id}/restore`);
+    const withDb = async <T,>(fn: (client: pg.Client) => Promise<T>): Promise<T> => {
+      const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+      await client.connect();
+      try {
+        return await fn(client);
+      } finally {
+        await client.end();
+      }
+    };
+    const rowOf = (id: number) =>
+      withDb(async (c) => (await c.query(`SELECT * FROM "Todo" WHERE id = $1`, [id])).rows[0] as { deletedAt: Date | null } | undefined);
+    const deletedSecondsAgo = (id: number, seconds: number) =>
+      withDb((c) => c.query(`UPDATE "Todo" SET "deletedAt" = now() - ($2 || ' seconds')::interval WHERE id = $1`, [id, String(seconds)]));
+
+    it('CA-1: DELETE marca deletedAt, esconde a tarefa de todas as leituras e do PATCH e não reaproveita o id', async () => {
+      const first = await create({ title: 'A' });
+      const second = await create({ title: 'B' });
+      const response = await del(first.id).expect(204);
+      expect(response.text).toBe('');
+      expect((await rowOf(first.id))?.deletedAt).toBeInstanceOf(Date);
+      expect(await listTodos()).toEqual([second]);
+      const ranged = await request(server()).get('/api/todos?from=2026-04-01&to=2026-04-30').expect(200);
+      expect(ranged.body).toEqual([second]);
+      await request(server()).patch(`/api/todos/${first.id}`).send({ done: true }).expect(404).expect(NOT_FOUND);
+      expect((await rowOf(second.id))?.deletedAt).toBeNull();
+      expect((await create({ title: 'C' })).id).toBe(second.id + 1);
+    });
+
+    it('CA-2: DELETE inválido dá 400, inexistente ou já excluído dá 404 e o segundo DELETE não muda o deletedAt', async () => {
+      const first = await create({ title: 'A' });
+      const other = await create({ title: 'B' });
+      for (const id of ['abc', '0', '-1', '1.5', '1e3']) {
+        await del(id).expect(400).expect({ statusCode: 400, message: 'id deve ser um inteiro positivo', error: 'Bad Request' });
+      }
+      await del('999').expect(404).expect(NOT_FOUND);
+      await del('2147483648').expect(404).expect(NOT_FOUND);
+      await del(first.id).expect(204);
+      const stamp = (await rowOf(first.id))?.deletedAt;
+      await del(first.id).expect(404).expect(NOT_FOUND);
+      expect((await rowOf(first.id))?.deletedAt).toEqual(stamp);
+      expect(await listTodos()).toEqual([other]);
+    });
+
+    it('CA-3: restore devolve a tarefa idêntica, com deletedAt nulo e na mesma posição', async () => {
+      await create({ title: 'antes' });
+      const original = await create({ title: 'M', description: 'detalhe', priority: 'alta' });
+      await request(server()).patch(`/api/todos/${original.id}`).send({ done: true }).expect(200);
+      const before = (await listTodos()).find((t) => t.id === original.id)!;
+      await create({ title: 'depois' });
+      const ordered = (await listTodos()).map((t) => t.id);
+      await del(original.id).expect(204);
+      const response = await restore(original.id).expect(200);
+      expect(response.body).toEqual(before);
+      expect(before).toMatchObject({ description: 'detalhe', priority: 'alta', done: true });
+      expect((await rowOf(original.id))?.deletedAt).toBeNull();
+      expect((await listTodos()).map((t) => t.id)).toEqual(ordered);
+    });
+
+    it('CA-4: restore recusa id inválido (400), inexistente (404), ativa ou repetida (409) e vencida (410)', async () => {
+      const active = await create({ title: 'A' });
+      for (const id of ['abc', '0', '-1', '1.5', '1e3']) {
+        await restore(id).expect(400).expect({ statusCode: 400, message: 'id deve ser um inteiro positivo', error: 'Bad Request' });
+      }
+      await restore('999').expect(404).expect(NOT_FOUND);
+      await restore('2147483648').expect(404).expect(NOT_FOUND);
+      const CONFLICT = { statusCode: 409, message: 'A tarefa não está excluída.', error: 'Conflict' };
+      await restore(active.id).expect(409).expect(CONFLICT);
+
+      await del(active.id).expect(204);
+      await restore(active.id).expect(200);
+      await restore(active.id).expect(409).expect(CONFLICT);
+
+      await del(active.id).expect(204);
+      const results = await Promise.all([restore(active.id), restore(active.id)]);
+      expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
+
+      const old = await create({ title: 'velha' });
+      await del(old.id).expect(204);
+      await deletedSecondsAgo(old.id, 61);
+      await restore(old.id).expect(410)
+        .expect({ statusCode: 410, message: 'O prazo para desfazer a exclusão acabou.', error: 'Gone' });
+      expect(await listTodos()).toEqual([expect.objectContaining({ id: active.id })]);
+    });
+
+    describe('CA-5: purga oportunista das vencidas', () => {
+      const setup = async () => {
+        const expired = await create({ title: 'vencida' });
+        const recent = await create({ title: 'recente' });
+        await del(expired.id).expect(204);
+        await del(recent.id).expect(204);
+        await deletedSecondsAgo(expired.id, 61);
+        await deletedSecondsAgo(recent.id, 5);
+        return { expired, recent };
+      };
+
+      it('CA-5: o DELETE sozinho é o gatilho da purga', async () => {
+        const first = await create({ title: 'x' });
+        const expired = await create({ title: 'vencida' });
+        const recent = await create({ title: 'recente' });
+        await del(expired.id).expect(204);
+        await del(recent.id).expect(204);
+        await deletedSecondsAgo(expired.id, 61);
+        await deletedSecondsAgo(recent.id, 5);
+        expect(await rowOf(expired.id)).toBeDefined();
+        await del(first.id).expect(204);
+        expect(await rowOf(expired.id)).toBeUndefined();
+        await restore(expired.id).expect(404).expect(NOT_FOUND);
+        await restore(recent.id).expect(200);
+      });
+
+      it('CA-5: o POST é o gatilho da purga', async () => {
+        const { expired, recent } = await setup();
+        expect(await rowOf(expired.id)).toBeDefined();
+        await create({ title: 'nova' });
+        expect(await rowOf(expired.id)).toBeUndefined();
+        await restore(expired.id).expect(404).expect(NOT_FOUND);
+        await restore(recent.id).expect(200);
+      });
+
+      it('CA-5: o restore da recente apaga a vencida sem apagar a restaurada', async () => {
+        const { expired, recent } = await setup();
+        expect(await rowOf(expired.id)).toBeDefined();
+        const response = await restore(recent.id).expect(200);
+        expect(response.body.id).toBe(recent.id);
+        expect(await rowOf(expired.id)).toBeUndefined();
+        expect(await listTodos()).toEqual([response.body]);
+      });
+
+      it('CA-5: restore da própria vencida dá 410 na primeira vez e 404 depois', async () => {
+        const { expired, recent } = await setup();
+        await restore(expired.id).expect(410);
+        expect(await rowOf(expired.id)).toBeUndefined();
+        await restore(expired.id).expect(404).expect(NOT_FOUND);
+        await restore(recent.id).expect(200);
+      });
     });
   });
 

@@ -119,7 +119,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   Pendente: o resto dos controles ainda usa contorno de 3 px afastado (`outline-offset: 2–3px`). Unificar é decisão do dono (a regra vale para todos ou só para campos?).
   <!-- dono -->
 - **Excluir tarefa é só a lixeira da linha (no Dia, ao lado de Detalhes, sempre à vista, fantasma e vermelha no hover). Abre uma confirmação por tarefa (`alertdialog` "Excluir esta tarefa?", foco em Cancelar, Esc cancela): com o painel de Detalhes aberto, no rodapé dele, no lugar de Editar; fechado, logo abaixo da linha. O painel não tem botão Excluir próprio.**
-  Por quê: a exclusão é definitiva, então sempre confirma; com botão no painel e lixeira, a tela tinha três "Excluir" e duas confirmações podiam abrir juntas.
+  Por quê: a exclusão pede confirmação, e o aviso seguinte oferece Desfazer por um tempo curto (regra abaixo); com botão no painel e lixeira, a tela tinha três "Excluir" e duas confirmações podiam abrir juntas.
+- **Depois de excluir, o aviso "Tarefa excluída." (`role="status"`, acima da lista) traz um botão de texto Desfazer. Só a última exclusão pode ser desfeita (outra substitui o aviso). O aviso some em 8 s, mas hover ou foco dentro dele pausam o relógio e, ao sair, ele recomeça com 8 s inteiros; some de qualquer jeito 50 s depois da exclusão. Falha ao desfazer: `role="alert"` no próprio aviso (rede/5xx mantêm o botão; 4xx encerra o aviso).**
+  Por quê: a exclusão é lógica e o servidor só restaura por 60 s; o teto de 50 s deixa folga para relógio e latência, para nunca oferecer um Desfazer que o servidor recusaria. A pausa evita o aviso sumir enquanto a pessoa lê ou chega ao botão. O botão é fantasma na cor de destaque (contraste AA, alvo de 36 px) para não competir com a lista.
   <!-- TESTE-9 -->
 - **Estados de hover só dentro de `@media (hover: hover) and (pointer: fine)`.**
   Por quê: no toque, o navegador aplica o `:hover` no primeiro toque e ele gruda até tocar em outro lugar.

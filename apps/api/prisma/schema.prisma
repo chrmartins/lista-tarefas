@@ -21,6 +21,7 @@ model Todo {
   plannedDate DateTime @db.Date
   priority    Priority @default(media)
   description String?  @db.Text
+  deletedAt   DateTime? @db.Timestamptz(3)
 
   @@index([plannedDate])
 }
