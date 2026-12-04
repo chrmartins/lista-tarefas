@@ -1,0 +1,23 @@
+{
+  "card": "TESTE-10",
+  "base": "59e611fbead0e4b20d467f5e5eb50f1244ef91f9",
+  "specs": ["."],
+  "spec": ".",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 1,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance"
+    },
+    "portas": "3000/3001 ocupadas pelo servidor de desenvolvimento do desenvolvedor; usar o padrão do Playwright WEB_PORT=3100 API_PORT=3101 (livres). Banco Postgres já no ar na 5432 (pnpm db:up já feito).",
+    "e2e": "playwright (apps/e2e) e testes HTTP em apps/api/test"
+  },
+  "parado": null,
+  "atualizado": "2026-12-04T22:45:30Z"
+}

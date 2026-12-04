@@ -32,6 +32,9 @@
 - [TESTE-8 · implementar] Com Docker, as portas 5432/6321 podem estar de outros projetos: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável (junto de WEB_PORT/API_PORT) em todo comando de teste; o turbo repassa por `globalPassThroughEnv`.
 - [TESTE-8 · implementar] Prisma 7: a URL vem de `prisma.config.ts` (`datasource.url`), o client gerado fica em `src/generated/prisma` (importe `client.js`) e usa `@prisma/adapter-pg` com um `pg.Pool` próprio (com `pool.on('error')`); `NODE_OPTIONS` não aceita `--env-file-if-exists`.
 - [TESTE-8 · implementar] `.gitignore` com `src/generated/` só vale na raiz: use `**/src/generated/`.
+- [TESTE-10 · implementar] Teste com relógio falso (`useFakeTimers({ toFake: ['setTimeout','clearTimeout'], shouldAdvanceTime: true })`): depois da ação, faça `await act(async () => {})` antes de `advanceTimersByTime`, ou o efeito que agenda o timer ainda não rodou e o teste fica instável sob carga.
+- [TESTE-10 · implementar] No Playwright, `getByRole('button', { name: 'Desfazer' })` casa por substring ("Excluir Desfazer ..."): use `exact: true` ou títulos que não contenham o texto do botão.
+- [TESTE-10 · implementar] Depois de mudar o `schema.prisma`, rode `pnpm exec prisma generate` em `apps/api` (o `db:migrate` com `--name` regerou só a migração; o cliente em `src/generated` precisou ser regerado para os testes enxergarem a coluna).
 
 ## Dívidas encontradas
 
@@ -42,3 +45,4 @@
 - [TESTE-7 · implementar] `pnpm test`/`test:acceptance` da raiz sobem o e2e em 3000/3001 por padrão (ocupadas no dev): rode com `WEB_PORT=3100 API_PORT=3101`.
 - [TESTE-7 · implementar] text-decoration (risco de .is-done) atravessa filhos flex do li; só `float` no filho interrompe a propagação em Chromium (inline-flex, overflow, contain não).
 - [TESTE-7 · implementar] `getByRole('region')` casa também o Card "Suas tarefas"; filtre por name /^Detalhes de/. Sem @testing-library/user-event: Enter/Espaço em botão só no e2e.
+- [TESTE-10 · implementar] apps/web/src/features/todos/agenda-criacao.test.tsx e agenda-semana.test.tsx: 4 avisos do oxlint (no-base-to-string) já existentes, sem erros

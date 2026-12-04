@@ -70,6 +70,15 @@ describe('TodosService', () => {
     expect(await service.findAll()).toEqual([]);
   });
 
+  it('CA-2: remove é exclusão lógica: a linha fica com deletedAt e o segundo remove dá 404 sem mudá-lo', async () => {
+    const todo = await service.create({ title: 'A', plannedDate: '2026-01-01' });
+    await service.remove(String(todo.id));
+    const stamp = (await prisma.todo.findUnique({ where: { id: todo.id } }))?.deletedAt;
+    expect(stamp).toBeInstanceOf(Date);
+    await expect(service.remove(String(todo.id))).rejects.toThrow(NotFoundException);
+    expect((await prisma.todo.findUnique({ where: { id: todo.id } }))?.deletedAt).toEqual(stamp);
+  });
+
   it('CA-4: update com campo inválido não altera os campos válidos do mesmo corpo', async () => {
     const original = await service.create({ title: 'A', plannedDate: '2026-01-01', description: 'd' });
     const before = structuredClone(await service.findAll());

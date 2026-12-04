@@ -286,4 +286,35 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(page.getByRole('checkbox', { name: pelaLinha })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Tarefa excluída.' })).toBeVisible();
   });
+
+  const desfeita = `Revertida ${randomUUID()}`;
+  await test.step('exclui pela lixeira e o aviso mostra Desfazer', async () => {
+    const dia = (await nav.locator('time').getAttribute('datetime'))!;
+    expect((await page.request.post('/api/todos', { data: { title: desfeita, plannedDate: dia } })).ok()).toBeTruthy();
+    await page.reload();
+    await page.getByRole('button', { name: `Excluir ${desfeita}` }).click();
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByRole('checkbox', { name: desfeita })).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa excluída.' }).getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible();
+  });
+
+  await test.step('desfaz: a tarefa volta, aparece "Tarefa restaurada." e o foco está na tarefa', async () => {
+    await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: desfeita })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Tarefa restaurada.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: desfeita })).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: desfeita })).toBeVisible();
+  });
+
+  await test.step('exclui de novo e, ao recarregar, o aviso e o Desfazer somem e a tarefa continua excluída', async () => {
+    await page.getByRole('button', { name: `Excluir ${desfeita}` }).click();
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click();
+    await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('list', { name: 'Tarefas' }).or(page.getByText('Nenhuma tarefa ainda')).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Desfazer', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: desfeita })).toHaveCount(0);
+  });
 });

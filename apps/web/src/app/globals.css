@@ -1582,10 +1582,52 @@ input:focus-visible {
   }
 }
 
+/* Só a largura do texto e do botão: o hover que pausa o aviso é sobre ele, não sobre a faixa toda da lista. */
 .todo-notice {
   margin: var(--space-2) 0 0;
   color: var(--color-muted);
   font-size: 0.8rem;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+/* Botão de texto (fantasma) no aviso: cor de destaque, 4,5:1+ sobre o fundo, alvo de 36 px. */
+.todo-notice-action {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.todo-notice-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.todo-notice-action:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-notice-action:not(:disabled):hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+}
+
+.todo-notice-error {
+  flex-basis: 100%;
+  color: var(--color-danger);
 }
 
 .todo-discard {

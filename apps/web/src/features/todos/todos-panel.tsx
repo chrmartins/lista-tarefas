@@ -14,6 +14,14 @@ import { MenuButton } from './menu-button';
 import { DELETE_ERROR, LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
+/** Tempo do aviso na tela; hover ou foco dentro dele pausam, e ao sair ele recomeça inteiro. */
+const NOTICE_MS = 8000;
+/** Teto desde a exclusão: o servidor só restaura por 60 s, e sobram 10 s para relógio e latência. */
+const UNDO_MAX_MS = 50_000;
+
+/** Aviso do painel: a última exclusão desfazível, a confirmação do desfazer ou um erro do servidor. */
+type Notice = { kind: 'deleted'; id: number; title: string } | { kind: 'restored' } | { kind: 'error'; text: string };
+
 const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 function matchesFilter(todo: Todo, filter: TodoFilter, priority: TodoPriority | 'Todas') {
@@ -58,7 +66,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const { date, today, view, setDate, setView, filter, setFilter, priorityFilter, setPriorityFilter } = useTodoFilter();
   const isMonth = view === 'Mês';
   const range = date ? (view === 'Semana' ? weekRange(date) : isMonth ? monthRange(date) : undefined) : undefined;
-  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
+  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
   const weekTodos = useWeekTodos(view === 'Dia');
   const { register, getValues, setValue, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
     defaultValues: { title: '', plannedDate: date, priority: 'media' },
@@ -80,9 +88,14 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const [rowDeleteId, setRowDeleteId] = useState<number | null>(null);
   // Pedido de sair do painel aberto com edição suja: `to` é a tarefa a abrir (null = só fechar).
   const [leave, setLeave] = useState<{ from: number; to: number | null } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [noticeHover, setNoticeHover] = useState(false);
+  const [noticeFocus, setNoticeFocus] = useState(false);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const checkboxRefs = useRef(new Map<number, HTMLInputElement>());
   const editDirty = useRef(false);
-  const pendingFocus = useRef<{ id: number; target: 'panel' | 'button' } | null>(null);
+  const pendingFocus = useRef<{ id: number; target: 'panel' | 'button' | 'checkbox' } | null>(null);
   const panelRefs = useRef(new Map<number, HTMLElement>());
   const buttonRefs = useRef(new Map<number, HTMLButtonElement>());
   const deleteRefs = useRef(new Map<number, HTMLButtonElement>());
@@ -105,10 +118,26 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     clearErrors('plannedDate');
   }, [date, setValue, clearErrors]);
 
+  const noticePaused = noticeHover || noticeFocus;
   useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 6000);
+    if (!notice || noticePaused) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
+  }, [notice, noticePaused]);
+
+  // Teto desde a exclusão, mesmo com hover/foco ou tentativas de desfazer que falharam.
+  const undoableNotice = notice?.kind === 'deleted' ? notice : null;
+  useEffect(() => {
+    if (!undoableNotice) return;
+    const timer = setTimeout(() => setNotice(null), UNDO_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [undoableNotice]);
+
+  useEffect(() => {
+    if (notice) return;
+    setNoticeHover(false);
+    setNoticeFocus(false);
+    setRestoreError(null);
   }, [notice]);
 
   useEffect(() => {
@@ -133,7 +162,13 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
 
   useEffect(() => {
     const pending = pendingFocus.current;
-    const element = pending && (pending.target === 'panel' ? panelRefs : buttonRefs).current.get(pending.id);
+    if (pending?.target === 'checkbox' && !checkboxRefs.current.has(pending.id) && todos.some((todo) => todo.id === pending.id)) {
+      // A tarefa voltou, mas o filtro a esconde: o foco vai ao campo de nova tarefa.
+      pendingFocus.current = null;
+      document.getElementById(inputId)?.focus();
+      return;
+    }
+    const element = pending && (pending.target === 'panel' ? panelRefs : pending.target === 'checkbox' ? checkboxRefs : buttonRefs).current.get(pending.id);
     if (!element) return;
     pendingFocus.current = null;
     element.focus();
@@ -281,6 +316,30 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     return { ok: true };
   }
 
+  async function undoDelete(deleted: { id: number }) {
+    let message: string | null = null;
+    let closes = false;
+    rememberPositions();
+    setRestoreError(null);
+    const restored = await restoreTodo(deleted.id, (text, shouldClose) => { message = text; closes = shouldClose; });
+    if (!restored) {
+      previousRects.current.clear();
+      if (closes) {
+        setNotice({ kind: 'error', text: message ?? '' });
+      } else {
+        setRestoreError(message);
+        undoRef.current?.focus();
+      }
+      return;
+    }
+    setNotice({ kind: 'restored' });
+    if (view !== 'Mês' && restored.plannedDate >= (range?.start ?? date) && restored.plannedDate <= (range?.end ?? date)) {
+      pendingFocus.current = { id: restored.id, target: 'checkbox' };
+    } else {
+      document.getElementById(inputId)?.focus();
+    }
+  }
+
   async function deleteDetails(todo: Todo): Promise<SaveResult> {
     let message: string | null = null;
     rememberPositions();
@@ -294,7 +353,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     setLeave(null);
     editDirty.current = false;
     pendingFocus.current = null;
-    setNotice('Tarefa excluída.');
+    setRestoreError(null);
+    setNotice({ kind: 'deleted', id: todo.id, title: todo.title });
     document.getElementById(inputId)?.focus();
     return { ok: true };
   }
@@ -383,6 +443,10 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       >
         <input
           type="checkbox"
+          ref={(element) => {
+            if (element) checkboxRefs.current.set(todo.id, element);
+            else checkboxRefs.current.delete(todo.id);
+          }}
           aria-label={todo.title}
           checked={todo.done}
           disabled={updatingIds.has(todo.id) || exiting}
@@ -635,7 +699,31 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         {!blockPartialList && todos.length > 0 && <span className="task-count">{formatCount(todos.length)} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
       </div>}
 
-      {notice && <p role="status" className="todo-notice">{notice}</p>}
+      {notice && notice.kind !== 'error' && (
+        <p
+          role="status"
+          className="todo-notice"
+          onMouseEnter={() => setNoticeHover(true)}
+          onMouseLeave={() => setNoticeHover(false)}
+          onFocus={() => setNoticeFocus(true)}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setNoticeFocus(false); }}
+        >
+          {notice.kind === 'deleted' ? 'Tarefa excluída.' : 'Tarefa restaurada.'}
+          {notice.kind === 'deleted' && (
+            <button
+              type="button"
+              ref={undoRef}
+              className="todo-notice-action"
+              disabled={updatingIds.has(notice.id)}
+              onClick={() => void undoDelete(notice)}
+            >
+              Desfazer
+            </button>
+          )}
+          {notice.kind === 'deleted' && restoreError && <span role="alert" className="todo-notice-error">{restoreError}</span>}
+        </p>
+      )}
+      {notice?.kind === 'error' && <p role="alert" className="todo-error">{notice.text}</p>}
 
       {status === 'loading' && (
         <div className="loading-area">

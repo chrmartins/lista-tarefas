@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   createTodoSchema, editTodoSchema, todoDateRangeSchema, updateTodoSchema, EDIT_TODO_KEYS,
   INVALID_DESCRIPTION_MESSAGE, INVALID_TITLE_MESSAGE, type Todo,
@@ -11,6 +11,9 @@ export { INVALID_TITLE_MESSAGE, MAX_TITLE_LENGTH } from '@lista-tarefas/contract
 
 /** Maior valor do `Int` (4 bytes) do PostgreSQL: ids acima dele nunca existem. */
 const MAX_DATABASE_ID = 2147483647;
+
+/** Janela, em ms, em que uma tarefa excluída ainda pode ser restaurada. */
+export const RESTORE_WINDOW_MS = 60_000;
 
 /** `plannedDate` é data de calendário: vai e volta como meia-noite UTC, sem fuso. */
 const toDbDate = (date: string): Date => new Date(`${date}T00:00:00.000Z`);
@@ -35,12 +38,12 @@ export class TodosService {
     if (typeof query !== 'object' || query === null) throw new BadRequestException('intervalo de datas inválido');
     const { from, to } = query as { from?: unknown; to?: unknown };
     if (from === undefined && to === undefined) {
-      return (await this.prisma.todo.findMany({ orderBy: { id: 'asc' } })).map(toTodo);
+      return (await this.prisma.todo.findMany({ where: { deletedAt: null }, orderBy: { id: 'asc' } })).map(toTodo);
     }
     const parsed = todoDateRangeSchema.safeParse({ from, to });
     if (!parsed.success) throw new BadRequestException('intervalo de datas inválido');
     const rows = await this.prisma.todo.findMany({
-      where: { plannedDate: { gte: toDbDate(parsed.data.from), lte: toDbDate(parsed.data.to) } },
+      where: { deletedAt: null, plannedDate: { gte: toDbDate(parsed.data.from), lte: toDbDate(parsed.data.to) } },
       orderBy: { id: 'asc' },
     });
     return rows.map(toTodo);
@@ -67,6 +70,7 @@ export class TodosService {
         description: parsed.data.description ?? null,
       },
     });
+    await this.purgeExpired();
     return toTodo(row);
   }
 
@@ -89,14 +93,11 @@ export class TodosService {
       ...(priority !== undefined ? { priority } : {}),
       ...(description !== undefined ? { description: description === '' ? null : description } : {}),
     };
-    try {
-      return toTodo(await this.prisma.todo.update({ where: { id: numericId }, data }));
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-        throw new NotFoundException('Tarefa não encontrada');
-      }
-      throw error;
-    }
+    const { count } = await this.prisma.todo.updateMany({ where: { id: numericId, deletedAt: null }, data });
+    if (count === 0) throw new NotFoundException('Tarefa não encontrada');
+    const row = await this.prisma.todo.findFirst({ where: { id: numericId, deletedAt: null } });
+    if (!row) throw new NotFoundException('Tarefa não encontrada');
+    return toTodo(row);
   }
 
   async remove(id: string): Promise<void> {
@@ -105,14 +106,45 @@ export class TodosService {
       throw new BadRequestException('id deve ser um inteiro positivo');
     }
     if (numericId > MAX_DATABASE_ID) throw new NotFoundException('Tarefa não encontrada');
-    try {
-      await this.prisma.todo.delete({ where: { id: numericId } });
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-        throw new NotFoundException('Tarefa não encontrada');
-      }
-      throw error;
+    const { count } = await this.prisma.todo.updateMany({
+      where: { id: numericId, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (count === 0) throw new NotFoundException('Tarefa não encontrada');
+    await this.purgeExpired();
+  }
+
+  async restore(id: string): Promise<Todo> {
+    const numericId = Number(id);
+    if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
+      throw new BadRequestException('id deve ser um inteiro positivo');
     }
+    if (numericId > MAX_DATABASE_ID) throw new NotFoundException('Tarefa não encontrada');
+    const limit = new Date(Date.now() - RESTORE_WINDOW_MS);
+    const { count } = await this.prisma.todo.updateMany({
+      where: { id: numericId, deletedAt: { not: null, gte: limit } },
+      data: { deletedAt: null },
+    });
+    if (count === 0) {
+      const row = await this.prisma.todo.findUnique({ where: { id: numericId } });
+      await this.purgeExpired();
+      if (!row) throw new NotFoundException('Tarefa não encontrada');
+      if (row.deletedAt === null) throw new ConflictException('A tarefa não está excluída.');
+      if (row.deletedAt < limit) throw new GoneException('O prazo para desfazer a exclusão acabou.');
+      // Corrida: outra chamada restaurou entre o update e a leitura.
+      throw new ConflictException('A tarefa não está excluída.');
+    }
+    await this.purgeExpired();
+    const restored = await this.prisma.todo.findUnique({ where: { id: numericId } });
+    if (!restored) throw new NotFoundException('Tarefa não encontrada');
+    return toTodo(restored);
+  }
+
+  /** Apaga de vez as tarefas excluídas há mais que a janela (purga oportunista). */
+  async purgeExpired(): Promise<void> {
+    await this.prisma.todo.deleteMany({
+      where: { deletedAt: { not: null, lt: new Date(Date.now() - RESTORE_WINDOW_MS) } },
+    });
   }
 
   private updateErrorMessage(input: unknown): string {
