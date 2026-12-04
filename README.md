@@ -6,7 +6,7 @@ Monorepo com Turborepo e workspaces do pnpm:
 - `apps/web`: frontend em Next.js com App Router (porta 3000)
 - `packages/contracts`: tipos TypeScript compartilhados (`Todo`, `CreateTodoInput`)
 
-Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o contrato da API.
+Persistência com PostgreSQL e Prisma 7. Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o contrato da API.
 
 ## Requisitos
 
@@ -15,8 +15,13 @@ Projeto de teste do fluxo da squad de agentes. Veja as issues para o escopo e o 
 
 ## Como rodar
 
+A api guarda as tarefas num PostgreSQL (Docker). Copie `.env.example` para `.env` e suba o banco antes:
+
 ```bash
+cp .env.example .env
+pnpm db:up        # Postgres 16 em Docker (POSTGRES_PORT, padrão 5432)
 pnpm install
+pnpm db:migrate   # aplica as migrações no banco de desenvolvimento
 pnpm dev
 ```
 
@@ -65,4 +70,8 @@ Escritos antes da implementação da lista de tarefas (#5 api, #6 tela). Hoje os
 | `pnpm typecheck` | Roda o `tsc --noEmit`               |
 | `pnpm test`      | Roda os testes (vitest e Playwright) |
 
-O CI (`.github/workflows/ci.yml`) roda lint, typecheck, test e build em todo pull request e em todo push na `main`.
+### Banco de dados
+
+`pnpm db:up`, `pnpm db:down`, `pnpm db:migrate` e `pnpm db:reset` cuidam do banco de desenvolvimento. Os testes usam bancos próprios (`lista_tarefas_test` e `lista_tarefas_e2e`) no mesmo servidor, criados e migrados por `pnpm db:test:prepare`; com o banco parado, rode `pnpm db:up` antes de `pnpm test`. Porta 5432 ocupada: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável nos comandos de teste.
+
+O CI (`.github/workflows/ci.yml`) sobe um `postgres:16` e roda lint, typecheck, test e build em todo pull request e em todo push na `main`.

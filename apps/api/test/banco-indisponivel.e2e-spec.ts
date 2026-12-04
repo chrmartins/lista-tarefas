@@ -1,0 +1,64 @@
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
+
+// Porta onde não há banco algum.
+const DEAD_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:1/lista_tarefas_test';
+
+async function startApp(): Promise<INestApplication> {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const app = moduleRef.createNestApplication();
+  configureApp(app);
+  await app.init();
+  return app;
+}
+
+describe('banco indisponível (TESTE-8)', () => {
+  const originalUrl = process.env.DATABASE_URL;
+  let app: INestApplication | undefined;
+
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+    process.env.DATABASE_URL = originalUrl;
+  });
+
+  const SERVICE_UNAVAILABLE = { statusCode: 503, message: 'Banco de dados indisponível', error: 'Service Unavailable' };
+
+  it('CA-7: GET, POST e PATCH dão 503, o app segue atendendo e entrada inválida continua 400', async () => {
+    process.env.DATABASE_URL = DEAD_DATABASE_URL;
+    app = await startApp();
+    const server = app.getHttpServer();
+
+    await request(server).get('/api/todos').expect(503).expect(SERVICE_UNAVAILABLE);
+    await request(server).post('/api/todos').send({ title: 'A', plannedDate: '2026-01-01' }).expect(503).expect(SERVICE_UNAVAILABLE);
+    await request(server).patch('/api/todos/1').send({ done: true }).expect(503).expect(SERVICE_UNAVAILABLE);
+    // Também a próxima requisição, e a validação não toca o banco.
+    await request(server).get('/api/todos').expect(503).expect(SERVICE_UNAVAILABLE);
+    await request(server).post('/api/todos').send({ title: '' }).expect(400);
+    await request(server).patch('/api/todos/abc').send({ done: true }).expect(400);
+    await request(server).patch('/api/todos/1').send({ done: 'x' }).expect(400);
+  });
+
+  it('CA-8: /api/health dá 503 com status error e database unavailable', async () => {
+    process.env.DATABASE_URL = DEAD_DATABASE_URL;
+    app = await startApp();
+
+    await request(app.getHttpServer()).get('/api/health').expect(503)
+      .expect({ status: 'error', database: 'unavailable' });
+  });
+
+  it('CA-8: com o banco no ar, /api/health continua 200 { status: "ok" }', async () => {
+    app = await startApp();
+
+    await request(app.getHttpServer()).get('/api/health').expect(200).expect({ status: 'ok' });
+  });
+
+  it('CA-12: sem DATABASE_URL a inicialização falha com "DATABASE_URL não definida"', async () => {
+    delete process.env.DATABASE_URL;
+
+    await expect(startApp()).rejects.toThrow('DATABASE_URL não definida');
+  });
+});

@@ -29,6 +29,10 @@
 - [TESTE-7 · implementar] `setQueryData` também roda o `structuralSharing` (que retém o que o cache já tinha): para tirar uma tarefa que mudou de data de um dia em cache, é preciso marcá-la em `session.moved` antes e filtrar no merge; só remover do array não basta.
 - [TESTE-7 · implementar] O jsdom não aplica `maxLength` com `fireEvent.change`: o texto colado maior é cortado também no `onChange` (`slice`), além do atributo.
 
+- [TESTE-8 · implementar] Com Docker, as portas 5432/6321 podem estar de outros projetos: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável (junto de WEB_PORT/API_PORT) em todo comando de teste; o turbo repassa por `globalPassThroughEnv`.
+- [TESTE-8 · implementar] Prisma 7: a URL vem de `prisma.config.ts` (`datasource.url`), o client gerado fica em `src/generated/prisma` (importe `client.js`) e usa `@prisma/adapter-pg` com um `pg.Pool` próprio (com `pool.on('error')`); `NODE_OPTIONS` não aceita `--env-file-if-exists`.
+- [TESTE-8 · implementar] `.gitignore` com `src/generated/` só vale na raiz: use `**/src/generated/`.
+
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.

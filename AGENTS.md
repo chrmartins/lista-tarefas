@@ -2,11 +2,11 @@
 
 ## Visão geral
 
-Monorepo pnpm/Turborepo para uma lista de tarefas. Node 22 (`.nvmrc`), pnpm 10.18.3, TypeScript 6. API NestJS 12, web Next.js 16 (App Router) e React 19; contratos TypeScript são compartilhados. A API guarda tarefas em memória. O navegador fala com o Next na porta 3000; rewrites encaminham `/api/*` à API na porta 3001.
+Monorepo pnpm/Turborepo para uma lista de tarefas. Node 22 (`.nvmrc`), pnpm 10.18.3, TypeScript 6. API NestJS 12, web Next.js 16 (App Router) e React 19; contratos TypeScript são compartilhados. A API guarda tarefas num PostgreSQL 16 (Docker local) acessado com Prisma 7. O navegador fala com o Next na porta 3000; rewrites encaminham `/api/*` à API na porta 3001.
 
 ## Estrutura
 
-- `apps/api/src/`: módulos, controllers e services Nest; `apps/api/test/`: testes HTTP de aceite.
+- `apps/api/src/`: módulos, controllers e services Nest (`prisma/` tem o `PrismaService`; `generated/` é o cliente Prisma, gerado e ignorado pelo git); `apps/api/prisma/`: schema e migrações; `apps/api/scripts/`: preparo dos bancos de teste; `apps/api/test/`: testes HTTP de aceite.
 - `apps/web/src/app/`: rotas e layout Next; `apps/web/src/features/`: UI e hooks por funcionalidade.
 - `apps/e2e/tests/`: testes Playwright contra web e API compilados.
 - `packages/contracts/src/`: tipos compartilhados; publique novos tipos por `index.ts`.
@@ -29,6 +29,8 @@ Todos abaixo rodam da raiz:
 - Telas: `TELAS_DIR=<caminho absoluto> pnpm test:telas`; use um diretório novo, pois o gerador não sobrescreve imagens.
 - Os scripts `test:e2e*`, `test:qa` e `test:telas` compilam antes de rodar e usam `WEB_PORT=3100` e `API_PORT=3101` por padrão; altere ambas quando necessário.
 - Se as portas padrão do Playwright estiverem ocupadas, use portas livres nos dois serviços, por exemplo: `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. Defina `API_PORT` na execução do Turbo, pois o rewrite do Next é incorporado ao build da web.
+- Banco: `pnpm db:up` sobe o Postgres (`docker-compose.yml`, projeto `lista-tarefas`), `pnpm db:down` o para, `pnpm db:migrate` roda `prisma migrate dev` (cria/aplica migração no banco de desenvolvimento), `pnpm db:reset` recria só o banco de desenvolvimento. Copie `.env.example` para `.env` (ignorado pelo git; agentes não o leem) e ajuste `DATABASE_URL`/`POSTGRES_PORT`; a API falha ao subir sem `DATABASE_URL` e responde 503 se o banco cair.
+- Testes com banco: rode `pnpm db:up` antes (os scripts de teste não sobem o Docker; com o banco parado a preparação falha com "rode `pnpm db:up`"). Há dois bancos de teste no mesmo servidor, nunca o de desenvolvimento: `lista_tarefas_test` (Vitest da API) e `lista_tarefas_e2e` (Playwright), porque `pnpm test` roda os dois em paralelo. `pnpm db:test:prepare <test|e2e>` cria o banco, aplica as migrações e, no `e2e`, esvazia a tabela; o Vitest e os scripts `test:e2e*`, `test:qa` e `test:telas` chamam isso sozinhos. Porta do banco ocupada: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável nos comandos de teste (`TEST_DATABASE_URL`/`E2E_DATABASE_URL` sobrescrevem as URLs).
 - Em máquina nova, instale Chromium com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`.
 
 Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contracts, API e web antes de subir os servidores.
@@ -43,7 +45,7 @@ Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contrac
 
 ## Padrões atuais a não replicar sem necessidade
 
-- A lista é armazenada em memória e reinicia com a API; não presuma persistência ou adicione estado mutável global.
+- A lista vive no PostgreSQL: não guarde tarefas em memória nem estado mutável global na API. Mudou o schema? `pnpm db:migrate` e commite a migração; o cliente Prisma (`src/generated`) é gerado por `prisma generate` (postinstall e tarefa `generate` do Turbo), nunca editado.
 - Não coloque validação de domínio no controller nem confie apenas na validação do navegador.
 - Não rode Playwright diretamente sem builds recentes; use os scripts da raiz via Turbo.
 - Ao mudar comportamento da UI, prefira testar resultados acessíveis e observáveis em vez de detalhes internos do hook.
