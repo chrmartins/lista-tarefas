@@ -586,4 +586,115 @@ describe('/api/todos (aceite, issue #4)', () => {
       expect(await listTodos()).toEqual([todo]);
     });
   });
+
+  describe('GET /api/todos/search (TESTE-11)', () => {
+    type Seed = { title: string; plannedDate?: string; priority?: string; description?: string; done?: boolean };
+    const seed = async (input: Seed): Promise<Todo> => {
+      const { done, ...body } = input;
+      const created = (await request(server()).post('/api/todos')
+        .send({ plannedDate: '2026-01-01', ...body }).expect(201)).body as Todo;
+      if (done) await request(server()).patch(`/api/todos/${created.id}`).send({ done: true }).expect(200);
+      return { ...created, done: Boolean(done) };
+    };
+    const search = (query: Record<string, unknown>) => request(server()).get('/api/todos/search').query(query);
+    const titles = (body: { items: Todo[] }) => body.items.map((t) => t.title).sort();
+    const Q_MSG = { statusCode: 400, message: 'q deve ser um texto de 1 a 200 caracteres', error: 'Bad Request' };
+
+    it('CA-1: acha por título ou descrição sem diferenciar caixa nem acentos, sem excluídas, e o resto da API segue igual', async () => {
+      const a = await seed({ title: 'Ação urgente' });
+      const b = await seed({ title: 'Outra', description: 'fazer a AÇÃO depois' });
+      await seed({ title: 'Nada a ver' });
+      const gone = await seed({ title: 'Ação excluída' });
+      await request(server()).delete(`/api/todos/${gone.id}`).expect(204);
+
+      for (const q of ['acao', 'AÇÃO', 'açao']) {
+        const body = (await search({ q }).expect(200)).body as { items: Todo[]; total: number };
+        expect(titles(body)).toEqual(['Ação urgente', 'Outra']);
+        expect(body.total).toBe(2);
+      }
+      expect(titles((await search({ q: 'depois' }).expect(200)).body)).toEqual(['Outra']);
+
+      const all = (await request(server()).get('/api/todos').expect(200)).body as Todo[];
+      expect(all.map((t) => t.title)).toEqual(['Ação urgente', 'Outra', 'Nada a ver']);
+      expect((await request(server()).get('/api/todos').query({ q: 'acao' }).expect(200)).body).toEqual(all);
+
+      await request(server()).patch(`/api/todos/${a.id}`).send({ done: true }).expect(200);
+      await request(server()).delete(`/api/todos/${b.id}`).expect(204);
+      await request(server()).post(`/api/todos/${b.id}/restore`).expect(200);
+    });
+
+    it('CA-2: %, _ e \\ valem como texto literal e o texto é aparado', async () => {
+      await seed({ title: 'Desconto 100% hoje' });
+      await seed({ title: 'Valor 1000 reais' });
+      await seed({ title: 'campo a_b' });
+      await seed({ title: 'campo axb' });
+      await seed({ title: 'pasta c:\\dir' });
+      await seed({ title: 'pasta c:xdir' });
+      expect(titles((await search({ q: '100%' }).expect(200)).body)).toEqual(['Desconto 100% hoje']);
+      expect(titles((await search({ q: 'a_b' }).expect(200)).body)).toEqual(['campo a_b']);
+      expect(titles((await search({ q: 'c:\\d' }).expect(200)).body)).toEqual(['pasta c:\\dir']);
+      expect(titles((await search({ q: '   reais  ' }).expect(200)).body)).toEqual(['Valor 1000 reais']);
+    });
+
+    it('CA-3: status e priority filtram no servidor, juntos em E, e o total conta só as filtradas', async () => {
+      await seed({ title: 'x1', priority: 'alta' });
+      await seed({ title: 'x2', priority: 'baixa' });
+      await seed({ title: 'x3', priority: 'alta', done: true });
+      await seed({ title: 'x4', priority: 'media', done: true });
+      const run = async (query: Record<string, string>) => (await search({ q: 'x', ...query }).expect(200)).body as { items: Todo[]; total: number };
+      let body = await run({});
+      expect([titles(body), body.total]).toEqual([['x1', 'x2', 'x3', 'x4'], 4]);
+      body = await run({ status: 'pendentes' });
+      expect([titles(body), body.total]).toEqual([['x1', 'x2'], 2]);
+      body = await run({ status: 'concluidas' });
+      expect([titles(body), body.total]).toEqual([['x3', 'x4'], 2]);
+      body = await run({ priority: 'alta' });
+      expect([titles(body), body.total]).toEqual([['x1', 'x3'], 2]);
+      body = await run({ status: 'concluidas', priority: 'alta' });
+      expect([titles(body), body.total]).toEqual([['x3'], 1]);
+    });
+
+    it('CA-4: 50 itens por data e id decrescentes, total pós-filtro, poucos e nenhum', async () => {
+      const ids: { id: number; plannedDate: string }[] = [];
+      for (let i = 0; i < 53; i += 1) {
+        const plannedDate = `2026-02-${String((i % 10) + 1).padStart(2, '0')}`;
+        const t = await seed({ title: `busca ${i}`, plannedDate, priority: i < 3 ? 'baixa' : 'media' });
+        ids.push({ id: t.id, plannedDate });
+      }
+      const expected = [...ids].sort((x, y) => (x.plannedDate === y.plannedDate ? y.id - x.id : y.plannedDate.localeCompare(x.plannedDate)));
+      let body = (await search({ q: 'busca' }).expect(200)).body as { items: Todo[]; total: number };
+      expect(body.total).toBe(53);
+      expect(body.items.map((t) => t.id)).toEqual(expected.slice(0, 50).map((t) => t.id));
+
+      body = (await search({ q: 'busca', priority: 'media' }).expect(200)).body;
+      expect(body.total).toBe(50);
+      expect(body.items).toHaveLength(50);
+      body = (await search({ q: 'busca', priority: 'baixa' }).expect(200)).body;
+      expect([body.items.length, body.total]).toEqual([3, 3]);
+      await search({ q: 'inexistente' }).expect(200).expect({ items: [], total: 0 });
+    });
+
+    it('CA-5: valida q, status e priority (400), aceita 200 caracteres e ignora o que não conhece', async () => {
+      await seed({ title: 'abc' });
+      for (const query of [
+        {}, { q: '' }, { q: '   ' }, { q: 'a'.repeat(201) }, { q: ['a', 'b'] },
+        { q: 'a', status: 'todas', priority: 'x' },
+      ].slice(0, 5)) {
+        await search(query).expect(400).expect(Q_MSG);
+      }
+      for (const status of ['todas', '', ['pendentes', 'concluidas']]) {
+        await search({ q: 'abc', status }).expect(400)
+          .expect({ statusCode: 400, message: 'status deve ser pendentes ou concluidas', error: 'Bad Request' });
+      }
+      for (const priority of ['x', '', ['alta', 'baixa']]) {
+        await search({ q: 'abc', priority }).expect(400)
+          .expect({ statusCode: 400, message: 'priority deve ser alta, media ou baixa', error: 'Bad Request' });
+      }
+      await search({ q: 'abc', status: 'todas', priority: 'x' }).expect(400)
+        .expect({ statusCode: 400, message: 'status deve ser pendentes ou concluidas', error: 'Bad Request' });
+      await search({ q: 'a'.repeat(200) }).expect(200).expect({ items: [], total: 0 });
+      const ignored = (await search({ q: 'abc', from: 'lixo', to: '2000-01-01', outro: '1' }).expect(200)).body as { total: number };
+      expect(ignored.total).toBe(1);
+    });
+  });
 });

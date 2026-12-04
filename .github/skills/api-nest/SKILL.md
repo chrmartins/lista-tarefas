@@ -29,6 +29,10 @@ description: Ensina a adicionar endpoints e regras de domínio na API NestJS des
 
 O controller existente usa `@Get()` para `findAll()`, `@Post()` para `create(@Body() body: unknown)` e `@Patch(':id')` para `update`, todos devolvendo `Promise<T>`. O service valida a entrada com os esquemas de `@lista-tarefas/contracts` antes de gravar com o `PrismaService`, e lança `BadRequestException` para entrada inválida e `NotFoundException` para id inexistente.
 
+## Busca
+
+`GET /api/todos/search?q=&status=&priority=` (declarado antes das rotas com `:id`) sempre responde `{ items, total }`. `q` (1 a 200 caracteres, aparado) procura em título e descrição sem diferenciar maiúsculas/minúsculas e acentos (`unaccent(lower(...)) LIKE` via `$queryRaw` parametrizado; `\`, `%` e `_` escapados). `status` (`pendentes`|`concluidas`) e `priority` são opcionais; inválidos dão 400 (ordem de mensagem: `q`, `status`, `priority`). Só tarefas não excluídas, ordenadas por `plannedDate` desc e `id` desc, no máximo `SEARCH_LIMIT` (50); `total` conta as correspondências já filtradas. Contagem e página rodam numa única `$transaction` com `RepeatableRead`.
+
 ## Evite
 
 - Colocar regra de domínio ou parsing complexo no controller.

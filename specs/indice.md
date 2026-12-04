@@ -1,0 +1,14 @@
+# Índice dos cards
+
+| Card | Entregou | Tipos de trabalho |
+|---|---|---|
+| TESTE-1 | Marcar tarefas como concluídas e filtrar a lista | componente, jornada-e2e |
+| TESTE-2 | Redesenho acessível da lista de tarefas | componente, estilo-visual |
+| TESTE-3 | Contratos Zod e validação na API; cache com TanStack Query e filtro com Zustand; Tailwind e shadcn/ui com ajuste de escala | contrato, endpoint, troca-biblioteca |
+| TESTE-4 | Campos planejados, importância e consulta por período; agenda diária e criação; atrasadas no dia; agenda semanal; calendário mensal e seletor de mês/ano | contrato, endpoint, componente, tela-nova, jornada-e2e |
+| TESTE-5 | Layout da agenda em faixa de dias | tela-nova, componente, estilo-visual, jornada-e2e |
+| TESTE-7 | Descrição na API e PATCH de edição; painel de detalhes na linha; edição no painel | contrato, endpoint, componente, jornada-e2e |
+| TESTE-8 | Persistir as tarefas num PostgreSQL com Prisma | migracao, infra-banco, endpoint |
+| TESTE-9 | Poder excluir uma tarefa | endpoint, componente, estilo-visual, jornada-e2e |
+| TESTE-10 | Poder desfazer a exclusão logo depois de excluir | endpoint, migracao, componente, jornada-e2e |
+| TESTE-11 | Busca de tarefas por texto e filtros: API e campo na tela | endpoint, migracao, contrato, componente, estilo-visual, jornada-e2e |

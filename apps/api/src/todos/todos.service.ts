@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  createTodoSchema, editTodoSchema, todoDateRangeSchema, updateTodoSchema, EDIT_TODO_KEYS,
-  INVALID_DESCRIPTION_MESSAGE, INVALID_TITLE_MESSAGE, type Todo,
+  createTodoSchema, editTodoSchema, todoDateRangeSchema, todoSearchQuerySchema, updateTodoSchema, EDIT_TODO_KEYS,
+  INVALID_DESCRIPTION_MESSAGE, INVALID_PRIORITY_MESSAGE, INVALID_SEARCH_MESSAGE, INVALID_STATUS_MESSAGE, INVALID_TITLE_MESSAGE, SEARCH_LIMIT,
+  type Todo, type TodoSearchResponse,
 } from '@lista-tarefas/contracts';
 import { Prisma } from '../generated/prisma/client.js';
 import type { Todo as TodoRow } from '../generated/prisma/client.js';
@@ -47,6 +48,34 @@ export class TodosService {
       orderBy: { id: 'asc' },
     });
     return rows.map(toTodo);
+  }
+
+  async search(query: unknown = {}): Promise<TodoSearchResponse> {
+    const raw = (typeof query === 'object' && query !== null ? query : {}) as Record<string, unknown>;
+    const parsed = todoSearchQuerySchema.safeParse(raw);
+    if (!parsed.success) {
+      const invalid = new Set(parsed.error.issues.map((issue) => issue.path[0]));
+      if (invalid.has('q')) throw new BadRequestException(INVALID_SEARCH_MESSAGE);
+      if (invalid.has('status')) throw new BadRequestException(INVALID_STATUS_MESSAGE);
+      if (invalid.has('priority')) throw new BadRequestException(INVALID_PRIORITY_MESSAGE);
+      throw new BadRequestException(INVALID_SEARCH_MESSAGE);
+    }
+    const { q, status, priority } = parsed.data;
+    // O texto é literal: escapa o caractere de escape e os curingas do LIKE.
+    const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    const conditions: Prisma.Sql[] = [
+      Prisma.sql`"deletedAt" IS NULL`,
+      Prisma.sql`(unaccent(lower("title")) LIKE unaccent(lower(${pattern})) OR unaccent(lower(coalesce("description", ''))) LIKE unaccent(lower(${pattern})))`,
+    ];
+    if (status) conditions.push(Prisma.sql`"done" = ${status === 'concluidas'}`);
+    if (priority) conditions.push(Prisma.sql`"priority" = ${priority}::"Priority"`);
+    const where = Prisma.join(conditions, ' AND ');
+    // Mesmo instantâneo para a contagem e a página.
+    const [count, rows] = await this.prisma.$transaction([
+      this.prisma.$queryRaw<{ total: bigint }[]>`SELECT count(*) AS total FROM "Todo" WHERE ${where}`,
+      this.prisma.$queryRaw<TodoRow[]>`SELECT * FROM "Todo" WHERE ${where} ORDER BY "plannedDate" DESC, "id" DESC LIMIT ${SEARCH_LIMIT}`,
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    return { items: rows.map(toTodo), total: Number(count[0]?.total ?? 0) };
   }
 
   async create(input: unknown): Promise<Todo> {

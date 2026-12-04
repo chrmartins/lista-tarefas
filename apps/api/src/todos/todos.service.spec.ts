@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import { Prisma } from '../generated/prisma/client.js';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { resetTodos } from '../../test/support/db.js';
@@ -92,5 +94,20 @@ describe('TodosService', () => {
       await expect(service.update(String(original.id), body)).rejects.toThrow(BadRequestException);
       expect(await service.findAll()).toEqual(before);
     }
+  });
+
+  it('CA-8: a busca roda contagem e página numa única $transaction RepeatableRead, sem consulta fora dela', async () => {
+    const queryRaw = vi.fn((..._args: unknown[]) => ({ marcador: 'consulta' }));
+    const transaction = vi.fn(async (..._args: unknown[]) => [[{ total: 0n }], []]);
+    const fake = { $queryRaw: queryRaw, $transaction: transaction } as unknown as PrismaService;
+
+    await expect(new TodosService(fake).search({ q: 'abc' })).resolves.toEqual({ items: [], total: 0 });
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    const [queries, options] = transaction.mock.calls[0]!;
+    expect(queries).toHaveLength(2);
+    expect(options).toEqual({ isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    // As duas consultas foram montadas e entregues à transação; nenhuma outra existe.
+    expect(queryRaw).toHaveBeenCalledTimes(2);
   });
 });

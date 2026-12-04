@@ -1,0 +1,26 @@
+{
+  "card": "TESTE-11",
+  "base": "1020ee083b972047da9af192f2efeb4efda917e7",
+  "specs": [
+    "01-api-busca",
+    "02-busca-na-tela"
+  ],
+  "spec": "02-busca-na-tela",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance"
+    },
+    "portas": "3000/3001 ocupadas pelo servidor de desenvolvimento do desenvolvedor (não matar); usar WEB_PORT=3100 API_PORT=3101 (livres). Banco Postgres: rodar pnpm db:up antes dos testes.",
+    "e2e": "playwright (apps/e2e) e testes HTTP em apps/api/test; pnpm test:acceptance"
+  },
+  "parado": null,
+  "atualizado": "2026-12-04T23:48:33Z"
+}
