@@ -503,12 +503,12 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await tab(nav.getByRole('button', { name: 'Próxima semana' }));
       await tab(nav.getByRole('button', { name: 'Hoje' }));
       await tab(input);
+      await tab(page.getByRole('button', { name: 'Adicionar' }));
+      await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
       await tab(page.getByLabel('Data planejada'));
       // O campo de data tem vários segmentos de Tab no Chromium: segue direto para a importância.
       await page.getByLabel('Importância', { exact: true }).focus();
       await expect(page.getByLabel('Importância', { exact: true })).toBeFocused();
-      await tab(page.getByRole('button', { name: 'Adicionar' }));
-      await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
       await tab(page.getByRole('checkbox', { name: 'Teclado' }));
       await visibleFocus(page.getByRole('checkbox', { name: 'Teclado' }));
       await tab(page.getByRole('button', { name: 'Detalhes de Teclado' }));
