@@ -77,10 +77,17 @@
 
 html {
   background: var(--color-backdrop);
+  /* Sem o lampejo cinza do toque: cada controle tem o próprio :active. */
+  -webkit-tap-highlight-color: transparent;
+  /* Sem aumento automático de fonte ao girar o celular. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   min-height: 100vh;
+  /* dvh acompanha a barra do navegador no celular; vh fica de reserva. */
+  min-height: 100dvh;
   margin: 0;
   color: var(--color-ink);
   background: var(--color-backdrop);
@@ -98,6 +105,21 @@ body {
   }
 }
 
+/* Toque responde na hora (sem a espera do toque duplo) e não seleciona o rótulo do controle. */
+button,
+select,
+input,
+textarea,
+label,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 button:focus-visible,
 input:focus-visible {
   outline: 3px solid var(--color-focus);
@@ -108,7 +130,9 @@ input:focus-visible {
   /* ~1200 px: a raiz usa font-size 80%. */
   width: min(100% - 2rem, 94rem);
   margin-inline: auto;
-  padding-block: clamp(1rem, 3vh, 2rem) 3rem;
+  /* Com viewport-fit=cover, o conteúdo se afasta do entalhe e da barra de início. */
+  padding-block: max(clamp(1rem, 3vh, 2rem), env(safe-area-inset-top, 0px)) calc(3rem + env(safe-area-inset-bottom, 0px));
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
 }
 
 .hero {
@@ -267,8 +291,10 @@ input:focus-visible {
   cursor: pointer;
 }
 
-.day-strip-day:hover {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .day-strip-day:hover {
+    background: var(--color-surface-hover);
+  }
 }
 
 .day-strip-day[data-today] {
@@ -293,6 +319,8 @@ input:focus-visible {
   line-height: 1.1;
   font-weight: var(--weight-strong);
   text-transform: uppercase;
+  /* Caixa-alta pequena pede espaçamento positivo para ler bem. */
+  letter-spacing: 0.04em;
 }
 
 .day-strip-number {
@@ -352,14 +380,35 @@ input:focus-visible {
   padding: 0.15rem var(--space-3);
 }
 
-.day-navigation button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .day-navigation button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+
+  /* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
+  .day-navigation .day-strip-day[aria-pressed="true"]:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
 }
 
-/* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
-.day-navigation .day-strip-day[aria-pressed="true"]:hover {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+/* Resposta ao apertar (toque e mouse), sem esperar soltar. */
+.day-navigation button,
+.view-switch button,
+.month-day,
+.todo-details-button,
+.todo-edit-actions button,
+.todo-edit-button {
+  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.day-navigation button:active:not(:disabled),
+.view-switch button:active:not(:disabled),
+.month-day:active,
+.todo-details-button:active:not(:disabled),
+.todo-edit-actions button:active:not(:disabled),
+.todo-edit-button:active {
+  transform: scale(0.97);
 }
 
 .day-navigation button:disabled,
@@ -426,12 +475,16 @@ input:focus-visible {
 }
 
 .week-day-list .todo-item {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0.2rem 0.4rem;
+  /* Coluna estreita: título ao lado da caixa em toda a largura; ações embaixo, à direita. */
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem 0.4rem;
   padding: var(--space-2);
   font-size: 0.9rem;
+}
+
+.week-day-list .todo-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
 }
 
 .week-day-list .todo-item input[type="checkbox"] {
@@ -439,21 +492,7 @@ input:focus-visible {
   height: 1.35rem;
 }
 
-.week-day-list .todo-item .todo-details-button {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-.week-day-list .todo-item select {
-  grid-column: 4;
-  grid-row: 1;
-  margin-left: 0;
-}
-
 .week-day-list .todo-overdue-label {
-  grid-column: 2 / -1;
-  grid-row: 2;
-  justify-self: start;
   font-size: 0.66rem;
   white-space: normal;
 }
@@ -524,6 +563,7 @@ input:focus-visible {
   font-weight: var(--weight-strong);
   text-align: center;
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .month-day {
@@ -542,8 +582,10 @@ input:focus-visible {
   cursor: pointer;
 }
 
-.month-day:hover {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .month-day:hover {
+    background: var(--color-surface-hover);
+  }
 }
 
 .month-day[data-today] {
@@ -584,13 +626,21 @@ input:focus-visible {
   font-weight: var(--weight-label);
 }
 
+/* Ações da linha (Detalhes e selo): coluna própria, sem encolher. */
+.todo-actions {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.875rem; /* altura da caixa: alinha com a primeira linha do título */
+}
+
 /* Selo de importância: select nativo com aparência de selo; ao tocar abre a lista. */
 .todo-item select {
   appearance: none;
   field-sizing: content;
   flex: 0 0 auto;
   min-width: 3.6rem;
-  margin-left: auto;
   padding: 0.15rem 0.65rem;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -688,11 +738,13 @@ input:focus-visible {
   line-height: 1;
 }
 
-.add-button:hover:not(:disabled) {
-  border-color: var(--color-primary-hover);
-  color: var(--color-on-primary);
-  background: var(--color-primary-hover);
-  box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .add-button:hover:not(:disabled) {
+    border-color: var(--color-primary-hover);
+    color: var(--color-on-primary);
+    background: var(--color-primary-hover);
+    box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
+  }
 }
 
 .add-button:active:not(:disabled),
@@ -749,8 +801,10 @@ input:focus-visible {
   transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
 }
 
-.todo-filters button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .todo-filters button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
 }
 
 .todo-filters button[aria-pressed="true"] {
@@ -773,10 +827,16 @@ input:focus-visible {
 }
 
 .todo-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-row);
+  /*
+   * Grade: caixa | título | ações. O título é texto direto do <li> (item anônimo da grade) e
+   * fica sempre na coluna flexível: um título longo quebra ao lado da caixa, sem empurrar a
+   * caixa e as ações para linhas soltas. O selo de atraso e o painel ficam sob o título,
+   * na ordem do HTML.
+   */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.35rem var(--space-row);
   min-height: 3.4rem;
   padding: var(--space-row) var(--space-4);
   min-width: 0;
@@ -793,7 +853,9 @@ input:focus-visible {
 }
 
 .todo-overdue-label {
-  flex: 0 1 auto;
+  grid-column: 2;
+  justify-self: start;
+  align-self: center;
   padding: 0.18rem 0.45rem;
   border: 1px solid transparent;
   border-radius: 999px;
@@ -805,8 +867,10 @@ input:focus-visible {
   text-decoration: none;
 }
 
-.todo-item:hover:not(.is-exiting) {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .todo-item:hover:not(.is-exiting) {
+    background: var(--color-surface-hover);
+  }
 }
 
 .todo-item.is-entering {
@@ -857,9 +921,11 @@ input:focus-visible {
   transform: scale(1) rotate(0);
 }
 
-.todo-item input[type="checkbox"]:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 15%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .todo-item input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 15%, transparent);
+  }
 }
 
 .todo-item input[type="checkbox"]:active:not(:disabled) {
@@ -1016,90 +1082,95 @@ input:focus-visible {
 @media (max-width: 480px) {
   .page-shell {
     width: min(100% - 1.25rem, 94rem);
-    padding-top: 1rem;
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
   }
 
   .hero {
     padding-inline: 0.25rem;
   }
 
-  /* Duas linhas: Dia/Semana/Mês + mês/ano em cima; filtros + importância embaixo (o DOM não muda). */
-  .agenda-bar {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+  /* O cartão tem a cor do fundo: no celular a margem lateral fica só na página, e a lista ganha largura. */
+  .todos-card {
+    padding-inline: 0.25rem;
+  }
+
+  /*
+   * A barra quebra na ordem do HTML (a mesma do Tab): Dia/Semana/Mês, filtros, importância,
+   * mês e ano. Cada grupo ocupa a largura toda, como um controle segmentado; nada é
+   * reordenado com grid ou display: contents.
+   */
+  .agenda-bar,
+  .agenda-bar-start,
+  .agenda-bar-end {
     gap: var(--space-2);
   }
 
   .agenda-bar-start,
   .agenda-bar-end {
-    display: contents;
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
   }
 
-  .agenda-bar .view-switch {
-    grid-row: 1;
-    grid-column: 1;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-  }
-
-  .agenda-bar .month-picker {
-    grid-row: 1;
-    grid-column: 2;
-    justify-self: end;
-    flex-wrap: nowrap;
-    gap: 0.25rem;
-    min-width: 0;
-  }
-
-  .agenda-bar .todo-filters,
-  .agenda-bar .priority-filter {
-    grid-row: 2;
-  }
-
+  .agenda-bar .view-switch,
   .agenda-bar .todo-filters {
-    grid-column: 1;
+    flex: 1 1 100%;
     flex-wrap: nowrap;
     gap: 0.25rem;
-  }
-
-  .agenda-bar .priority-filter {
-    grid-column: 2;
-    justify-self: stretch;
-    justify-content: flex-end;
-    min-width: 0;
-    gap: 0;
-  }
-
-  .agenda-bar .priority-filter select {
-    min-width: 0;
-    max-width: 100%;
-    text-overflow: ellipsis;
   }
 
   .agenda-bar .view-switch button,
   .agenda-bar .todo-filters button {
-    padding-inline: 0.55rem;
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0.4rem;
   }
 
-  .agenda-bar .month-picker label {
+  /*
+   * Importância e mês/ano não encolhem abaixo do texto: se não couberem juntos (fonte de
+   * 16 px no toque), o mês desce para a linha seguinte em vez de cortar "Dezembro".
+   */
+  .agenda-bar .priority-filter {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+
+  .agenda-bar .priority-filter select {
+    width: 100%;
+  }
+
+  .agenda-bar .month-picker {
+    flex: 1 0 auto;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    max-width: 100%;
+  }
+
+  .agenda-bar .month-picker label:first-child {
+    flex: 1 1 auto;
     min-width: 0;
   }
 
-  .agenda-bar-end .month-picker select {
-    min-width: 0;
-    width: 5.6rem;
-    padding-inline: 0.35rem;
+  .agenda-bar .month-picker select {
+    width: 100%;
+    min-width: 7.5rem;
   }
 
-  .agenda-bar-end .month-picker .month-year {
-    width: 3.4rem;
-    padding-inline: 0.25rem;
+  .agenda-bar .month-picker .month-year {
+    width: 5rem;
+    padding-inline: 0.4rem;
   }
 
   .day-strip {
     /* Dia da semana e número à esquerda, contagem à direita: precisa de um pouco mais de largura. */
     grid-template-columns: repeat(7, 5.6rem);
+    /* Rola na horizontal sem arrastar a página e para num dia inteiro. */
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .day-strip-day {
+    scroll-snap-align: center;
   }
 
   .todo-form-row {
@@ -1151,6 +1222,49 @@ input:focus-visible {
   }
 }
 
+/*
+ * Telas de toque. Campos com 16 px ou mais: abaixo disso o iOS dá zoom na página ao focar e
+ * não volta (a raiz é 80%, então 1rem = 12,8 px). Alvos pequenos da linha crescem para 32 px (selo e Detalhes) e 36 px (botões do painel).
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .todo-form input[type="date"],
+  .todo-form select,
+  .agenda-bar .month-picker select,
+  .agenda-bar .month-picker .month-year,
+  .agenda-bar .priority-filter select,
+  .todo-edit-field input,
+  .todo-edit-field select,
+  .todo-edit-field textarea {
+    font-size: max(16px, 1em);
+  }
+
+  .todo-item select {
+    min-height: 32px;
+    padding-block: 0.1rem;
+    font-size: 16px;
+  }
+
+  .todo-details-button {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .todo-actions {
+    min-height: 32px;
+  }
+
+  .todo-edit-actions button,
+  .todo-edit-button,
+  .todo-edit-actions button.todo-save-button {
+    min-height: 36px;
+    padding-inline: 1rem;
+    font-size: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1171,7 +1285,6 @@ input:focus-visible {
   min-width: 24px;
   min-height: 24px;
   gap: 0.1rem;
-  margin-left: auto;
   padding: 0.2rem 0.3rem;
   border: 1px solid #7b8498;
   border-radius: 6px;
@@ -1179,10 +1292,6 @@ input:focus-visible {
   background: transparent;
   font: inherit;
   cursor: pointer;
-}
-
-.todo-details-button + select {
-  margin-left: 0;
 }
 
 .todo-details-button[data-has-description] {
@@ -1217,12 +1326,13 @@ input:focus-visible {
 /* Painel de detalhes: abaixo da linha, alinhado ao título; a descrição rola e o rodapé fica fixo. */
 .todo-details {
   display: flex;
-  flex: 1 0 calc(100% - 1.875rem - var(--space-row));
+  grid-column: 2 / -1;
   flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
   max-height: 70vh;
-  margin-left: calc(1.875rem + var(--space-row));
+  max-height: 70dvh;
+  margin-top: calc(var(--space-row) - 0.35rem);
   border: 0;
   border-top: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
@@ -1230,7 +1340,7 @@ input:focus-visible {
   background: #262b3c;
   font-size: 1.125rem;
   line-height: 1.55;
-  /* float não muda o layout num item flex, mas impede o risco da tarefa concluída de atravessar o painel. */
+  /* float não muda o layout num item de grade, mas impede o risco da tarefa concluída de atravessar o painel. */
   float: left;
   cursor: default;
 }
@@ -1450,7 +1560,7 @@ input:focus-visible {
   color: var(--color-on-primary);
   background: var(--color-primary);
   font-size: 0.75rem;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .todo-edit-actions button:disabled {

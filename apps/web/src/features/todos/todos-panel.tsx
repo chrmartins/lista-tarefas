@@ -26,6 +26,9 @@ function formatPlannedDate(date: string) {
 
 const PRIORITY_ORDER: Record<TodoPriority, number> = { alta: 0, media: 1, baixa: 2 };
 
+/** Contagens com separador de milhar (1.284), como o resto da interface em pt-BR. */
+const formatCount = (value: number) => value.toLocaleString('pt-BR');
+
 function EmptyIllustration({ filtered = false }: { filtered?: boolean }) {
   return (
     <svg className="empty-art" viewBox="0 0 128 96" aria-hidden="true" focusable="false">
@@ -358,42 +361,44 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         {isOverdue && (
           <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
         )}
-        <button
-          type="button"
-          ref={(element) => {
-            if (element) buttonRefs.current.set(todo.id, element);
-            else buttonRefs.current.delete(todo.id);
-          }}
-          className="todo-details-button"
-          aria-label={`Detalhes de ${todo.title}${todo.description ? ' (com descrição)' : ''}`}
-          aria-expanded={expanded}
-          aria-controls={expanded ? detailsId : undefined}
-          data-has-description={todo.description ? true : undefined}
-          disabled={exiting}
-          onClick={() => (view === 'Dia' ? toggleDetails(todo.id) : showDetailsInDay(todo))}
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-            <path className="sheet" d="M5 2.5h7l3.5 3.5v11a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
-            {todo.description && <path className="lines" d="M7 9.5h6M7 12.5h6M7 15h3.5" />}
-          </svg>
-          <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
-            <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
-          </svg>
-        </button>
-        <select
-          aria-label={`Importância de ${todo.title}`}
-          data-priority={todo.priority}
-          value={todo.priority}
-          disabled={updatingIds.has(todo.id) || exiting}
-          onChange={(event) => {
-            rememberPositions();
-            void updateTodo(todo.id, { priority: event.target.value as TodoPriority });
-          }}
-        >
-          <option value="alta">Alta</option>
-          <option value="media">Média</option>
-          <option value="baixa">Baixa</option>
-        </select>
+        <div className="todo-actions">
+          <button
+            type="button"
+            ref={(element) => {
+              if (element) buttonRefs.current.set(todo.id, element);
+              else buttonRefs.current.delete(todo.id);
+            }}
+            className="todo-details-button"
+            aria-label={`Detalhes de ${todo.title}${todo.description ? ' (com descrição)' : ''}`}
+            aria-expanded={expanded}
+            aria-controls={expanded ? detailsId : undefined}
+            data-has-description={todo.description ? true : undefined}
+            disabled={exiting}
+            onClick={() => (view === 'Dia' ? toggleDetails(todo.id) : showDetailsInDay(todo))}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path className="sheet" d="M5 2.5h7l3.5 3.5v11a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
+              {todo.description && <path className="lines" d="M7 9.5h6M7 12.5h6M7 15h3.5" />}
+            </svg>
+            <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+              <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
+            </svg>
+          </button>
+          <select
+            aria-label={`Importância de ${todo.title}`}
+            data-priority={todo.priority}
+            value={todo.priority}
+            disabled={updatingIds.has(todo.id) || exiting}
+            onChange={(event) => {
+              rememberPositions();
+              void updateTodo(todo.id, { priority: event.target.value as TodoPriority });
+            }}
+          >
+            <option value="alta">Alta</option>
+            <option value="media">Média</option>
+            <option value="baixa">Baixa</option>
+          </select>
+        </div>
         {expanded && (
           <TodoDetails
             todo={todo}
@@ -550,7 +555,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
 
       {!isMonth && <div className="list-heading">
         <h3>Minha lista</h3>
-        {!blockPartialList && todos.length > 0 && <span className="task-count">{todos.length} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
+        {!blockPartialList && todos.length > 0 && <span className="task-count">{formatCount(todos.length)} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
       </div>}
 
       {status === 'loading' && (
@@ -603,7 +608,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
                 onClick={() => openDay(cell.day)}
               >
                 <span className="month-day-number" aria-hidden="true">{Number(cell.day.slice(8))}</span>
-                {cell.total > 0 && <span className="month-day-count" aria-hidden="true">{cell.done}/{cell.total}</span>}
+                {cell.total > 0 && <span className="month-day-count" aria-hidden="true">{formatCount(cell.done)}/{formatCount(cell.total)}</span>}
                 {cell.high && <span className="month-day-high" aria-hidden="true">▲ alta</span>}
               </button>
             ) : <span key={`vazio-${index}`} className="month-blank" aria-hidden="true" />)}
