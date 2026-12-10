@@ -121,7 +121,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Foco de uma linha só: contorno de 2 px caramelo sobre a própria borda do campo (`outline-offset: -1px`), como no campo de nova tarefa.**
   Pendente: o resto dos controles ainda usa contorno de 3 px afastado (`outline-offset: 2–3px`). Unificar é decisão do dono (a regra vale para todos ou só para campos?).
   <!-- dono -->
-- **Excluir tarefa é só a lixeira da linha (no Dia, ao lado de Detalhes, sempre à vista, fantasma e vermelha no hover). Abre uma confirmação por tarefa (`alertdialog` "Excluir esta tarefa?", foco em Cancelar, Esc cancela): com o painel de Detalhes aberto, no rodapé dele, no lugar de Editar; fechado, logo abaixo da linha. O painel não tem botão Excluir próprio.**
+- **Excluir tarefa é só a lixeira da linha (no Dia, ao lado de Detalhes, sempre à vista, fantasma e vermelha no hover). Abre uma confirmação por tarefa (`alertdialog` "Excluir esta tarefa?", foco em Cancelar, Esc cancela): com o painel de Detalhes aberto, no rodapé dele, no lugar de Editar; fechado, logo abaixo da linha, alinhada à direita (sob as ações da linha). O painel não tem botão Excluir próprio.**
   Por quê: a exclusão pede confirmação, e o aviso seguinte oferece Desfazer por um tempo curto (regra abaixo); com botão no painel e lixeira, a tela tinha três "Excluir" e duas confirmações podiam abrir juntas.
 - **Depois de excluir, o aviso "Tarefa excluída." (`role="status"`, acima da lista) traz um botão de texto Desfazer. Só a última exclusão pode ser desfeita (outra substitui o aviso). O aviso some em 8 s, mas hover ou foco dentro dele pausam o relógio e, ao sair, ele recomeça com 8 s inteiros; some de qualquer jeito 50 s depois da exclusão. Falha ao desfazer: `role="alert"` no próprio aviso (rede/5xx mantêm o botão; 4xx encerra o aviso).**
   Por quê: a exclusão é lógica e o servidor só restaura por 60 s; o teto de 50 s deixa folga para relógio e latência, para nunca oferecer um Desfazer que o servidor recusaria. A pausa evita o aviso sumir enquanto a pessoa lê ou chega ao botão. O botão é fantasma na cor de destaque (contraste AA, alvo de 36 px) para não competir com a lista.
@@ -144,6 +144,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Descrição em texto puro; só `http(s)` vira link (abre em nova aba com `rel="noopener noreferrer"`).**
   Por quê: segurança e previsibilidade; nada de HTML do usuário.
   <!-- dono -->
+- **Remanejar tarefa por arrasto: no Dia e na Semana, segurar e mover (`> 6 px`) a própria linha da tarefa (sem alça extra) abre uma ficha flutuante compacta (`max-width: 19rem` ≈ 240 px, título em 1 linha + destino ao vivo como `→ sex, 11/12`), em vez do fantasma gigante da linha inteira; a linha original vira um slot tracejado reservado até soltar; ao soltar em outro dia, a ficha voa e encolhe até o destino (que dá um pulso discreto) e a `plannedDate` muda sem copiar (no Dia, a tela permanece no dia aberto); soltar fora ou apertar `Esc` devolve a ficha suavemente à linha.** Tudo sem movimento em `prefers-reduced-motion: reduce`, e sem interceptar o toque (`pointerType === 'touch'`) para preservar a rolagem da lista no celular.
+  Por quê: o print nativo da linha de ~1200 px encobria a tela; a ficha compacta mostra o destino ao vivo, mantém o lugar reservado para cancelar sem susto e permite remanejar várias tarefas seguidas sem sair do dia aberto.
+  <!-- dono, 2026-12-10 -->
 
 ## Texto da interface
 

@@ -17,10 +17,12 @@ export function newTodoPlaceholder(date: string): string {
  * Faixa de dias: segunda a domingo da semana do dia aberto. `weekTodos` é `undefined`
  * enquanto a semana não carregou (ou falhou): os dias aparecem sem contagem nem marca.
  */
-export function DayStrip({ date, today, weekTodos, onSelect }: {
+export function DayStrip({ date, today, weekTodos, dropOverDay = null, canDropOnDay, onSelect }: {
   date: string;
   today: string;
   weekTodos: Todo[] | undefined;
+  dropOverDay?: string | null;
+  canDropOnDay?: (day: string) => boolean;
   onSelect: (day: string) => void;
 }) {
   const selectedRef = useRef<HTMLButtonElement>(null);
@@ -48,6 +50,9 @@ export function DayStrip({ date, today, weekTodos, onSelect }: {
             data-high={high || undefined}
             data-empty={items?.length === 0 || undefined}
             data-today={day === today || undefined}
+            data-drop-day={day}
+            data-drop-target={canDropOnDay?.(day) || undefined}
+            data-drop-over={dropOverDay === day || undefined}
             aria-label={label}
             aria-pressed={day === date}
             aria-current={day === today ? 'date' : undefined}

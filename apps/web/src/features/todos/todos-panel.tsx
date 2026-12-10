@@ -13,6 +13,7 @@ import { DayStrip, newTodoPlaceholder } from './day-strip';
 import { MenuButton } from './menu-button';
 import { DELETE_ERROR, LOAD_ERROR, UPDATE_ERROR, useTodos, useWeekTodos } from './use-todos';
 import { SEARCH_ERROR, useTodoSearch } from './use-todo-search';
+import { formatDropTargetLabel, useTodoDrag } from './use-todo-drag';
 import { FILTERS, localDate, monthRange, shiftDate, shiftMonth, useTodoFilter, weekdayOf, weekRange, type AgendaView, type TodoFilter } from './filter-store';
 
 /** Tempo do aviso na tela; hover ou foco dentro dele pausam, e ao sair ele recomeça inteiro. */
@@ -118,9 +119,23 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const dateErrorId = useId();
   const priorityId = useId();
   const searchId = useId();
+  const {
+    draggingId,
+    dropOverDay,
+    dragChip,
+    chipRef,
+    chipBodyRef,
+    handleItemPointerDown,
+  } = useTodoDrag({
+    updatingIds,
+    isDirtyEditing: (id) => openId === id && editDirty.current,
+    onDropTodo: (todo, targetDay) => { void rescheduleTodo(todo, targetDay); },
+  });
   const filteredTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter));
   const displayedTodos = todos.filter((todo) => matchesFilter(todo, filter, priorityFilter) || exitingIds.has(todo.id))
     .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] || a.createdAt.localeCompare(b.createdAt));
+  const draggingTodo = draggingId !== null ? todos.find((todo) => todo.id === draggingId) ?? null : null;
+  const isDropTargetDay = (day: string) => Boolean(draggingTodo && !updatingIds.has(draggingTodo.id) && draggingTodo.plannedDate !== day);
   const weekDays = range ? Array.from({ length: 7 }, (_, index) => shiftDate(range.start, index)) : [];
 
   useEffect(() => {
@@ -446,9 +461,28 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
     setDate(shiftDate(date, offset));
   }
 
+  async function rescheduleTodo(todo: Todo, targetDay: string) {
+    if (todo.plannedDate === targetDay) return;
+    const updated = await updateTodo(todo.id, { plannedDate: targetDay }, () => {
+      rememberPositions();
+      if (view === 'Semana') previousRects.current.delete(todo.id);
+    });
+    if (!updated) {
+      previousRects.current.clear();
+      return;
+    }
+    if (openId === todo.id && targetDay !== dateRef.current) {
+      setOpenId(null);
+      setRowDeleteId(null);
+      setLeave(null);
+      editDirty.current = false;
+    }
+  }
+
   function renderTodoItem(todo: Todo, isOverdue: boolean, exiting = false) {
     const detailsId = `${panelBaseId}-${todo.id}`;
     const expanded = view === 'Dia' && openId === todo.id;
+    const canDrag = (view === 'Dia' || view === 'Semana') && !exiting && !updatingIds.has(todo.id) && rowDeleteId !== todo.id;
     return (
       <li
         key={todo.id}
@@ -457,8 +491,11 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
           else itemRefs.current.delete(todo.id);
         }}
         className={`todo-item${todo.done ? ' is-done' : ''}${createdIds.has(todo.id) ? ' is-entering' : ''}${exiting ? ' is-exiting' : ''}`}
+        data-draggable={canDrag || undefined}
+        data-dragging={draggingId === todo.id || undefined}
         data-exiting={exiting || undefined}
         aria-hidden={exiting || undefined}
+        onPointerDown={(event) => handleItemPointerDown(event, todo, canDrag)}
         onClick={(event) => {
           if (view === 'Dia' && !exiting && event.target === event.currentTarget) toggleDetails(todo.id);
         }}
@@ -756,7 +793,16 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             <time className="sr-only" dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
             <div className="day-strip-row">
               <button type="button" className="icon-button" aria-label="Semana anterior" disabled={!date} onClick={() => moveDay(-7)}><span aria-hidden="true">«</span></button>
-              {date && <DayStrip date={date} today={today} weekTodos={weekTodos} onSelect={openDay} />}
+              {date && (
+                <DayStrip
+                  date={date}
+                  today={today}
+                  weekTodos={weekTodos}
+                  dropOverDay={dropOverDay}
+                  canDropOnDay={isDropTargetDay}
+                  onSelect={openDay}
+                />
+              )}
               <button type="button" className="icon-button" aria-label="Próxima semana" disabled={!date} onClick={() => moveDay(7)}><span aria-hidden="true">»</span></button>
               <button type="button" className="today-button" onClick={() => setDate(localDate())}>Hoje</button>
             </div>
@@ -890,7 +936,14 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
             const tasks = weekTasks(day);
             const weekday = new Date(`${day}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long' });
             return (
-              <section key={day} className="week-day" aria-label={`${weekday}, ${day.split('-').reverse().join('/')}`}>
+              <section
+                key={day}
+                className="week-day"
+                aria-label={`${weekday}, ${day.split('-').reverse().join('/')}`}
+                data-drop-day={day}
+                data-drop-target={isDropTargetDay(day) || undefined}
+                data-drop-over={dropOverDay === day || undefined}
+              >
                 <h4>
                   <span>{weekday}</span>
                   <time dateTime={day}>{day.split('-').reverse().join('/')}</time>
@@ -910,6 +963,26 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       )}
       {updateError && <p role="alert" className="todo-error update-error">{updateError}</p>}
       </>}
+      {dragChip && (
+        <div
+          ref={chipRef}
+          className="todo-drag-chip"
+          data-phase={dragChip.phase}
+          data-has-target={Boolean(dragChip.targetDay) || undefined}
+          style={{ transform: `translate3d(${dragChip.x}px, ${dragChip.y}px, 0)` }}
+          aria-hidden="true"
+        >
+          <div ref={chipBodyRef} className="todo-drag-chip-body">
+            <div className="todo-drag-chip-title-row">
+              {dragChip.todo.priority === 'alta' && <span className="todo-drag-chip-high">▲</span>}
+              <span className="todo-drag-chip-title">{dragChip.todo.title}</span>
+            </div>
+            <span className="todo-drag-chip-target">
+              {dragChip.targetDay ? formatDropTargetLabel(dragChip.targetDay) : 'Arraste até outro dia'}
+            </span>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
