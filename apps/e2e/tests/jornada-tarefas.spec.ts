@@ -38,6 +38,12 @@ test.describe('jornada da lista de tarefas', () => {
       await expect(campo).toHaveValue('');
     });
 
+    await test.step('a linha não tem fundo azul e as ações continuam à vista', async () => {
+      await expect(tarefa(primeira)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(tarefa(primeira).getByRole('button', { name: `Detalhes de ${primeira}` })).toBeVisible();
+      await expect(tarefa(primeira).getByRole('button', { name: `Excluir ${primeira}` })).toBeVisible();
+    });
+
     await test.step('digita a segunda tarefa e clica em Adicionar', async () => {
       await campo.pressSequentially(segunda, { delay: 60 });
       await page.getByRole('button', { name: 'Adicionar' }).click();

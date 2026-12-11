@@ -52,3 +52,4 @@
 - [TESTE-12 · implementar] Select shadcn com w-full/min-h-[3.2rem] estoura a linha em 320px: na linha da tarefa passe className="w-auto min-h-0" (utilidade vence só onde globals.css não define).
 - [TESTE-12 · implementar] apps/web/src/app/globals.css: o bloco `@media (pointer: coarse)` pede 32 px para `.todo-details-button` (DESIGN.md), mas a regra base (`min-width/min-height: 24px`, vem depois) vence: no toque o botão fica com 24 px.
 - [TESTE-12 · revisar] `apps/web/src/components/ui/button.tsx` importa `Slot` de `@radix-ui/react-slot` só para a prop `asChild`, que nenhum componente usa; já vinha da base (`f5d189e`). Avaliar se vale remover a dependência ou usar `asChild` de fato.
+- [TESTE-13 · implementar] a linha do Dia ficou transparente: testes que leem `getComputedStyle(li).backgroundColor` medem contra preto; suba até o fundo com alfa > 0.

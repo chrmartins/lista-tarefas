@@ -1,0 +1,25 @@
+{
+  "card": "TESTE-13",
+  "base": "f527f86b85fad946c2317e02adade60c70eaf26a",
+  "specs": [
+    "."
+  ],
+  "spec": ".",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance (:api, :e2e); exige pnpm db:up antes"
+    },
+    "portas": "WEB_PORT=3100 API_PORT=3101 (livres; 3000/3001 estão com o dev server do desenvolvedor)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-11T18:24:20Z"
+}

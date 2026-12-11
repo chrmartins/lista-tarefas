@@ -335,6 +335,15 @@ test.describe('acessibilidade da lista de tarefas', () => {
           const [high, low] = [light(a), light(b)].sort((x, y) => y - x);
           return (high + 0.05) / (low + 0.05);
         };
+        const solidBackground = (element: Element) => {
+          let current: Element | null = element;
+          while (current) {
+            const color = getComputedStyle(current).backgroundColor;
+            if (!color.startsWith('rgba') || Number(color.split(',')[3]?.replace(')', '')) > 0) return color;
+            current = current.parentElement;
+          }
+          return getComputedStyle(document.documentElement).backgroundColor;
+        };
         const input = document.querySelector<HTMLInputElement>('.todo-form input')!;
         const card = getComputedStyle(document.querySelector('.todos-card')!).backgroundColor;
         const field = getComputedStyle(input);
@@ -348,7 +357,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
             const style = getComputedStyle(node);
             return { text: ratio(style.color, style.backgroundColor), edge: ratio(style.borderTopColor, card) };
           }),
-          checkbox: ratio(getComputedStyle(check).borderTopColor, getComputedStyle(check.parentElement!).backgroundColor),
+          checkbox: ratio(getComputedStyle(check).borderTopColor, solidBackground(check.parentElement!)),
         };
       });
       expect(additional.placeholder, `${colorScheme} placeholder`).toBeGreaterThanOrEqual(4.5);
@@ -409,7 +418,9 @@ test.describe('acessibilidade da lista de tarefas', () => {
           return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
         }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
       const style = getComputedStyle(node);
-      const background = getComputedStyle(node.closest('li')!).backgroundColor;
+      let fundoReal: Element | null = node.closest('li');
+      while (fundoReal && getComputedStyle(fundoReal).backgroundColor === 'rgba(0, 0, 0, 0)') fundoReal = fundoReal.parentElement;
+      const background = getComputedStyle(fundoReal ?? document.body).backgroundColor;
       const [high, low] = [light(style.outlineColor), light(background)].sort((a, b) => b - a);
       return { width: Number.parseFloat(style.outlineWidth), estilo: style.outlineStyle, ratio: (high + 0.05) / (low + 0.05) };
     });
@@ -557,5 +568,210 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await faixa.getByRole('button', { name: /^domingo/ }).click();
     await expect(aberto).toHaveAccessibleName(/^domingo/);
     await expect(async () => { await dentro(); }).toPass();
+  });
+});
+
+// TESTE-13: no Dia a lista fica direto sobre o fundo escuro (sem cor própria); a Semana mantém o fundo.
+test.describe('lista do Dia sem fundo próprio', () => {
+  const ontem = () => {
+    const data = new Date();
+    data.setDate(data.getDate() - 1);
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+  };
+  const hoje = () => {
+    const data = new Date();
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+  };
+  const tarefasDoDia = (): Todo[] => [
+    { ...item(1, 'Pendente alta'), plannedDate: hoje(), priority: 'alta' },
+    { ...item(2, 'Concluída baixa'), plannedDate: hoje(), priority: 'baixa', done: true },
+    { ...item(3, 'Pendente média'), plannedDate: hoje(), priority: 'media' },
+    { ...item(4, 'Atrasada de ontem'), plannedDate: ontem(), priority: 'media' },
+  ];
+  const abrir = async (page: Page) => {
+    await page.route('**/api/health', (route) => respond(route, { status: 'ok' }));
+    await page.route((url) => url.pathname === '/api/todos', (route) => respond(route, tarefasDoDia()));
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.getByRole('checkbox', { name: 'Pendente alta' })).toBeVisible();
+  };
+  // Mesma lógica do CA-11: o fundo real é o do primeiro ancestral com alfa > 0.
+  const medidas = (page: Page, seletor: string) => page.locator(seletor).first().evaluate((node) => {
+    const canais = (cor: string) => cor.match(/[\d.]+/g)!.map(Number);
+    const luz = (cor: string) => canais(cor).slice(0, 3)
+      .map((canal) => {
+        const s = canal / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      }).reduce((soma, canal, indice) => soma + canal * [0.2126, 0.7152, 0.0722][indice], 0);
+    const razao = (a: string, b: string) => {
+      const [alto, baixo] = [luz(a), luz(b)].sort((x, y) => y - x);
+      return (alto + 0.05) / (baixo + 0.05);
+    };
+    const solido = (elemento: Element | null) => {
+      let atual = elemento;
+      while (atual) {
+        const cor = getComputedStyle(atual).backgroundColor;
+        const cores = canais(cor);
+        if ((cores[3] ?? 1) > 0) return cor;
+        atual = atual.parentElement;
+      }
+      return getComputedStyle(document.documentElement).backgroundColor;
+    };
+    const estilo = getComputedStyle(node);
+    const li = node.closest('li');
+    return {
+      texto: razao(estilo.color, solido(node)),
+      borda: razao(estilo.borderTopColor, solido(node.parentElement)),
+      foco: razao(estilo.outlineColor, solido(li ?? node)),
+      fundoProprio: canais(estilo.backgroundColor)[3] ?? 1,
+      fundoSolido: solido(node),
+      fundoCartao: getComputedStyle(document.querySelector('.todos-card')!).backgroundColor,
+    };
+  });
+
+  test('CA-1: a lista e as linhas do Dia não têm fundo próprio, só o do cartão escuro', async ({ page }) => {
+    await abrir(page);
+    const lista = await medidas(page, 'ul[aria-label="Tarefas"]');
+    const linha = await medidas(page, 'ul[aria-label="Tarefas"] > li.todo-item');
+    expect(lista.fundoProprio).toBe(0);
+    expect(linha.fundoProprio).toBe(0);
+    expect(linha.fundoSolido).toBe(linha.fundoCartao);
+  });
+
+  test('CA-2: cada linha depois da primeira tem borda superior de 1 px visível', async ({ page }) => {
+    await abrir(page);
+    const segunda = await page.locator('ul[aria-label="Tarefas"] > li.todo-item').nth(1).evaluate((node) => {
+      const estilo = getComputedStyle(node);
+      const alfa = estilo.borderTopColor.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
+      return { largura: estilo.borderTopWidth, estilo: estilo.borderTopStyle, alfa, cor: estilo.borderTopColor, fundo: getComputedStyle(document.querySelector('.todos-card')!).backgroundColor };
+    });
+    expect(segunda.largura).toBe('1px');
+    expect(segunda.estilo).toBe('solid');
+    expect(segunda.alfa).toBeGreaterThan(0);
+    expect(segunda.cor).not.toBe(segunda.fundo);
+  });
+
+  test('CA-3: textos, ícones, selos, caixa e foco passam AA contra o fundo escuro real', async ({ page }) => {
+    await abrir(page);
+    const texto = async (seletor: string, minimo = 4.5) => {
+      expect((await medidas(page, seletor)).texto, seletor).toBeGreaterThanOrEqual(minimo);
+    };
+    await texto('li:has(input[aria-label="Pendente alta"])');
+    await texto('li:has(input[aria-label="Concluída baixa"])');
+    await texto('.todo-overdue-label');
+    await texto('button[aria-label="Detalhes de Pendente alta"]', 3);
+    await texto('button[aria-label="Excluir Pendente alta"]', 3);
+    for (const selo of ['Importância de Pendente alta', 'Importância de Pendente média', 'Importância de Concluída baixa']) {
+      await texto(`select[aria-label="${selo}"]`);
+    }
+    expect((await medidas(page, 'input[aria-label="Pendente alta"]')).borda).toBeGreaterThanOrEqual(3);
+    const caixa = page.getByRole('checkbox', { name: 'Pendente alta' });
+    await caixa.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(caixa).toBeFocused();
+    const foco = await medidas(page, 'input[aria-label="Pendente alta"]');
+    expect(foco.foco).toBeGreaterThanOrEqual(3);
+    await expect(caixa).toHaveCSS('outline-style', 'solid');
+  });
+
+  test('CA-5: a confirmação de excluir passa AA contra o fundo escuro real', async ({ page }) => {
+    await abrir(page);
+    await page.getByRole('button', { name: 'Excluir Pendente alta' }).click();
+    const confirmacao = page.getByRole('alertdialog');
+    await expect(confirmacao.getByText('Excluir esta tarefa?')).toBeVisible();
+    for (const seletor of ['.todo-delete-confirm p', '.todo-delete-confirm .todo-confirm-delete', '.todo-delete-confirm button:not(.todo-confirm-delete)']) {
+      expect((await medidas(page, seletor)).texto, seletor).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  test('CA-6: na Semana as linhas continuam com fundo opaco', async ({ page }) => {
+    await abrir(page);
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
+    const linha = page.locator('.week-day-list li.todo-item').first();
+    await expect(linha).toBeVisible();
+    expect((await medidas(page, '.week-day-list li.todo-item')).fundoProprio).toBe(1);
+  });
+
+  test('CA-9: o hover da linha do Dia é cinza neutro, diferente do azul; na Semana continua o azul', async ({ page }) => {
+    await abrir(page);
+    const lerFundo = (linha: ReturnType<Page['locator']>) => linha.evaluate((node) => {
+      const contexto = document.createElement('canvas').getContext('2d')!;
+      const normalizar = (cor: string) => {
+        contexto.clearRect(0, 0, 1, 1);
+        contexto.fillStyle = cor;
+        contexto.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = contexto.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
+      return {
+        fundo: normalizar(getComputedStyle(node).backgroundColor),
+        azul: normalizar(getComputedStyle(document.documentElement).getPropertyValue('--color-surface-hover').trim()),
+      };
+    });
+
+    const linhaDia = page.locator('ul[aria-label="Tarefas"] > li.todo-item').filter({ hasText: 'Pendente média' });
+    await linhaDia.hover();
+    await expect.poll(async () => (await lerFundo(linhaDia)).fundo[3]).toBeGreaterThan(0);
+    const dia = await lerFundo(linhaDia);
+    const [r, g, b] = dia.fundo;
+    expect(Math.max(r, g, b) - Math.min(r, g, b), 'canais R, G e B quase iguais').toBeLessThanOrEqual(8);
+    expect(dia.fundo.slice(0, 3)).not.toEqual(dia.azul.slice(0, 3));
+
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
+    const linhaSemana = page.locator('.week-day-list li.todo-item').first();
+    await linhaSemana.hover();
+    await expect.poll(async () => {
+      const semana = await lerFundo(linhaSemana);
+      return semana.fundo.join(',') === semana.azul.join(',');
+    }).toBe(true);
+  });
+
+  test('CA-10: no hover do Dia, textos e ícones passam AA contra o fundo real do hover', async ({ page }) => {
+    await abrir(page);
+    const razoes = (seletor: string, linhaSeletor: string) => page.locator(seletor).first().evaluate((node, linhaSel) => {
+      const contexto = document.createElement('canvas').getContext('2d')!;
+      const normalizar = (cor: string) => {
+        contexto.clearRect(0, 0, 1, 1);
+        contexto.fillStyle = cor;
+        contexto.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = contexto.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
+      const luz = (canais: number[]) => canais.slice(0, 3).map((canal) => {
+        const s = canal / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      }).reduce((soma, canal, indice) => soma + canal * [0.2126, 0.7152, 0.0722][indice], 0);
+      const razao = (a: number[], b: number[]) => {
+        const [alto, baixo] = [luz(a), luz(b)].sort((x, y) => y - x);
+        return (alto + 0.05) / (baixo + 0.05);
+      };
+      const cartao = normalizar(getComputedStyle(document.querySelector('.todos-card')!).backgroundColor);
+      // Fundo real: o do primeiro ancestral com alfa > 0 (a linha em hover, se o elemento não tem fundo próprio).
+      let dono: Element | null = node;
+      let topo = normalizar(getComputedStyle(node).backgroundColor);
+      while (topo[3] === 0 && dono?.closest(linhaSel) && dono !== node.closest(linhaSel)!.parentElement) {
+        dono = dono.parentElement;
+        if (dono) topo = normalizar(getComputedStyle(dono).backgroundColor);
+      }
+      // Compõe o fundo do hover sobre o fundo do cartão quando tem alfa < 1.
+      const fundo = topo.map((canal, indice) => (indice < 3 ? canal * topo[3] + cartao[indice] * (1 - topo[3]) : 1));
+      return { razao: razao(normalizar(getComputedStyle(node).color), fundo), fundo };
+    }, linhaSeletor);
+
+    const verificar = async (titulo: string, seletor: string, minimo: number) => {
+      const linha = page.locator('ul[aria-label="Tarefas"] > li.todo-item').filter({ hasText: titulo });
+      await linha.hover();
+      await expect.poll(async () => {
+        const medida = await razoes(seletor, 'li.todo-item');
+        return medida.razao >= minimo;
+      }, { message: `${seletor} em "${titulo}" (mín. ${minimo})` }).toBe(true);
+    };
+    await verificar('Pendente alta', 'li.todo-item:has(input[aria-label="Pendente alta"])', 4.5);
+    await verificar('Concluída baixa', 'li.todo-item:has(input[aria-label="Concluída baixa"])', 4.5);
+    await verificar('Pendente alta', 'button[aria-label="Detalhes de Pendente alta"]', 3);
+    await verificar('Pendente alta', 'button[aria-label="Excluir Pendente alta"]', 3);
+    await verificar('Pendente alta', 'select[aria-label="Importância de Pendente alta"]', 4.5);
+    await verificar('Atrasada de ontem', '.todo-overdue-label', 4.5);
   });
 });

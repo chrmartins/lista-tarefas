@@ -469,6 +469,7 @@ input:focus-visible {
 .week-day-list .todo-item {
   position: relative;
   min-height: 0;
+  background: var(--color-surface);
 }
 
 .week-day-list .todo-actions {
@@ -852,7 +853,6 @@ input:focus-visible {
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-ink);
-  background: var(--color-surface);
   font-size: 1.25rem;
   overflow-wrap: anywhere;
   text-decoration-color: transparent;
@@ -877,7 +877,13 @@ input:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* Dia: cinza neutro discreto sobre o fundo escuro (TESTE-13). */
   .todo-item:hover:not(.is-exiting) {
+    background: color-mix(in srgb, var(--color-ink) 8%, var(--color-backdrop));
+  }
+
+  /* Semana: mantém o hover azul da superfície. */
+  .week-day-list .todo-item:hover:not(.is-exiting) {
     background: var(--color-surface-hover);
   }
 }
@@ -1048,14 +1054,13 @@ input:focus-visible {
   padding: 0.85rem 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
 }
 
 .skeleton-row i,
 .skeleton-row b {
   display: block;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-muted) 20%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-muted) 20%, var(--color-backdrop));
   animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
 }
 
@@ -1903,7 +1908,7 @@ input:focus-visible {
   border-top: 0;
 }
 
-/* Lista num bloco único: linhas coladas com separador fino, cantos só no bloco. */
+/* Lista sem fundo próprio: linhas coladas sobre o fundo escuro, separadas por um fio fino. */
 .todo-list {
   gap: 0;
 }
@@ -1915,19 +1920,10 @@ input:focus-visible {
 
 .todo-list > .todo-item:first-child {
   border-top-color: transparent;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-}
-
-.todo-list > .todo-item:last-child {
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-}
-
-.todo-list > .todo-item:only-child {
-  border-radius: var(--radius-sm);
 }
 
 .todo-list > .todo-item + .todo-item {
-  border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-surface));
+  border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-backdrop));
 }
 
 /* Ações da linha sem moldura e sempre à vista (Detalhes, lixeira e selo), com ou sem hover. */
