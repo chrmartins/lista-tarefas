@@ -12,3 +12,4 @@
 | TESTE-9 | Poder excluir uma tarefa | endpoint, componente, estilo-visual, jornada-e2e |
 | TESTE-10 | Poder desfazer a exclusão logo depois de excluir | endpoint, migracao, componente, jornada-e2e |
 | TESTE-11 | Busca de tarefas por texto e filtros: API e campo na tela | endpoint, migracao, contrato, componente, estilo-visual, jornada-e2e |
+| TESTE-12 | Refatoração sem mudar comportamento: painel e detalhes quebrados em componentes; controles trocados por componentes de base (shadcn/ui, sem Radix nos novos); CSS antigo removido do globals.css | refatoracao, componente, troca-biblioteca, estilo-visual, jornada-e2e |

@@ -39,6 +39,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   <!-- dono, 2026-12-04 (reestruturar) -->
 - **O cabeçalho (título e status da API) usa o mesmo recuo lateral do cartão: o título começa alinhado ao conteúdo e o status termina na borda direita dele.**
 
+## Componentes de base
+
+- **Botões, campos, caixa de seleção e avisos vêm de `apps/web/src/components/ui/`: `Button` (variantes `add`, `filter`, `ghost`, `destructive`; tamanho `icon`), `Input`, `Select`, `Textarea`, `Checkbox` e `Alert` (`data-slot` em cada um; o papel do aviso vem da prop `role`). Eles dão borda, raio, cor e fundo; o `globals.css` guarda só o que é da tela (layout, foco, toque, hover, `:active`). Não repita no CSS o que a utilidade do componente já declara.**
+  Por quê: o estilo fica numa fonte só; regra sem camada vence a utilidade do Tailwind, então uma declaração repetida no CSS esconde uma mudança feita no componente.
+  <!-- TESTE-12 -->
+
 ## Superfícies
 
 - **Tema único escuro. Fundo da página e do cartão principal `#161616` (`--color-backdrop`); tarefas e blocos em `#2B3042` (`--color-surface`); campos em `#444D61` (`--color-field`).**
@@ -62,7 +68,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Importância nunca só por cor: a Alta leva ▲ (selo, faixa de dias e Mês). Estado selecionado leva uma marca (✓ no filtro).**
   Por quê: quem não distingue cores precisa de outro sinal.
   <!-- dono -->
-- **Use os tokens de `:root`, não hex solto.** (Ainda há hex soltos no botão Detalhes e no painel, `#7b8498`, `#8791a6`, `#262b3c`: virar token é trabalho pendente.)
+- **Use os tokens de `:root`, não hex solto.** (Ainda há hex soltos no botão Detalhes e no painel de edição, `#7b8498`, `#8791a6`, `#262b3c`, e `#111` nas opções do select: virar token é trabalho pendente.)
   Por quê: a paleta muda num lugar só.
   <!-- revisão 2026-12 -->
 

@@ -13,6 +13,7 @@
   --color-ui-canvas: var(--color-canvas);
   --color-ui-field: var(--color-field);
   --color-ui-line: var(--color-line);
+  --color-ui-danger: var(--color-danger);
   --radius-control: var(--radius-sm);
   --radius-card: var(--radius-lg);
   --radius-pill: 999px;
@@ -234,13 +235,9 @@ input:focus-visible {
 
 .day-strip-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.day-strip-row {
-  align-items: stretch;
 }
 
 .day-strip-row .today-button {
@@ -249,9 +246,7 @@ input:focus-visible {
 
 .icon-button {
   min-width: 2.4rem;
-  font-weight: var(--weight-strong);
   line-height: 1.2;
-  cursor: pointer;
 }
 
 .day-strip {
@@ -392,7 +387,6 @@ input:focus-visible {
 .month-day,
 .todo-details-button,
 .todo-edit-actions button,
-.todo-delete-button,
 .todo-edit-button {
   transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
 }
@@ -402,7 +396,6 @@ input:focus-visible {
 .month-day:active,
 .todo-details-button:active:not(:disabled),
 .todo-edit-actions button:active:not(:disabled),
-.todo-delete-button:active,
 .todo-edit-button:active {
   transform: scale(0.97);
 }
@@ -419,11 +412,6 @@ input:focus-visible {
 .todo-form select,
 .priority-filter select,
 .todo-item select {
-  font: inherit;
-  color: var(--color-ink);
-  background: var(--color-field);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
 }
 
@@ -783,7 +771,6 @@ input:focus-visible {
   margin: var(--space-3) 0 0;
   padding: 0.7rem 0.85rem;
   border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-line));
-  border-radius: var(--radius-sm);
   color: var(--color-danger);
   background: var(--color-danger-surface);
   font-size: 0.9rem;
@@ -1213,7 +1200,6 @@ input:focus-visible {
 
   .todo-edit-actions button,
   .todo-edit-button,
-  .todo-delete-button,
   .todo-edit-actions button.todo-save-button {
     min-height: 36px;
     padding-inline: 1rem;
@@ -1231,23 +1217,16 @@ input:focus-visible {
   }
 }
 
-/* Botão Detalhes: contorno de botão (1 px #7b8498, 6 px, alvo mínimo 24 x 24) com folha e seta; aberto, borda caramelo. */
+/* Botão Detalhes (Button ghost icon): folha e seta; aberto, borda caramelo. Borda, raio, fundo e alvo mínimo vêm do Button. */
 .todo-details-button {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
+  /* Fica igual ao `size="icon"` do Button de propósito: vem depois do bloco `pointer: coarse` e o vence (a aparência não muda). */
   min-width: 24px;
   min-height: 24px;
   gap: 0.1rem;
   padding: 0.2rem 0.3rem;
-  border: 1px solid #7b8498;
-  border-radius: 6px;
   color: #8791a6;
-  background: transparent;
   font: inherit;
-  cursor: pointer;
 }
 
 .todo-details-button[data-has-description] {
@@ -1255,7 +1234,7 @@ input:focus-visible {
 }
 
 .todo-details-button[aria-expanded="true"] {
-  border-color: #b99b7d;
+  border-color: var(--color-primary);
 }
 
 .todo-details-button:focus-visible {
@@ -1411,13 +1390,9 @@ input:focus-visible {
 .todo-edit-field input,
 .todo-edit-field select,
 .todo-edit-field textarea {
-  box-sizing: border-box;
-  width: 100%;
   min-height: 24px;
   padding: 0.3rem 0.45rem;
   border: 1px solid #7b8498;
-  border-radius: 6px;
-  color: var(--color-ink);
   background: transparent;
   font: inherit;
   font-size: 1.125rem;
@@ -1501,20 +1476,14 @@ input:focus-visible {
   min-height: 24px;
   padding: 0.2rem 0.7rem;
   border: 1px solid #7b8498;
-  border-radius: 6px;
-  color: var(--color-ink);
-  background: transparent;
   font: inherit;
   font-size: 0.75rem;
-  cursor: pointer;
 }
 
 .todo-edit-actions button.todo-save-button {
   min-height: 24px;
   padding: 0.2rem 0.9rem;
   border-color: var(--color-primary);
-  color: var(--color-on-primary);
-  background: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -1552,34 +1521,9 @@ input:focus-visible {
   font-size: inherit;
 }
 
-/* Excluir: fantasma (sem borda), discreto ao lado de Editar; a confirmação reusa o aviso de descarte. */
-.todo-delete-button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0.2rem 0.7rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  color: var(--color-muted);
-  background: transparent;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.todo-delete-button:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 .todo-edit-actions button.todo-confirm-delete {
   border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
   color: var(--color-danger);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .todo-delete-button:hover {
-    color: var(--color-danger);
-  }
 }
 
 /* Só a largura do texto e do botão: o hover que pausa o aviso é sobre ele, não sobre a faixa toda da lista. */
@@ -1599,13 +1543,9 @@ input:focus-visible {
 .todo-notice-action {
   min-height: 36px;
   padding: 0 var(--space-2);
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
   color: var(--color-primary);
   font: inherit;
   font-weight: var(--weight-medium);
-  cursor: pointer;
 }
 
 .todo-notice-action:disabled {
@@ -1645,19 +1585,9 @@ input:focus-visible {
 
 /* Lixeira da linha (Dia): ícone fantasma ao lado de Detalhes, sempre à vista; abre a mesma confirmação, abaixo da linha. */
 .todo-row-delete {
-  display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-width: 24px;
-  min-height: 24px;
   padding: 0.2rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
   color: var(--color-muted);
-  background: transparent;
-  cursor: pointer;
   transition: opacity var(--duration-fast), color var(--duration-fast), transform 100ms var(--ease-out);
 }
 
@@ -1756,21 +1686,14 @@ input:focus-visible {
 }
 
 .menu-button {
-  display: inline-flex;
-  align-items: center;
   gap: 0.45rem;
   min-height: 2.55rem;
   padding: 0.45rem 0.8rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  background: transparent;
   font: inherit;
   font-size: 0.9rem;
   font-weight: var(--weight-strong);
   line-height: 1.2;
   white-space: nowrap;
-  cursor: pointer;
   transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
 }
 
@@ -2117,15 +2040,10 @@ input:focus-visible {
 }
 
 .search-input {
-  width: 100%;
-  min-width: 0;
   min-height: 2.55rem;
   padding: 0 2.6rem 0 var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
   background: var(--color-surface);
-  font: inherit;
 }
 
 .search-input::placeholder {
