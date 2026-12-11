@@ -1194,21 +1194,8 @@ input:focus-visible {
     font-size: 16px;
   }
 
-  .todo-details-button {
-    min-width: 32px;
-    min-height: 32px;
-  }
-
   .todo-actions {
     min-height: 32px;
-  }
-
-  .todo-edit-actions button,
-  .todo-edit-button,
-  .todo-edit-actions button.todo-save-button {
-    min-height: 36px;
-    padding-inline: 1rem;
-    font-size: 16px;
   }
 }
 
@@ -1225,13 +1212,20 @@ input:focus-visible {
 /* Botão Detalhes (Button ghost icon): folha e seta; aberto, borda caramelo. Borda, raio, fundo e alvo mínimo vêm do Button. */
 .todo-details-button {
   flex: 0 0 auto;
-  /* Fica igual ao `size="icon"` do Button de propósito: vem depois do bloco `pointer: coarse` e o vence (a aparência não muda). */
   min-width: 24px;
   min-height: 24px;
   gap: 0.1rem;
   padding: 0.2rem 0.3rem;
   color: #8791a6;
   font: inherit;
+}
+
+/* Toque: alvo de 32 px (DESIGN.md). Depois da base acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
+@media (pointer: coarse) {
+  .todo-details-button {
+    min-width: 32px;
+    min-height: 32px;
+  }
 }
 
 .todo-details-button[data-has-description] {
@@ -1491,6 +1485,15 @@ input:focus-visible {
   border-color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+/* Toque: botões do painel, da confirmação e do aviso de descarte com 36 px (DESIGN.md). Depois das bases acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
+@media (pointer: coarse) {
+  .todo-edit-actions button,
+  .todo-edit-button,
+  .todo-edit-actions button.todo-save-button {
+    min-height: 36px;
+  }
 }
 
 .todo-edit-actions button:disabled {

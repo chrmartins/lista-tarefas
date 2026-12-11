@@ -148,7 +148,11 @@ it('CA-3: projeta somente pendências na semana atual e preserva a coluna de ori
 
 function fetchMockUrlCalls(): string[] {
   const mocked = vi.mocked(fetch);
-  return mocked.mock.calls.map(([url]) => String(url));
+  return mocked.mock.calls.map(([input]) => {
+    if (typeof input === 'string') return input;
+    if (input instanceof URL) return input.href;
+    return input.url;
+  });
 }
 
 it('CA-4: confirma conclusão nas origens, remove projeções e mantém pendências após falha', async () => {

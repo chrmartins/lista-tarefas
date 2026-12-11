@@ -6,11 +6,16 @@ import { TodosPanel } from './todos-panel';
 
 afterEach(() => vi.unstubAllGlobals());
 
+function postedBody(init?: RequestInit): Record<string, string> {
+  if (typeof init?.body !== 'string') throw new Error('O corpo do POST deveria ser um texto JSON.');
+  return JSON.parse(init.body) as Record<string, string>;
+}
+
 it('CA-2: cria com a data aberta ou outra data e importância escolhida, recusando data vazia', async () => {
   const posts: Record<string, string>[] = [];
   const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
     if (init?.method !== 'POST') return Promise.resolve(Response.json([]));
-    const body = JSON.parse(String(init.body)) as Record<string, string>;
+    const body = postedBody(init);
     posts.push(body);
     return Promise.resolve(Response.json({ ...body, id: posts.length, done: false, createdAt: new Date().toISOString() }));
   });
@@ -76,7 +81,7 @@ it('CA-2: bloqueia envio duplicado e permite nova tentativa após falha', async 
 it('CA-8: envia a data local selecionada mesmo diferente do dia aberto', async () => {
   const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
     if (init?.method !== 'POST') return Promise.resolve(Response.json([]));
-    const body = JSON.parse(String(init.body)) as Record<string, string>;
+    const body = postedBody(init);
     return Promise.resolve(Response.json({ ...body, id: 1, done: false, createdAt: new Date().toISOString() }));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -93,7 +98,7 @@ it('CA-8: envia a data local selecionada mesmo diferente do dia aberto', async (
 it('CA-2: permite escolher importância baixa e envia baixa no POST', async () => {
   const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
     if (init?.method !== 'POST') return Promise.resolve(Response.json([]));
-    const body = JSON.parse(String(init.body)) as Record<string, string>;
+    const body = postedBody(init);
     return Promise.resolve(Response.json({ ...body, id: 1, done: false, createdAt: new Date().toISOString() }));
   });
   vi.stubGlobal('fetch', fetchMock);
