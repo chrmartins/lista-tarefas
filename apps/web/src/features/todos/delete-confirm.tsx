@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import type { SaveResult } from './todo-details';
+import { Alert } from '../../components/ui/alert';
+import { Button } from '../../components/ui/button';
+import type { SaveResult } from './todo-draft';
 
 type Props = {
   /** Exclui a tarefa; em sucesso quem chama desmonta a confirmação. */
@@ -39,20 +41,20 @@ export function DeleteConfirm({ onConfirm, onCancel, className = '' }: Props) {
     if (!result.ok) setError(result.message);
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
     event.stopPropagation();
     cancel();
   }
 
   return (
-    <div role="alertdialog" aria-labelledby={`${uid}-delete`} className={`todo-discard todo-delete-confirm ${className}`.trim()} onKeyDown={onKeyDown}>
+    <Alert role="alertdialog" aria-labelledby={`${uid}-delete`} className={`todo-discard todo-delete-confirm rounded-none ${className}`.trim()} onKeyDown={onKeyDown}>
       <p id={`${uid}-delete`}>Excluir esta tarefa?</p>
-      {error && <p role="alert" className="todo-edit-error">{error}</p>}
+      {error && <Alert as="p" role="alert" className="todo-edit-error">{error}</Alert>}
       <div className="todo-edit-actions">
-        <button type="button" className="todo-confirm-delete" disabled={deleting} onClick={() => void confirm()}>Excluir</button>
-        <button type="button" ref={cancelRef} disabled={deleting} onClick={cancel}>Cancelar</button>
+        <Button variant="destructive" className="todo-confirm-delete" disabled={deleting} onClick={() => void confirm()}>Excluir</Button>
+        <Button variant="ghost" ref={cancelRef} disabled={deleting} onClick={cancel}>Cancelar</Button>
       </div>
-    </div>
+    </Alert>
   );
 }

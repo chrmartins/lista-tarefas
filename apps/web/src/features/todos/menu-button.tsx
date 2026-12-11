@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '../../components/ui/button';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 /**
@@ -39,9 +40,9 @@ export function MenuButton({ label, accessibleLabel, className, children }: {
         buttonRef.current?.focus();
       }}
     >
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
+        variant="ghost"
         className="menu-button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -52,7 +53,7 @@ export function MenuButton({ label, accessibleLabel, className, children }: {
         <svg className="menu-chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
           <path d={open ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
         </svg>
-      </button>
+      </Button>
       {open && <div id={panelId} className="menu-panel">{children}</div>}
     </div>
   );

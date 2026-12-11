@@ -1,0 +1,27 @@
+{
+  "card": "TESTE-12",
+  "base": "f5d189e2a51add09f53e74da3c316d54b94fb7c3",
+  "specs": [
+    "01-quebrar-componentes",
+    "02-shadcn-ui",
+    "03-limpar-css"
+  ],
+  "spec": "02-shadcn-ui",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance (api: test:acceptance:api, e2e: test:acceptance:e2e); exige pnpm db:up antes"
+    },
+    "portas": "padrão do Playwright WEB_PORT=3100 API_PORT=3101 (livres; 3000/3001 estão com o dev server do desenvolvedor)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-11T17:32:19Z"
+}
