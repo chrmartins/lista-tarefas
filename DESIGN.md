@@ -29,9 +29,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   <!-- revisão 2026-12 -->
 - **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (caramelo); hoje fica em caramelo no texto; dia sem tarefas não mostra o zero.**
   <!-- dono, 2026-12-04 (TESTE-9: sempre à vista) -->
-- **Lista num bloco único com separadores finos, cantos de 6 px só no bloco, em vez de um cartão por tarefa.**
-  Por quê: dezenas de cartões separados viram ruído visual.
-  <!-- dono, 2026-12-04 (reestruturar) -->
+- **No Dia, as linhas ficam coladas, sem fundo próprio, separadas por um fio fino, em vez de um cartão por tarefa.**
+  Por quê: dezenas de cartões separados viram ruído visual; sem bloco, a lista fica direto sobre o fundo escuro.
+  <!-- dono, TESTE-13 -->
 - **No Dia, as ações da linha ficam sempre à vista, com ou sem hover: Detalhes, lixeira e o selo de importância. No toque, Média/Baixa viram texto discreto. Na Semana (coluna estreita), Detalhes sem descrição e Média/Baixa continuam só no hover ou no foco.**
   Por quê: escondidas no hover, o desenvolvedor não achava Detalhes nem a importância, e a lixeira sempre visível ficava sozinha na linha (TESTE-9).
   <!-- dono, 2026-12-04 (reestruturar) -->
@@ -47,10 +47,13 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Superfícies
 
-- **Tema único escuro. Fundo da página e do cartão principal `#161616` (`--color-backdrop`); tarefas e blocos em `#2B3042` (`--color-surface`); campos em `#444D61` (`--color-field`).**
-  Por quê: o app não tem tema claro; as tarefas aparecem como blocos sobre o fundo, sem borda nem sombra no cartão.
-  <!-- dono -->
-- **Cantos de 6 px (`--radius-sm`) em controles, tarefas e painéis. Pílula (`999px`) só nos selos de importância.**
+- **Tema único escuro. Fundo da página e do cartão principal `#161616` (`--color-backdrop`); faixa de dias, Semana, Mês e busca em `#2B3042` (`--color-surface`); campos em `#444D61` (`--color-field`).**
+  Por quê: o app não tem tema claro; no Dia as tarefas ficam direto sobre o fundo, sem bloco azul, borda nem sombra no cartão.
+  <!-- dono, TESTE-13 -->
+- **Hover da linha no Dia: cinza neutro discreto (`--color-ink` a 8% sobre `--color-backdrop`, cerca de `#262626`). Semana, Mês, busca e menus seguem com `--color-surface-hover`.**
+  Por quê: o azul do hover destoava das linhas sem fundo sobre `#161616`; o cinza mantém texto e ícones acima de AA.
+  <!-- dono, TESTE-13 -->
+- **Cantos de 6 px (`--radius-sm`) em controles, tarefas da Semana e painéis; no Dia as linhas são retas (ver "No Dia, as linhas ficam coladas" acima). Pílula (`999px`) só nos selos de importância.**
   Por quê: um raio só deixa a interface coesa; a pílula marca o selo como coisa diferente de um botão.
   <!-- dono -->
 - **O cartão principal não tem margem lateral própria no celular (≤ 480 px): a margem fica só na página.**
