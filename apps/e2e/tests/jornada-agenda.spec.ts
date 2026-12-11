@@ -282,6 +282,11 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     const linhaLixeira = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: pelaLinha }) });
     await page.getByRole('button', { name: `Excluir ${pelaLinha}` }).click();
     await expect(linhaLixeira.getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeVisible();
+    const [caixaLinha, caixaCancelar] = await Promise.all([
+      linhaLixeira.boundingBox(),
+      confirmacao.getByRole('button', { name: 'Cancelar' }).boundingBox(),
+    ]);
+    expect(caixaCancelar!.x + caixaCancelar!.width).toBeGreaterThan(caixaLinha!.x + caixaLinha!.width / 2);
     await confirmacao.getByRole('button', { name: 'Excluir' }).click();
     await expect(page.getByRole('checkbox', { name: pelaLinha })).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'Tarefa excluída.' })).toBeVisible();
@@ -370,5 +375,82 @@ test('CA-1: navega no Dia, cria e altera a importância (CA-2, CA-3)', async ({ 
     await expect(busca).toHaveValue('');
     await expect(busca).toBeFocused();
     await expect(page.getByRole('checkbox', { name: comAcento })).toBeVisible();
+  });
+
+  // Limpa o filtro de importância antes de testar o remanejamento por arrasto.
+  await abrirMenu(page, 'Filtros');
+  await page.getByLabel('Filtrar importância').selectOption('Todas');
+  await page.keyboard.press('Escape');
+
+  const arrastadaDia = `Arrastar Dia ${randomUUID()}`;
+  const arrastadaSemana = `Arrastar Semana ${randomUUID()}`;
+  let diaOrigem = '';
+  let dataDestinoIso = '';
+
+  await test.step('no Dia, arrasta uma tarefa até outro dia da faixa: ela sai da lista atual sem copiar e persiste no destino', async () => {
+    await nav.getByRole('button', { name: 'Hoje' }).click();
+    // Usa a próxima semana para que todos os 7 dias estejam no futuro em qualquer dia da semana (sem projeção de atraso).
+    await nav.getByRole('button', { name: 'Próxima semana' }).click();
+    diaOrigem = (await nav.locator('time').getAttribute('datetime'))!;
+    await campo.fill(arrastadaDia);
+    await campo.press('Enter');
+    await expect(page.getByRole('checkbox', { name: arrastadaDia })).toBeVisible();
+
+    const faixa = page.getByRole('group', { name: 'Faixa de dias' });
+    const destino = faixa.getByRole('button').and(page.locator('[aria-pressed="false"]')).last();
+    const rotuloDestino = (await destino.getAttribute('aria-label'))!;
+    const [, dd, mm, yyyy] = rotuloDestino.match(/(\d{2})\/(\d{2})\/(\d{4})/)!;
+    dataDestinoIso = `${yyyy}-${mm}-${dd}`;
+    const itemArrastado = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: arrastadaDia }) });
+
+    // Inicia o arrasto com o mouse, confere a ficha compacta (~240 px) com destino ao vivo e solta no dia escolhido.
+    const [caixaOrigem, caixaDestino] = await Promise.all([itemArrastado.boundingBox(), destino.boundingBox()]);
+    await page.mouse.move(caixaOrigem!.x + 60, caixaOrigem!.y + caixaOrigem!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(caixaDestino!.x + caixaDestino!.width / 2, caixaDestino!.y + caixaDestino!.height / 2, { steps: 8 });
+    const ficha = page.locator('.todo-drag-chip');
+    await expect(ficha).toBeVisible();
+    await expect(ficha).toContainText(arrastadaDia);
+    await expect(ficha).toContainText(`→ `);
+    await expect(ficha).toContainText(`${dd}/${mm}`);
+    const caixaFicha = await ficha.locator('.todo-drag-chip-body').boundingBox();
+    expect(caixaFicha!.width).toBeLessThan(280);
+    await page.mouse.up();
+
+    await expect(page.getByRole('checkbox', { name: arrastadaDia })).toHaveCount(0);
+    await expect(nav.locator('time')).toHaveAttribute('datetime', diaOrigem);
+
+    await faixa.getByRole('button', { name: new RegExp(`${dd}/${mm}/${yyyy}`) }).click();
+    await expect(page.getByRole('checkbox', { name: arrastadaDia })).toBeVisible();
+
+    await page.reload();
+    await page.getByLabel('Data planejada').fill(diaOrigem);
+    await expect(page.getByRole('checkbox', { name: arrastadaDia })).toHaveCount(0);
+    await page.getByLabel('Data planejada').fill(dataDestinoIso);
+    await expect(page.getByRole('checkbox', { name: arrastadaDia })).toBeVisible();
+  });
+
+  await test.step('na Semana, arrasta uma tarefa de uma coluna para outra e persiste ao recarregar', async () => {
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
+    await expect(page.locator('.week-day')).toHaveCount(7);
+
+    await campo.fill(arrastadaSemana);
+    await campo.press('Enter');
+    const origem = page.locator('.week-day').filter({ has: page.locator(`time[datetime="${dataDestinoIso}"]`) });
+    const destino = page.locator('.week-day').filter({ has: page.locator(`time[datetime="${diaOrigem}"]`) });
+    const itemSemana = origem.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: arrastadaSemana }) });
+    await expect(itemSemana).toBeVisible();
+
+    await itemSemana.dragTo(destino);
+    await expect(origem.getByRole('checkbox', { name: arrastadaSemana })).toHaveCount(0);
+    await expect(destino.getByRole('checkbox', { name: arrastadaSemana })).toBeVisible();
+
+    await page.reload();
+    await page.getByLabel('Data planejada').fill(diaOrigem);
+    await page.getByRole('button', { name: 'Semana', exact: true }).click();
+    const origemApos = page.locator('.week-day').filter({ has: page.locator(`time[datetime="${dataDestinoIso}"]`) });
+    const destinoApos = page.locator('.week-day').filter({ has: page.locator(`time[datetime="${diaOrigem}"]`) });
+    await expect(origemApos.getByRole('checkbox', { name: arrastadaSemana })).toHaveCount(0);
+    await expect(destinoApos.getByRole('checkbox', { name: arrastadaSemana })).toBeVisible();
   });
 });
