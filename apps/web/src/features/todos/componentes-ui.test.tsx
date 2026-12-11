@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { render } from '../../test-utils';
 import { localDate } from './filter-store';
+import { Button } from '../../components/ui/button';
 import { TodosPanel } from './todos-panel';
 
 function todo(id: number, title: string, options: Partial<Todo> = {}): Todo {
@@ -228,4 +229,15 @@ it('CA-8: apertar e mover o ponteiro sobre o seletor de importância não abre a
     vi.useRealTimers();
     Reflect.deleteProperty(document, 'elementFromPoint');
   }
+});
+
+it('CA-1: o Button vira type="button" por padrão e mantém o type informado', () => {
+  render(
+    <>
+      <Button>Padrão</Button>
+      <Button type="submit">Enviar</Button>
+    </>,
+  );
+  expect(screen.getByRole('button', { name: 'Padrão' })).toHaveAttribute('type', 'button');
+  expect(screen.getByRole('button', { name: 'Enviar' })).toHaveAttribute('type', 'submit');
 });

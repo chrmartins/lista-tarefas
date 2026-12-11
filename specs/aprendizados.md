@@ -37,19 +37,19 @@
 - [TESTE-10 · implementar] Depois de mudar o `schema.prisma`, rode `pnpm exec prisma generate` em `apps/api` (o `db:migrate` com `--name` regerou só a migração; o cliente em `src/generated` precisou ser regerado para os testes enxergarem a coluna).
 - [TESTE-12 · implementar] O hook de segurança do fluxo bloqueia comandos Bash com o texto de acesso à tecla do evento (falso positivo de "segredo"): crie esses arquivos com a ferramenta Write. `pnpm test:e2e --repeat-each=2 jornada` repassa os argumentos ao Playwright.
 - [TESTE-12 · implementar] limpar globals.css (sem camada, vence as utilidades): só tire declaração de valor idêntico à da utilidade; `font: inherit` zera o `font-weight` da utilidade, então fica. Prove com despejo de getComputedStyle antes/depois num spec Playwright temporário (mock de /api/todos, mouse e toque, 375 e 1280 px).
+- [TESTE-14 · implementar] `@media (pointer: coarse)` sem camada perde para a base posterior da mesma classe: o bloco de toque fica depois das bases no `globals.css` (regra no web-next).
+- [TESTE-14 · verificar] Para ver um teste de alvo de toque falhar, zere a regra de toque no CSS, rode o teste e restaure; com `expect.soft` cada botão que falha aparece na saída.
+- [TESTE-14 · implementar] `String(x)` sobre `RequestInfo | URL | BodyInit` dispara `no-base-to-string`: tipe o argumento do mock de fetch (`string`, `URL`, `Request`) e leia `init.body` só quando for `string`.
+- [TESTE-14 · verificar] Para conferir o lint sem o cache do Turbo, rode `TURBO_FORCE=true pnpm lint`.
 
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.
 - [TESTE-4 · implementar] `apps/e2e/tests/acessibilidade.spec.ts` já mede estilos e animação no navegador; avaliar cobertura apropriada em componente e inspeção visual.
-- [TESTE-5 · revisar] 4 warnings de lint `no-base-to-string` já existentes na base: `apps/web/src/features/todos/agenda-criacao.test.tsx` (linhas 13, 79, 96: `init.body`) e `agenda-semana.test.tsx` (linha 151: `url`); tipar o mock de fetch ou usar `String(...)` explícito.
 - [TESTE-5 · implementar] CA-11 lê cores computadas como RGB: use hex nos tokens de hover (color-mix vira oklab e quebra a medição).
 - [TESTE-7 · implementar] `pnpm test`/`test:acceptance` da raiz sobem o e2e em 3000/3001 por padrão (ocupadas no dev): rode com `WEB_PORT=3100 API_PORT=3101`.
 - [TESTE-7 · implementar] text-decoration (risco de .is-done) atravessa filhos flex do li; só `float` no filho interrompe a propagação em Chromium (inline-flex, overflow, contain não).
 - [TESTE-7 · implementar] `getByRole('region')` casa também o Card "Suas tarefas"; filtre por name /^Detalhes de/. Sem @testing-library/user-event: Enter/Espaço em botão só no e2e.
-- [TESTE-10 · implementar] apps/web/src/features/todos/agenda-criacao.test.tsx e agenda-semana.test.tsx: 4 avisos do oxlint (no-base-to-string) já existentes, sem erros
 - [TESTE-11 · implementar] com relógio falso e shouldAdvanceTime, `await act(...)` entre o avanço e a conferência deixa o relógio real andar e dispara o timer antes da hora (flaky só na suíte inteira): chame `advance(299)` sem await e confira na hora.
 - [TESTE-12 · implementar] Select shadcn com w-full/min-h-[3.2rem] estoura a linha em 320px: na linha da tarefa passe className="w-auto min-h-0" (utilidade vence só onde globals.css não define).
-- [TESTE-12 · implementar] apps/web/src/app/globals.css: o bloco `@media (pointer: coarse)` pede 32 px para `.todo-details-button` (DESIGN.md), mas a regra base (`min-width/min-height: 24px`, vem depois) vence: no toque o botão fica com 24 px.
-- [TESTE-12 · revisar] `apps/web/src/components/ui/button.tsx` importa `Slot` de `@radix-ui/react-slot` só para a prop `asChild`, que nenhum componente usa; já vinha da base (`f5d189e`). Avaliar se vale remover a dependência ou usar `asChild` de fato.
 - [TESTE-13 · implementar] a linha do Dia ficou transparente: testes que leem `getComputedStyle(li).backgroundColor` medem contra preto; suba até o fundo com alfa > 0.
