@@ -7,11 +7,17 @@ Monorepo pnpm/Turborepo para uma lista de tarefas. Node 22 (`.nvmrc`), pnpm 10.1
 ## Estrutura
 
 - `apps/api/src/`: módulos, controllers e services Nest (`prisma/` tem o `PrismaService`; `generated/` é o cliente Prisma, gerado e ignorado pelo git); `apps/api/prisma/`: schema e migrações; `apps/api/scripts/`: preparo dos bancos de teste; `apps/api/test/`: testes HTTP de aceite.
-- `apps/web/src/app/`: rotas e layout Next; `apps/web/src/features/`: UI e hooks por funcionalidade.
+- `apps/web/src/app/`: rotas e layout Next; `apps/web/src/domains/<domínio>/`: UI e hooks por domínio (ver abaixo); `apps/web/src/components/` e `lib/`: o que serve a mais de um domínio (`components/ui` é a biblioteca de UI, `menu-button`, `lib/dates.ts`).
 - `apps/e2e/tests/`: testes Playwright contra web e API compilados.
 - `packages/contracts/src/`: tipos compartilhados; publique novos tipos por `index.ts`.
 - `.github/skills/`: guias reutilizáveis de implementação.
 - `specs/<card>/`: especificações do fluxo SDD (ver a skill `sdd-spec`).
+
+Web, por domínio (`apps/web/src/`):
+
+- `domains/<d>/`: um domínio (`todos`, `health`). Subpastas por assunto (em `todos`: `agenda/`, `tarefa/`, `criar/`, `busca/`, `arrastar/`, `aviso/`, `dados/`, `estado/`, `lib/`), `index.ts` com só o que o resto do app usa e `tests/` para os testes que montam o painel inteiro. Teste de um arquivo só fica ao lado dele (`linkify.test.ts`).
+- Importação: dentro do domínio, caminhos relativos; para fora (`components/`, `lib/`, outro domínio), alias `@/`. Um domínio importa de `components/`, `lib/` e de outro domínio só pelo `index.ts`; `app/` importa de um domínio só pelo `index.ts`; `components/` e `lib/` nunca importam de `domains/`. `domains/estrutura.test.ts` confere essas regras e os limites de tamanho dos arquivos.
+- Código que serve a mais de um domínio sobe para `components/` (UI) ou `lib/` (funções, como `lib/dates.ts`).
 
 ## Comandos
 
@@ -40,6 +46,7 @@ Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contrac
 - TypeScript estrito e módulos ESM; imports relativos no backend usam extensão `.js`.
 - API: controllers fazem o mapeamento HTTP; regra e validação ficam nos services. Use exceções Nest para erros HTTP.
 - Web: componentes por feature, hooks para estado/IO, mensagens de erro visíveis e controles acessíveis (`label`, `role`, estados ARIA).
+- CSS web: `globals.css` só com tokens, base e o compartilhado; o CSS de cada domínio fica em `domains/<d>/<d>.css`, importado pelo próprio domínio e começando com `@reference "tailwindcss/theme.css";` (sem a diretiva o Tailwind não processa o arquivo e as alternativas `@supports` de `color-mix` somem do build), com `./globals.css` antes de `./providers` no `layout.tsx` (cascata sem camada, vale a ordem); blocos de toque (`pointer: coarse`) vêm depois das bases.
 - Compartilhe tipos de request/response via `@lista-tarefas/contracts`; valide entradas em runtime na API.
 - Mantenha nomes e mensagens de interface em português. Use testes próximos à unidade em `src/` e testes HTTP em `test/`.
 

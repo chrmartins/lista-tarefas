@@ -1,6 +1,6 @@
 # Regras de design
 
-Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia antes de criar ou mudar UI em `apps/web`. Os tokens ficam em `apps/web/src/app/globals.css` (`:root`).
+Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia antes de criar ou mudar UI em `apps/web`. Os tokens ficam em `apps/web/src/app/globals.css` (`:root`); as regras das tarefas, em `apps/web/src/domains/todos/todos.css` (todo CSS de domínio começa com `@reference "tailwindcss/theme.css";`, senão o Tailwind não o processa e as alternativas `@supports` de `color-mix` somem do build).
 
 Origem de cada regra (no comentário abaixo dela):
 
@@ -24,7 +24,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Com algum filtro ativo e o menu fechado, o botão mostra quantos (`Filtros 2`, nome acessível "Filtros (2 ativos)").**
   Por quê: a lista pode estar filtrada sem que os filtros estejam à vista.
   <!-- revisão 2026-12 -->
-- **Menus (`MenuButton`, `apps/web/src/features/todos/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
+- **Menus (`MenuButton`, `apps/web/src/components/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
   Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
   <!-- revisão 2026-12 -->
 - **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (caramelo); hoje fica em caramelo no texto; dia sem tarefas não mostra o zero.**
@@ -41,7 +41,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Componentes de base
 
-- **Botões, campos, caixa de seleção e avisos vêm de `apps/web/src/components/ui/`: `Button` (variantes `add`, `filter`, `ghost`, `destructive`; tamanho `icon`), `Input`, `Select`, `Textarea`, `Checkbox` e `Alert` (`data-slot` em cada um; o papel do aviso vem da prop `role`). Eles dão borda, raio, cor e fundo; o `globals.css` guarda só o que é da tela (layout, foco, toque, hover, `:active`). Não repita no CSS o que a utilidade do componente já declara.**
+- **Botões, campos, caixa de seleção e avisos vêm de `apps/web/src/components/ui/`: `Button` (variantes `add`, `filter`, `ghost`, `destructive`; tamanho `icon`), `Input`, `Select`, `Textarea`, `Checkbox` e `Alert` (`data-slot` em cada um; o papel do aviso vem da prop `role`). Eles dão borda, raio, cor e fundo; o `todos.css` guarda só o que é da tela (layout, foco, toque, hover, `:active`). Não repita no CSS o que a utilidade do componente já declara.**
   Por quê: o estilo fica numa fonte só; regra sem camada vence a utilidade do Tailwind, então uma declaração repetida no CSS esconde uma mudança feita no componente.
   <!-- TESTE-12 -->
 

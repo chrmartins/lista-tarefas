@@ -20,7 +20,7 @@ description: Ensina a checar contraste, foco e estados marcados da interface web
 
 - Contraste, foco e teclado no navegador: `apps/e2e/tests/acessibilidade.spec.ts`
 - Tokens de cor e foco: `apps/web/src/app/globals.css`
-- Marcas decorativas e estados de filtro: `apps/web/src/features/todos/todos-panel.tsx`
+- Marcas decorativas e estados de filtro: `apps/web/src/domains/todos/todos-panel.tsx`
 
 ## Evite
 

@@ -1,0 +1,27 @@
+{
+  "card": "TESTE-15",
+  "base": "9df0987be85f2dcf681e4b234494238a62a57773",
+  "specs": [
+    "01-pastas-por-dominio",
+    "02-arquivos-grandes",
+    "03-css-por-dominio"
+  ],
+  "spec": "03-css-por-dominio",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance (:api, :e2e); exige pnpm db:up antes"
+    },
+    "portas": "WEB_PORT=3100 API_PORT=3101 (livres; a 3001 está com a API do dev server do desenvolvedor)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-12T16:07:23Z"
+}
