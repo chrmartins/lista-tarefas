@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 const appDir = __dirname;
 const srcDir = join(appDir, '..');
-const css = readFileSync(join(appDir, 'globals.css'), 'utf8');
+const globalCss = readFileSync(join(appDir, 'globals.css'), 'utf8');
+const todosCss = readFileSync(join(srcDir, 'domains/todos/todos.css'), 'utf8');
+/** Os dois arquivos juntos: o que as regras de limpeza (hex, peso) medem. */
+const css = `${globalCss}\n${todosCss}`;
 const read = (relative: string) => readFileSync(join(srcDir, relative), 'utf8');
 
 /** Todo o código-fonte TSX do web, sem os testes: o que o navegador de fato monta. */
@@ -16,7 +19,7 @@ function tsxSources(dir: string): string[] {
   });
 }
 
-/** Hex soltos (fora de `:root` e de comentários) em `globals.css` na base (`f5d189e`). */
+/** Hex soltos (fora de `:root` e de comentários) (somados `globals.css` e `todos.css`) na base (`f5d189e`). */
 const BASE_LOOSE_HEX = 8;
 
 /** Classes que existiam só no CSS (nenhum componente as usa): saíram com a limpeza. */
@@ -24,30 +27,30 @@ const REMOVED_CLASSES = ['todo-delete-button'];
 
 /**
  * Seletores do arrasto que nunca podem sair: o DOM renderizado só tem esses atributos e classes
- * durante o gesto, então o teste confere o código-fonte. `css` é o texto no `globals.css`;
+ * durante o gesto, então o teste confere o código-fonte. `css` é o texto no `todos.css`;
  * `code` é como o TS/TSX escreve o mesmo gancho (nem sempre é o texto do CSS).
  */
 const DRAG_HOOKS: Array<{ css: string; file: string; code: string }> = [
-  { css: 'body[data-todo-dragging', file: 'features/todos/use-todo-drag.ts', code: 'todoDragging' },
-  { css: '.todo-item[data-draggable', file: 'features/todos/todo-item.tsx', code: 'data-draggable' },
-  { css: '.todo-item[data-dragging', file: 'features/todos/todo-item.tsx', code: 'data-dragging' },
-  { css: '.day-strip-day[data-drop-target', file: 'features/todos/day-strip.tsx', code: 'data-drop-target' },
-  { css: '.day-strip-day[data-drop-over', file: 'features/todos/day-strip.tsx', code: 'data-drop-over' },
-  { css: '.day-navigation .day-strip-day[data-drop-target', file: 'features/todos/day-strip.tsx', code: 'data-drop-target' },
-  { css: '.day-navigation .day-strip-day[data-drop-over', file: 'features/todos/day-strip.tsx', code: 'data-drop-over' },
-  { css: '.week-day[data-drop-target', file: 'features/todos/week-grid.tsx', code: 'data-drop-target' },
-  { css: '.week-day[data-drop-over', file: 'features/todos/week-grid.tsx', code: 'data-drop-over' },
-  { css: '.todo-drag-chip-body', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip-body' },
-  { css: '.todo-drag-chip-title-row', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip-title-row' },
-  { css: '.todo-drag-chip-high', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip-high' },
-  { css: '.todo-drag-chip-title {', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip-title' },
-  { css: '.todo-drag-chip-target', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip-target' },
-  { css: '.todo-drag-chip[data-phase', file: 'features/todos/todo-drag-chip.tsx', code: 'data-phase' },
-  { css: '.todo-drag-chip[data-has-target', file: 'features/todos/todo-drag-chip.tsx', code: 'data-has-target' },
-  { css: '.todo-drag-chip {', file: 'features/todos/todo-drag-chip.tsx', code: 'todo-drag-chip' },
+  { css: 'body[data-todo-dragging', file: 'domains/todos/arrastar/use-todo-drag.ts', code: 'todoDragging' },
+  { css: '.todo-item[data-draggable', file: 'domains/todos/tarefa/todo-item.tsx', code: 'data-draggable' },
+  { css: '.todo-item[data-dragging', file: 'domains/todos/tarefa/todo-item.tsx', code: 'data-dragging' },
+  { css: '.day-strip-day[data-drop-target', file: 'domains/todos/agenda/day-strip.tsx', code: 'data-drop-target' },
+  { css: '.day-strip-day[data-drop-over', file: 'domains/todos/agenda/day-strip.tsx', code: 'data-drop-over' },
+  { css: '.day-navigation .day-strip-day[data-drop-target', file: 'domains/todos/agenda/day-strip.tsx', code: 'data-drop-target' },
+  { css: '.day-navigation .day-strip-day[data-drop-over', file: 'domains/todos/agenda/day-strip.tsx', code: 'data-drop-over' },
+  { css: '.week-day[data-drop-target', file: 'domains/todos/agenda/week-grid.tsx', code: 'data-drop-target' },
+  { css: '.week-day[data-drop-over', file: 'domains/todos/agenda/week-grid.tsx', code: 'data-drop-over' },
+  { css: '.todo-drag-chip-body', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip-body' },
+  { css: '.todo-drag-chip-title-row', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip-title-row' },
+  { css: '.todo-drag-chip-high', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip-high' },
+  { css: '.todo-drag-chip-title {', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip-title' },
+  { css: '.todo-drag-chip-target', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip-target' },
+  { css: '.todo-drag-chip[data-phase', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'data-phase' },
+  { css: '.todo-drag-chip[data-has-target', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'data-has-target' },
+  { css: '.todo-drag-chip {', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip' },
 ];
 
-describe('globals.css depois da limpeza', () => {
+describe('CSS depois da limpeza (globals.css + todos.css)', () => {
   it('CA-3: não guarda seletor removido e mantém todo o CSS do arrasto citado no código', () => {
     const tsx = tsxSources(srcDir).join('\n');
     for (const name of REMOVED_CLASSES) {
@@ -55,10 +58,10 @@ describe('globals.css depois da limpeza', () => {
       expect(tsx, `${name} no TSX`).not.toContain(name);
     }
 
-    expect(css).toContain('@keyframes drag-chip-lift');
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.day-strip-day\[data-drop-over\]/);
+    expect(todosCss).toContain('@keyframes drag-chip-lift');
+    expect(todosCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.day-strip-day\[data-drop-over\]/);
     for (const hook of DRAG_HOOKS) {
-      expect(css, `${hook.css} em globals.css`).toContain(hook.css);
+      expect(todosCss, `${hook.css} em todos.css`).toContain(hook.css);
       expect(read(hook.file), `${hook.code} em ${hook.file}`).toContain(hook.code);
     }
   });
@@ -70,5 +73,28 @@ describe('globals.css depois da limpeza', () => {
 
     const pesos = [...css.matchAll(/font-weight:\s*(\d+)/g)].map((match) => Number(match[1]));
     expect(pesos.filter((peso) => peso > 600)).toEqual([]);
+  });
+
+  it('CA-5: globals.css não tem seletor de tarefa e o layout importa globals.css antes de providers', () => {
+    const semComentarios = globalCss.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(semComentarios).not.toMatch(/\.(todo|day-|week-|month-|agenda|menu|search|notice|filter)[\w-]*/);
+
+    const layout = readFileSync(join(appDir, 'layout.tsx'), 'utf8');
+    const imports = [...layout.matchAll(/^import .*?['"](.+?)['"];?$/gm)].map((match) => match[1]);
+    const globals = imports.indexOf('./globals.css');
+    expect(globals).toBeGreaterThan(-1);
+    expect(imports.indexOf('./providers')).toBeGreaterThan(globals);
+    expect(imports.filter((path) => path.includes('domains/') || (path.endsWith('.css') && path !== './globals.css'))).toEqual([]);
+  });
+
+  it('CA-7: todo CSS de domínio começa com @reference "tailwindcss/theme.css";', () => {
+    const domainsDir = join(srcDir, 'domains');
+    const files = readdirSync(domainsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .flatMap((entry) => readdirSync(join(domainsDir, entry.name)).filter((name) => name.endsWith('.css')).map((name) => join(entry.name, name)));
+    expect(files).toContain(join('todos', 'todos.css'));
+    for (const file of files) {
+      expect(readFileSync(join(domainsDir, file), 'utf8'), file).toMatch(/^@reference "tailwindcss\/theme\.css";\n/);
+    }
   });
 });

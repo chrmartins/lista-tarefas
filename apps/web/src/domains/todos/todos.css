@@ -1,0 +1,2140 @@
+@reference "tailwindcss/theme.css";
+/* Cartão sem borda nem sombra: as tarefas (superfície) aparecem sobre o fundo. */
+.todos-card {
+  border-color: transparent;
+  background: var(--color-backdrop);
+  box-shadow: none;
+}
+
+.todo-form {
+  margin-block: var(--space-4);
+}
+
+/* Barra: Dia/Semana/Mês à esquerda; mês/ano e Filtros (menus) à direita. Quebra na ordem do HTML. */
+.agenda-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.agenda-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.day-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.day-navigation[data-view="Dia"] {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.day-strip-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.day-strip-row .today-button {
+  padding-inline: var(--space-3);
+}
+
+.icon-button {
+  min-width: 2.4rem;
+  line-height: 1.2;
+}
+
+.day-strip {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(7, minmax(4.5rem, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.day-strip-day {
+  /* Altura do campo de texto: dia da semana e número à esquerda, contagem e ▲ à direita. */
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "weekday . count"
+    "number  . high";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: 0;
+  min-width: 0;
+  min-height: 3.5rem; /* ≈ 45 px, a altura do campo de texto */
+  padding: 0.15rem var(--space-3);
+  text-align: left;
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .day-strip-day:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.day-strip-day[data-today] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.day-strip-day[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.day-strip-day:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.day-strip-weekday {
+  grid-area: weekday;
+  font-size: var(--type-caption);
+  line-height: 1.1;
+  font-weight: var(--weight-strong);
+  text-transform: uppercase;
+  /* Caixa-alta pequena pede espaçamento positivo para ler bem. */
+  letter-spacing: 0.04em;
+}
+
+.day-strip-number {
+  grid-area: number;
+  font-size: 1.25rem;
+  font-weight: var(--weight-strong);
+  line-height: 1;
+}
+
+.day-strip-count {
+  grid-area: count;
+  justify-self: end;
+  line-height: 1;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-strip-high {
+  grid-area: high;
+  justify-self: end;
+  padding: 0 0.3rem;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--weight-strong);
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-high {
+  color: var(--color-primary);
+  background: var(--color-on-primary);
+}
+
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.view-switch button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.day-navigation button {
+  font: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+.day-navigation .day-strip-day {
+  /* Vence o padding genérico dos botões da navegação, para caber na altura do campo. */
+  padding: 0.15rem var(--space-3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .day-navigation button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+
+  /* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
+  .day-navigation .day-strip-day[aria-pressed="true"]:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
+}
+
+/* Resposta ao apertar (toque e mouse), sem esperar soltar. */
+.day-navigation button,
+.view-switch button,
+.month-day,
+.todo-details-button,
+.todo-edit-actions button,
+.todo-edit-button {
+  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.day-navigation button:active:not(:disabled),
+.view-switch button:active:not(:disabled),
+.month-day:active,
+.todo-details-button:active:not(:disabled),
+.todo-edit-actions button:active:not(:disabled),
+.todo-edit-button:active {
+  transform: scale(0.97);
+}
+
+.day-navigation button:disabled,
+.view-switch button:disabled,
+.todo-filters button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Campos: fundo próprio e borda discreta. */
+.todo-form input[type="date"],
+.todo-form select,
+.priority-filter select,
+.todo-item select {
+  padding: var(--space-2) var(--space-3);
+}
+
+.day-navigation time {
+  font-weight: var(--weight-strong);
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.week-day {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+}
+
+.week-day h4 {
+  display: grid;
+  gap: 0.15rem;
+  min-height: 3.2rem;
+  margin: 0 0 var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-surface);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.week-day h4 span {
+  text-transform: capitalize;
+}
+
+.week-day h4 time {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.week-day-list {
+  gap: var(--space-2);
+}
+
+.week-day-list .todo-item {
+  /* Coluna estreita: título ao lado da caixa em toda a largura; ações embaixo, à direita. */
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.3rem 0.4rem;
+  padding: var(--space-2);
+  font-size: 0.9rem;
+}
+
+.week-day-list .todo-item {
+  position: relative;
+  min-height: 0;
+  background: var(--color-surface);
+}
+
+.week-day-list .todo-actions {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 0;
+}
+
+/* Com mouse, na Semana: sem Alta nem descrição, as ações não reservam uma linha; aparecem
+   sobre o canto da tarefa no hover ou no foco. */
+@media (hover: hover) and (pointer: fine) {
+  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+  }
+
+  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) .todo-details-button {
+    background: var(--color-surface-hover);
+  }
+
+  /* Só na Semana (coluna estreita) Detalhes sem descrição e Média/Baixa seguem aparecendo no hover ou no foco. */
+  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-details-button:not([data-has-description]),
+  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-actions select:not([data-priority="alta"]) {
+    opacity: 0;
+  }
+}
+
+.week-day-list .todo-item input[type="checkbox"] {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.week-day-list .todo-overdue-label {
+  font-size: 0.66rem;
+  white-space: normal;
+}
+
+.week-day-empty {
+  margin: 0;
+  color: var(--color-faint);
+  font-size: var(--type-small);
+}
+
+.week-empty-note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-weight: var(--weight-label);
+}
+
+.month-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-weight: var(--weight-label);
+}
+
+.month-picker label {
+  display: grid;
+  gap: var(--space-1, 0.25rem);
+  font-size: 0.9rem;
+}
+
+.month-picker select {
+  min-width: 10rem;
+}
+
+.month-picker .month-year {
+  width: 6rem;
+  flex: none;
+  text-align: center;
+}
+
+/* Mesma altura dos botões da barra (filtros e Dia/Semana/Mês). */
+.month-picker select,
+.month-picker .month-year,
+.priority-filter select {
+  box-sizing: border-box;
+  height: 2.55rem;
+  min-height: 2.55rem;
+  padding-block: 0.45rem;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+.month-picker label,
+.priority-filter {
+  align-items: center;
+}
+
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.month-weekday {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-strong);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.month-day {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 5.5rem;
+  padding: var(--space-2);
+  font: inherit;
+  text-align: left;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .month-day:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.month-day[data-today] {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.month-day-number {
+  font-weight: var(--weight-strong);
+}
+
+.month-day-count {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-day-high {
+  width: fit-content;
+  padding: 0 0.3rem;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--weight-strong);
+}
+
+.month-legend {
+  margin: var(--space-3) 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.priority-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-label);
+}
+
+/* Ações da linha (Detalhes e selo): coluna própria, sem encolher. */
+.todo-actions {
+  grid-column: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 1.875rem; /* altura da caixa: alinha com a primeira linha do título */
+}
+
+/* Selo de importância: select nativo com aparência de selo; ao tocar abre a lista. */
+.todo-item select {
+  appearance: none;
+  field-sizing: content;
+  flex: 0 0 auto;
+  min-width: 3.6rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Selos: Alta em destaque, Média no campo, Baixa no fundo da página (sem borda). */
+.todo-item select[data-priority="alta"] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-color: transparent;
+  /* ▲ como na faixa e no Mês (decorativo: não altera valor nem nome acessível). */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1 9.5 9h-9z' fill='%23212433'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0.5rem center;
+  background-size: 0.6rem 0.6rem;
+  padding-inline-start: 1.4rem;
+}
+
+.todo-item select[data-priority="media"] {
+  color: var(--color-ink);
+  background: var(--color-field);
+  border-color: transparent;
+}
+
+.todo-item select[data-priority="baixa"] {
+  color: var(--color-muted);
+  background: var(--color-canvas);
+  border-color: transparent;
+}
+
+.day-navigation button:focus-visible,
+.todo-form select:focus-visible,
+.priority-filter select:focus-visible,
+.todo-item select:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-form label {
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.todo-form-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.todo-form-row input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.todo-form input[type="date"],
+.todo-form select {
+  flex: 0 0 auto;
+  /* Mesma altura do campo de texto e do Adicionar. */
+  align-self: stretch;
+  min-height: 3.2rem;
+}
+
+.todo-form input[type="text"] {
+  /* Mantém a legibilidade e, com fonte padrão de 16px, evita zoom automático no iOS. */
+  font-size: 1.25rem;
+  transition: border-color var(--duration-fast), background-color var(--duration-normal), box-shadow var(--duration-fast);
+}
+
+.todo-form input[type="text"]::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.todo-form input[type="text"]:focus-visible {
+  /* Uma linha só: o contorno de 2 px fica sobre a própria borda do campo. */
+  border-color: var(--color-focus);
+  box-shadow: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.add-button {
+  flex: 0 0 auto;
+  transition: background-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+.add-button span {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add-button:hover:not(:disabled) {
+    border-color: var(--color-primary-hover);
+    color: var(--color-on-primary);
+    background: var(--color-primary-hover);
+    box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
+  }
+}
+
+.add-button:active:not(:disabled),
+.todo-filters button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.add-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.todo-error {
+  margin: var(--space-3) 0 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-line));
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-surface);
+}
+
+.list-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.task-count {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.todo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.todo-filters button {
+  transition: color var(--duration-fast), background-color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-filters button:hover:not(:disabled) {
+    background: var(--color-surface-hover);
+  }
+}
+
+.todo-filters button[aria-pressed="true"] {
+  border-color: var(--color-line);
+  color: var(--color-ink);
+  background: var(--color-field);
+}
+
+.filter-selected-mark {
+  font-weight: 600;
+  line-height: 1;
+}
+
+.todo-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-item {
+  /*
+   * Grade: caixa | título | ações. O título é texto direto do <li> (item anônimo da grade) e
+   * fica sempre na coluna flexível: um título longo quebra ao lado da caixa, sem empurrar a
+   * caixa e as ações para linhas soltas. As ações vêm logo depois do título no HTML; o selo
+   * de atraso e o painel ficam sob o título.
+   */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.35rem var(--space-row);
+  min-height: 3.4rem;
+  padding: var(--space-row) var(--space-4);
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  text-decoration-color: transparent;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1.5px;
+  transition: background-color var(--duration-normal), border-color var(--duration-normal), color var(--duration-normal), opacity var(--duration-normal), text-decoration-color 280ms var(--ease-out), transform var(--duration-normal);
+}
+
+.todo-overdue-label {
+  grid-column: 2;
+  justify-self: start;
+  align-self: center;
+  padding: 0.18rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--color-primary);
+  background: transparent;
+  font-size: 0.72rem;
+  font-weight: var(--weight-label);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Dia: cinza neutro discreto sobre o fundo escuro (TESTE-13). */
+  .todo-item:hover:not(.is-exiting) {
+    background: color-mix(in srgb, var(--color-ink) 8%, var(--color-backdrop));
+  }
+
+  /* Semana: mantém o hover azul da superfície. */
+  .week-day-list .todo-item:hover:not(.is-exiting) {
+    background: var(--color-surface-hover);
+  }
+}
+
+.todo-item.is-entering {
+  animation: todo-enter 360ms var(--ease-out) both;
+}
+
+.todo-item.is-exiting {
+  pointer-events: none;
+  animation: todo-exit 220ms var(--ease-out) both;
+}
+
+.todo-item input[type="checkbox"] {
+  position: relative;
+  flex: 0 0 auto;
+  width: 1.875rem;
+  height: 1.875rem;
+  margin: 0.12rem 0 0;
+  appearance: none;
+  border: 1.5px solid var(--color-faint);
+  border-radius: 0.38rem;
+  color: var(--color-on-primary);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color var(--duration-fast), background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast);
+}
+
+.todo-item input[type="checkbox"]::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-on-primary);
+  content: "✓";
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: scale(0.35) rotate(-18deg);
+  transition: opacity var(--duration-fast), transform var(--duration-fast) var(--ease-out);
+}
+
+.todo-item input[type="checkbox"]:checked {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.todo-item input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: scale(1) rotate(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-item input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 15%, transparent);
+  }
+}
+
+.todo-item input[type="checkbox"]:active:not(:disabled) {
+  transform: scale(0.91);
+}
+
+.todo-item input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.todo-item input[type="checkbox"]:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.todo-item.is-done {
+  color: var(--color-muted);
+  text-decoration-color: var(--color-muted);
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-6) var(--space-3) var(--space-5);
+  text-align: center;
+}
+
+.empty-art {
+  width: 7.5rem;
+  height: 5.65rem;
+  margin-bottom: var(--space-3);
+}
+
+.empty-art-shadow {
+  fill: var(--color-surface);
+}
+
+.empty-art-paper {
+  fill: var(--color-surface);
+  stroke: var(--color-faint);
+  stroke-width: 2;
+}
+
+.empty-art-fold {
+  fill: none;
+  stroke: var(--color-faint);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.empty-art-line {
+  fill: none;
+  stroke: var(--color-faint);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.empty-art-spark {
+  fill: var(--color-primary);
+}
+
+.empty-art-mark {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.empty-state p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.empty-state > span {
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+.filtered-empty {
+  padding-block: var(--space-5);
+}
+
+.filtered-empty .empty-art {
+  width: 6rem;
+  height: 4.5rem;
+}
+
+.loading-area {
+  padding-block: var(--space-2);
+}
+
+.loading-label {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.todo-skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.4rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-row i,
+.skeleton-row b {
+  display: block;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-muted) 20%, var(--color-backdrop));
+  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton-row i {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.skeleton-row b {
+  width: min(68%, 20rem);
+  height: 0.7rem;
+}
+
+.update-error,
+.load-error {
+  margin-top: var(--space-4);
+}
+
+@keyframes todo-enter {
+  from { opacity: 0; transform: translateY(0.65rem) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes todo-exit {
+  to { opacity: 0; transform: translateX(0.6rem) scale(0.985); }
+}
+
+@keyframes skeleton-pulse {
+  from { opacity: 0.48; }
+  to { opacity: 0.95; }
+}
+
+@media (max-width: 480px) {
+  .page-shell {
+    width: min(100% - 1.25rem, 94rem);
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  }
+
+  .hero {
+    padding-inline: calc(0.25rem + 1px);
+  }
+
+  /* O cartão tem a cor do fundo: no celular a margem lateral fica só na página, e a lista ganha largura. */
+  .todos-card {
+    padding-inline: 0.25rem;
+  }
+
+  .day-strip {
+    /* Dia da semana e número à esquerda, contagem à direita: precisa de um pouco mais de largura. */
+    grid-template-columns: repeat(7, 5.6rem);
+    /* Rola na horizontal sem arrastar a página e para num dia inteiro. */
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .day-strip-day {
+    scroll-snap-align: center;
+  }
+
+  .todo-form-row {
+    flex-wrap: wrap;
+  }
+
+  .todo-form-row input[type="text"] {
+    flex: 1 1 100%;
+  }
+
+  [data-status] {
+    max-width: 8.5rem;
+    white-space: normal;
+  }
+
+  .add-button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 1100px) {
+  .week-grid {
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .week-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week-day h4 {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .month-grid {
+    gap: 0.2rem;
+  }
+
+  .month-day {
+    min-height: 3.6rem;
+    padding: 0.2rem;
+  }
+
+  .month-day-high {
+    font-size: 0.6rem;
+  }
+}
+
+/*
+ * Telas de toque. Campos com 16 px ou mais: abaixo disso o iOS dá zoom na página ao focar e
+ * não volta (a raiz é 80%, então 1rem = 12,8 px). Alvos pequenos da linha crescem para 32 px (selo e Detalhes) e 36 px (botões do painel).
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .todo-form input[type="date"],
+  .todo-form select,
+  .month-picker select,
+  .month-picker .month-year,
+  .priority-filter select,
+  .todo-edit-field input,
+  .todo-edit-field select,
+  .todo-edit-field textarea {
+    font-size: max(16px, 1em);
+  }
+
+  .todo-item select {
+    min-height: 32px;
+    padding-block: 0.1rem;
+    font-size: 16px;
+  }
+
+  .todo-actions {
+    min-height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Botão Detalhes (Button ghost icon): folha e seta; aberto, borda caramelo. Borda, raio, fundo e alvo mínimo vêm do Button. */
+.todo-details-button {
+  flex: 0 0 auto;
+  min-width: 24px;
+  min-height: 24px;
+  gap: 0.1rem;
+  padding: 0.2rem 0.3rem;
+  color: #8791a6;
+  font: inherit;
+}
+
+/* Toque: alvo de 32 px (DESIGN.md). Depois da base acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
+@media (pointer: coarse) {
+  .todo-details-button {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+.todo-details-button[data-has-description] {
+  color: var(--color-primary);
+}
+
+.todo-details-button[aria-expanded="true"] {
+  border-color: var(--color-primary);
+}
+
+.todo-details-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-details-button .chevron {
+  width: 0.6rem;
+  height: 0.6rem;
+  stroke-width: 1.6;
+}
+
+/* Painel de detalhes: abaixo da linha, alinhado ao título; a descrição rola e o rodapé fica fixo. */
+.todo-details {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 70vh;
+  max-height: 70dvh;
+  margin-top: calc(var(--space-row) - 0.35rem);
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: #262b3c;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  /* float não muda o layout num item de grade, mas impede o risco da tarefa concluída de atravessar o painel. */
+  float: left;
+  cursor: default;
+}
+
+.todo-details:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-body {
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.todo-description {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.todo-description.is-empty {
+  color: var(--color-muted);
+}
+
+.todo-description a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.todo-description a:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-details-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  /* 11 px (a raiz é 80%): rótulos e valores no mesmo tamanho e peso. */
+  font-size: 0.86rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.todo-details-footer dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem var(--space-4);
+  margin: 0;
+}
+
+.todo-details-footer div {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.todo-details-footer dt,
+.todo-details-footer dd {
+  margin: 0;
+}
+
+.todo-details-footer dd {
+  color: var(--color-ink);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Edição no painel: mesma linguagem da leitura (fundo #262b3c, traços de 1 px, fonte de 12 px). */
+.todo-edit {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.todo-edit-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.todo-edit-field {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.todo-edit-body > .todo-edit-field {
+  flex: 0 0 auto;
+}
+
+.todo-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.todo-edit-field input,
+.todo-edit-field select,
+.todo-edit-field textarea {
+  min-height: 24px;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #7b8498;
+  background: transparent;
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+.todo-edit-field textarea {
+  resize: vertical;
+  /* Cresce com o texto até cerca de 70% da altura da tela (como o painel) e só então rola. */
+  field-sizing: content;
+  min-height: 6rem;
+  max-height: calc(70dvh - 9rem);
+  white-space: pre-wrap;
+}
+
+/* Importância: mesmo seletor da criação (seta nativa, texto à esquerda), acima do selo `.todo-item select`. */
+.todo-item .todo-edit-field select {
+  appearance: auto;
+  field-sizing: fixed;
+  margin-left: 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #7b8498;
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: var(--color-field);
+  background-image: none;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.todo-edit-field select option {
+  color: #111;
+}
+
+.todo-edit-field input:focus-visible,
+.todo-edit-field select:focus-visible,
+.todo-edit-field textarea:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.todo-edit-field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.todo-edit-counter {
+  min-height: 1em;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  text-align: right;
+}
+
+.todo-edit-counter:empty {
+  display: none;
+}
+
+.todo-edit-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.todo-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.todo-edit-footer {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--color-line);
+}
+
+.todo-edit-actions button,
+.todo-edit-button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #7b8498;
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.todo-edit-actions button.todo-save-button {
+  min-height: 24px;
+  padding: 0.2rem 0.9rem;
+  border-color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Toque: botões do painel, da confirmação e do aviso de descarte com 36 px (DESIGN.md). Depois das bases acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
+@media (pointer: coarse) {
+  .todo-edit-actions button,
+  .todo-edit-button,
+  .todo-edit-actions button.todo-save-button {
+    min-height: 36px;
+  }
+}
+
+.todo-edit-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.todo-edit-actions button:focus-visible,
+.todo-edit-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Confirmação de exclusão no rodapé do painel: ocupa o lugar de Editar, numa linha só, à direita. */
+.todo-details-footer .todo-footer-confirm {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding-top: 0;
+  border-top: 0;
+  color: var(--color-ink);
+}
+
+.todo-details-footer .todo-footer-confirm p {
+  font-size: inherit;
+}
+
+.todo-edit-actions button.todo-confirm-delete {
+  border-color: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  color: var(--color-danger);
+}
+
+/* Só a largura do texto e do botão: o hover que pausa o aviso é sobre ele, não sobre a faixa toda da lista. */
+.todo-notice {
+  margin: var(--space-2) 0 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+/* Botão de texto (fantasma) no aviso: cor de destaque, 4,5:1+ sobre o fundo, alvo de 36 px. */
+.todo-notice-action {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--weight-medium);
+}
+
+.todo-notice-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.todo-notice-action:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-notice-action:not(:disabled):hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+}
+
+.todo-notice-error {
+  flex-basis: 100%;
+  color: var(--color-danger);
+}
+
+.todo-discard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.todo-discard p {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Lixeira da linha (Dia): ícone fantasma ao lado de Detalhes, sempre à vista; abre a mesma confirmação, abaixo da linha. */
+.todo-row-delete {
+  flex: 0 0 auto;
+  padding: 0.2rem;
+  color: var(--color-muted);
+  transition: opacity var(--duration-fast), color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.todo-row-delete svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.todo-row-delete:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-row-delete:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.todo-row-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.todo-row-confirm {
+  grid-column: 2 / -1;
+  align-items: flex-end;
+  margin-top: var(--space-2);
+  text-align: right;
+}
+
+.todo-row-confirm .todo-edit-actions {
+  justify-content: flex-end;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-row-delete:hover:not(:disabled) {
+    color: var(--color-danger);
+  }
+}
+
+@media (pointer: coarse) {
+  .todo-row-delete {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+/*
+ * ===== Visual limpo =====
+ * Menos moldura e menos botões à vista: controles fantasma (sem borda) onde o texto basta,
+ * um trilho só para Dia/Semana/Mês, mês/ano e filtros em menus, faixa de dias sem caixas,
+ * lista num bloco único com separadores e ações da linha que aparecem no hover.
+ */
+
+/* Status da API como texto discreto; a pílula colorida fica só para "indisponível". */
+[data-status],
+[data-status="ok"] {
+  padding-inline: 0;
+  background: transparent;
+}
+
+[data-status="unavailable"] {
+  padding-inline: 0.7rem;
+}
+
+/* Dia/Semana/Mês: controle segmentado (um trilho, o selecionado em caramelo). */
+.view-switch {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.view-switch button {
+  min-height: calc(2.55rem - 6px);
+  border-color: transparent;
+  border-radius: 4px;
+  background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .view-switch button[aria-pressed="false"]:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* Menus da barra (mês/ano e Filtros): botão fantasma e painel flutuante logo abaixo. */
+.menu {
+  position: relative;
+}
+
+.menu-button {
+  gap: 0.45rem;
+  min-height: 2.55rem;
+  padding: 0.45rem 0.8rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.menu-button[aria-expanded="true"] {
+  background: var(--color-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-button:hover {
+    background: var(--color-surface);
+  }
+}
+
+.menu-button:active {
+  transform: scale(0.97);
+}
+
+.menu-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.menu-chevron {
+  width: 0.65rem;
+  height: 0.65rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Quantos filtros estão ativos: a lista pode estar filtrada com o menu fechado. */
+.menu-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  box-shadow: 0 0.9rem 2.2rem rgb(var(--color-shadow) / 0.5);
+}
+
+.menu-panel .month-picker {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+
+.menu-panel .month-picker select {
+  min-width: 9.5rem;
+}
+
+.menu-panel .priority-filter select {
+  width: 100%;
+}
+
+/* Navegação: setas e "Hoje" fantasmas; os dias são colunas de texto, sem caixa. */
+.day-navigation button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.day-navigation .icon-button {
+  color: var(--color-muted);
+}
+
+.day-strip {
+  gap: var(--space-1);
+}
+
+.day-strip-day,
+.day-navigation .day-strip-day {
+  /* Número centrado; a contagem à direita, na linha do número; o ▲ embaixo. */
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas:
+    ". weekday ."
+    ". number  count"
+    ". high    .";
+  justify-items: center;
+  column-gap: 0.2rem;
+  row-gap: 0.1rem;
+  padding: 0.3rem 0.2rem;
+  border-color: transparent;
+  background: transparent;
+  text-align: center;
+}
+
+.day-strip-day,
+.day-navigation .day-strip-day {
+  justify-self: center;
+  width: min(100%, 6rem);
+}
+
+.day-strip-day[data-today] {
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-primary);
+}
+
+.day-strip-day[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.day-strip-weekday {
+  color: var(--color-muted);
+  font-size: 0.68rem;
+}
+
+.day-strip-day[data-today] .day-strip-weekday {
+  color: inherit;
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-weekday {
+  color: inherit;
+}
+
+.day-strip-count {
+  justify-self: end;
+  align-self: center;
+  padding-right: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.day-strip-day[aria-pressed="true"] .day-strip-count {
+  color: inherit;
+}
+
+/* Dia sem tarefas: o zero não aparece (a contagem continua no nome acessível). */
+.day-strip-day[data-empty] .day-strip-count {
+  visibility: hidden;
+}
+
+.day-strip-high {
+  justify-self: center;
+  padding: 0 0.2rem;
+  font-size: 0.6rem;
+  line-height: 1.3;
+}
+
+/* Nova tarefa: o campo em destaque sozinho; data, importância e Adicionar numa linha discreta abaixo. */
+.todo-form-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.todo-form .todo-form-meta input[type="date"],
+.todo-form .todo-form-meta select {
+  min-height: 2.55rem;
+  border-color: transparent;
+  color: var(--color-muted);
+  background-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-form .todo-form-meta input[type="date"]:hover,
+  .todo-form .todo-form-meta select:hover {
+    background-color: var(--color-surface);
+  }
+}
+
+/* Adicionar dentro do campo, no fim dele; o texto digitado não passa por baixo do botão. */
+.todo-form-row {
+  position: relative;
+}
+
+.todo-form-row input[type="text"] {
+  padding-right: 8.5rem;
+}
+
+.todo-form-row .add-button {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  min-height: 0;
+  padding-block: 0;
+}
+
+/* Minha lista: só espaço separa o título da área de cima. */
+.list-heading {
+  padding-top: var(--space-4);
+  border-top: 0;
+}
+
+/* Lista sem fundo próprio: linhas coladas sobre o fundo escuro, separadas por um fio fino. */
+.todo-list {
+  gap: 0;
+}
+
+.todo-list > .todo-item {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.todo-list > .todo-item:first-child {
+  border-top-color: transparent;
+}
+
+.todo-list > .todo-item + .todo-item {
+  border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-backdrop));
+}
+
+/* Ações da linha sem moldura e sempre à vista (Detalhes, lixeira e selo), com ou sem hover. */
+.todo-details-button {
+  border-color: transparent;
+  transition: opacity var(--duration-fast), border-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.todo-actions select {
+  transition: opacity var(--duration-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-details-button:hover {
+    border-color: var(--color-line);
+  }
+}
+
+/* No toque, Média e Baixa viram texto discreto, sem selo. */
+@media (pointer: coarse) {
+  .todo-actions select[data-priority="media"],
+  .todo-actions select[data-priority="baixa"] {
+    padding-inline: 0.3rem;
+    color: var(--color-muted);
+    background: transparent;
+  }
+}
+
+/* Mês: dias como blocos sem borda; hoje mantém o contorno caramelo. */
+.month-day {
+  border-color: transparent;
+}
+
+.month-day[data-today] {
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 480px) {
+  .agenda-bar {
+    gap: var(--space-2);
+  }
+
+  .agenda-bar .view-switch {
+    flex: 1 1 100%;
+  }
+
+  .agenda-bar .view-switch button {
+    flex: 1 1 0;
+  }
+
+  /* O campo de busca desce para uma linha própria, na largura toda, sem mudar a ordem do HTML. */
+  .agenda-bar-end {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .agenda-bar-end .search-field {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .agenda-bar-end .filters-menu .menu-panel {
+    right: 0;
+  }
+
+  .agenda-bar-end .month-menu .menu-panel {
+    right: auto;
+    left: 0;
+  }
+
+  /* Sem caixas, os sete dias cabem na largura do celular. */
+  .day-strip {
+    grid-template-columns: repeat(7, minmax(2.4rem, 1fr));
+    gap: 0;
+  }
+
+  .day-strip-row .today-button {
+    padding-inline: var(--space-2);
+  }
+
+  .day-strip-day,
+  .day-navigation .day-strip-day {
+    width: 100%;
+  }
+
+}
+
+/* Seletores com respiro à direita: seta própria a 0,9rem da borda (a nativa ficava colada). */
+.todo-form select,
+.priority-filter select,
+.month-picker select,
+.todo-edit-field select {
+  appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E4DED8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 0.95rem;
+}
+
+/* Busca: campo fantasma na barra, "×" dentro dele e resultados só leitura num bloco único. */
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 17rem;
+  min-width: 0;
+}
+
+.search-input {
+  min-height: 2.55rem;
+  padding: 0 2.6rem 0 var(--space-3);
+  border: 1px solid transparent;
+  background: var(--color-surface);
+}
+
+.search-input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.search-input:focus-visible {
+  /* Uma linha só, como o campo de nova tarefa. */
+  border-color: var(--color-focus);
+  background: var(--color-field);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: 0.3rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.search-clear:active {
+  transform: translateY(-50%) scale(0.97);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.search-status {
+  margin: var(--space-5) 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.search-results-area {
+  margin-top: var(--space-4);
+}
+
+.search-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+.search-results > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 40%, var(--color-surface));
+}
+
+.search-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  width: 100%;
+  min-height: 2.8rem;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  color: var(--color-ink);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-result:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-result:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.search-result-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+  .search-input {
+    font-size: max(16px, 1em);
+    min-height: 36px;
+  }
+
+  .search-clear {
+    width: 36px;
+    height: 36px;
+  }
+
+  .search-result {
+    min-height: 36px;
+  }
+}
+
+/* Remanejar por arrasto: ficha compacta flutuante (~240 px) com destino ao vivo e slot tracejado na lista. */
+body[data-todo-dragging="true"],
+body[data-todo-dragging="true"] * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-item[data-draggable] {
+    cursor: grab;
+  }
+}
+
+.todo-row-confirm {
+  cursor: default;
+}
+
+.todo-item[data-dragging="true"] {
+  background: var(--color-canvas);
+  color: color-mix(in srgb, var(--color-muted) 45%, transparent);
+  outline: 1.5px dashed var(--color-line);
+  outline-offset: -3px;
+}
+
+.todo-item[data-dragging="true"] > * {
+  opacity: 0.28;
+}
+
+.day-strip-day[data-drop-target] > * {
+  pointer-events: none;
+}
+
+.day-strip-day[data-drop-target],
+.day-navigation .day-strip-day[data-drop-target],
+.week-day[data-drop-target] {
+  border-style: dashed;
+  border-color: var(--color-line);
+}
+
+.day-strip-day[data-drop-over],
+.day-navigation .day-strip-day[data-drop-over],
+.week-day[data-drop-over] {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.day-strip-day[data-drop-over],
+.day-navigation .day-strip-day[data-drop-over] {
+  transform: scale(1.04);
+}
+
+.day-strip-day[aria-pressed="true"][data-drop-target],
+.day-navigation .day-strip-day[aria-pressed="true"][data-drop-target] {
+  border-style: solid;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  outline: 2px dashed var(--color-primary);
+  outline-offset: 2px;
+}
+
+.day-strip-day[aria-pressed="true"][data-drop-over],
+.day-navigation .day-strip-day[aria-pressed="true"][data-drop-over] {
+  border-style: solid;
+  border-color: var(--color-primary-hover);
+  background: var(--color-primary-hover);
+  box-shadow: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.todo-drag-chip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.todo-drag-chip-body {
+  display: grid;
+  gap: 0.2rem;
+  width: max-content;
+  min-width: 11.5rem;
+  max-width: 19rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: 0 0.85rem 2rem rgb(var(--color-shadow) / 0.48);
+  transform: rotate(-1.2deg);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.todo-drag-chip[data-phase="dragging"] .todo-drag-chip-body {
+  animation: drag-chip-lift 140ms var(--ease-out) both;
+}
+
+.todo-drag-chip[data-has-target] .todo-drag-chip-body {
+  border-color: var(--color-primary);
+}
+
+.todo-drag-chip-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.todo-drag-chip-high {
+  flex: 0 0 auto;
+  padding: 0 0.28rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: 0.68rem;
+  font-weight: var(--weight-strong);
+  line-height: 1.35;
+}
+
+.todo-drag-chip-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.todo-drag-chip-target {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.todo-drag-chip[data-has-target] .todo-drag-chip-target {
+  color: var(--color-primary);
+}
+
+@keyframes drag-chip-lift {
+  from {
+    opacity: 0.72;
+    transform: scale(0.92) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-1.2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .todo-drag-chip-body,
+  .day-strip-day[data-drop-over],
+  .day-navigation .day-strip-day[data-drop-over] {
+    transform: none;
+  }
+}

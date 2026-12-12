@@ -15,3 +15,4 @@
 | TESTE-12 | Refatoração sem mudar comportamento: painel e detalhes quebrados em componentes; controles trocados por componentes de base (shadcn/ui, sem Radix nos novos); CSS antigo removido do globals.css | refatoracao, componente, troca-biblioteca, estilo-visual, jornada-e2e |
 | TESTE-13 | Tirar o fundo azul da lista de tarefas no Dia: as linhas ficam sobre o fundo escuro, com separador fino | estilo-visual, jornada-e2e |
 | TESTE-14 | Alvos de toque conforme o DESIGN.md; Button sem Radix Slot; 4 avisos no-base-to-string zerados | estilo-visual, jornada-e2e, troca-biblioteca, refatoracao, componente |
+| TESTE-15 | Pastas por domínio em `domains/todos/` (com subpastas), `use-todos.ts` quebrado em 4 arquivos de dados e CSS por domínio (`globals.css` com o compartilhado) | refatoracao, estilo-visual, jornada-e2e |

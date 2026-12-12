@@ -37,8 +37,8 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 
 - Unitário da API: `apps/api/src/todos/todos.service.spec.ts`
 - HTTP da API: `apps/api/test/todos.e2e-spec.ts`
-- UI: `apps/web/src/features/todos/todos-panel.test.tsx`
-- Corridas e submissão dupla: `apps/web/src/features/todos/todos-race.test.tsx`
+- UI: `apps/web/src/domains/todos/tests/todos-panel.test.tsx`
+- Corridas e submissão dupla: `apps/web/src/domains/todos/tests/todos-race.test.tsx`
 - Navegador: `apps/e2e/tests/jornada-tarefas.spec.ts`, `apps/e2e/tests/jornada-agenda.spec.ts`
 - Setup Playwright: `apps/e2e/playwright.config.ts`
 

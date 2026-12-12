@@ -16,7 +16,7 @@ description: Explica como definir e publicar tipos compartilhados entre API e we
 
 - Modelo: `packages/contracts/src/todo.ts`
 - Exportações: `packages/contracts/src/index.ts`
-- Consumidores: `apps/api/src/todos/todos.service.ts`, `apps/web/src/features/todos/use-todos.ts`
+- Consumidores: `apps/api/src/todos/todos.service.ts`, `apps/web/src/domains/todos/dados/use-todos.ts`
 
 O `Todo` define `id`, `title`, `done` e `createdAt`; `CreateTodoInput` contém `title`. Ambos são reexportados por `index.ts` e usados por API e web.
 

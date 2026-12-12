@@ -1,5 +1,5 @@
-import { ApiStatus } from '../features/health/api-status';
-import { TodosPanel } from '../features/todos/todos-panel';
+import { ApiStatus } from '@/domains/health';
+import { TodosPanel } from '@/domains/todos';
 
 export default function HomePage() {
   return (
