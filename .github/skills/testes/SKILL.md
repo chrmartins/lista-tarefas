@@ -31,6 +31,10 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - O web não tem `@testing-library/user-event`: teclado (Enter e Espaço em botão) só se prova no e2e.
 - No Playwright, painéis são `getByRole('region', { name: '…' })` com o nome completo; o Card "Suas tarefas" também é `region`, então um nome genérico casa com ele.
 - No Playwright, `getByRole(..., { name })` casa por substring: `getByRole('button', { name: 'Desfazer' })` também acha "Excluir Desfazer …". Use `exact: true` ou títulos que não contenham o texto do botão (ver `apps/e2e/tests/jornada-agenda.spec.ts`).
+- jsdom não tem `showModal`/`close` do `<dialog>`: o polyfill mínimo está em `apps/web/vitest.setup.ts` (abre e fecha pelo atributo `open`). Foco preso e fundo `inert` só se provam no Playwright, porque o Tab sai para a interface do navegador, nunca para a página.
+- jsdom não move o foco ao reordenar nós e um `MenuButton` já devolve o foco ao ⋯ ao fechar: "foco no ⋯ depois de mover" passa mesmo sem o código de foco do fluxo. Essa prova é do e2e.
+- jsdom não tem layout: arrasto em teste de componente usa um espião de `getBoundingClientRect` que dá caixas às raias e aos itens (`apps/web/src/domains/kanban/tests/arrasto-api.ts`). O movimento otimista começa depois de um `await`: espere as microtarefas (`act` assíncrono) antes de conferir.
+- Toque simulado por CDP (`page.context().newCDPSession(page)` + `Input.dispatchTouchEvent`, em `apps/e2e/tests/layout-navegacao.spec.ts`): ao assumir a rolagem o navegador manda `pointercancel`. Por isso o e2e de "andou mais de 6 px" não prova sozinho que o hook cancela o arrasto; essa prova é do teste de componente. O toque real em aparelho não foi medido.
 - Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo

@@ -18,7 +18,10 @@ function Observer() {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 it('CA-6: consulta o dia selecionado e ignora resposta antiga fora de ordem', async () => {
   let resolveOld!: (response: Response) => void;
@@ -60,6 +63,9 @@ it('CA-6: apresenta erro acessível quando a consulta do dia falha', async () =>
 });
 
 it('CA-6: escolher outro dia no campo abre esse dia; a tarefa criada nele aparece mesmo depois de a consulta falhar', async () => {
+  // Quarta-feira fixa: "amanhã" cai na mesma semana (num domingo cairia na seguinte e a consulta se repetiria).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-09T12:00:00'));
   const tomorrowDate = new Date();
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrow = localDate(tomorrowDate);

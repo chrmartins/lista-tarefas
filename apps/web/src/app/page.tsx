@@ -1,14 +1,5 @@
-import { ApiStatus } from '@/domains/health';
-import { TodosPanel } from '@/domains/todos';
+import { redirect } from 'next/navigation';
 
 export default function HomePage() {
-  return (
-    <main className="page-shell">
-      <header className="hero">
-        <h1>Lista de tarefas</h1>
-        <ApiStatus />
-      </header>
-      <TodosPanel includeOverdue />
-    </main>
-  );
+  redirect('/tarefas');
 }

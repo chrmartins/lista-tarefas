@@ -62,6 +62,22 @@ describe('estrutura de domains/todos', () => {
   });
 });
 
+describe('estrutura de domains/kanban', () => {
+  it('CA-11: nenhum arquivo do Kanban importa de domains/todos e lib/drag.ts não importa de domains/', () => {
+    const arquivos = (dir: string) => filesIn(dir).filter((file) => /\.tsx?$/.test(file));
+    const importaTodos = arquivos('domains/kanban').filter((file) => importsDe({ caminho: file, conteudo: read(file) }).some((alvo) => /^domains\/todos(\/|$)/.test(alvo)));
+    expect(arquivos('domains/kanban').length).toBeGreaterThan(0);
+    expect(importaTodos).toEqual([]);
+    expect(importsDe({ caminho: 'lib/drag.ts', conteudo: read('lib/drag.ts') }).filter((alvo) => alvo.startsWith('domains/'))).toEqual([]);
+  });
+
+  it('CA-3: cada arquivo do domínio tem até 250 linhas e há arquivos para medir', () => {
+    const kanbanSources = filesIn('domains/kanban').filter(isSource);
+    expect(kanbanSources.length).toBeGreaterThan(0);
+    expect(kanbanSources.filter((file) => lines(file) > 250)).toEqual([]);
+  });
+});
+
 type Arquivo = { caminho: string; conteudo: string };
 
 /** Caminhos importados por um arquivo, resolvidos para a raiz de `src/` (`@/x` e relativos). */
@@ -128,5 +144,20 @@ describe('fronteira entre domínios', () => {
       .map((caminho) => ({ caminho, conteudo: read(caminho) }));
     expect(arquivos.length).toBeGreaterThan(0);
     expect(violacoesDeFronteira(arquivos)).toEqual([]);
+  });
+});
+
+describe('estilo próprio do kanban', () => {
+  it('CA-13: nenhum .tsx do kanban usa classe todo-* e o erro tem estilo próprio só com tokens no kanban.css', () => {
+    const tsx = filesIn('domains/kanban').filter(isSource).filter((file) => file.endsWith('.tsx'));
+    expect(tsx.length).toBeGreaterThan(0);
+    expect(tsx.filter((file) => /\btodo-[a-z]/.test(read(file)))).toEqual([]);
+    const css = read('domains/kanban/kanban.css');
+    const bloco = css.match(/\.kanban-alert\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(bloco).toContain('var(--color-danger)');
+    expect(bloco).toContain('var(--color-danger-surface)');
+    expect(bloco).toContain('var(--color-line)');
+    expect(bloco).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(tsx.filter((file) => !read(file).includes('kanban-alert') && /role="alert"/.test(read(file)) && /form-error|card-error/.test(read(file)))).toEqual([]);
   });
 });

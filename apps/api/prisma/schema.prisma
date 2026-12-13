@@ -25,3 +25,31 @@ model Todo {
 
   @@index([plannedDate])
 }
+
+model Board {
+  id    Int    @id @default(autoincrement())
+  lanes Lane[]
+}
+
+model Lane {
+  id       Int    @id @default(autoincrement())
+  boardId  Int
+  board    Board  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  name     String @db.VarChar(50)
+  position Int
+  cards    Card[]
+
+  @@index([boardId, position])
+}
+
+model Card {
+  id          Int      @id @default(autoincrement())
+  laneId      Int
+  lane        Lane     @relation(fields: [laneId], references: [id], onDelete: Restrict)
+  title       String   @db.VarChar(200)
+  description String?  @db.Text
+  position    Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([laneId, position])
+}

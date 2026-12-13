@@ -16,3 +16,4 @@
 | TESTE-13 | Tirar o fundo azul da lista de tarefas no Dia: as linhas ficam sobre o fundo escuro, com separador fino | estilo-visual, jornada-e2e |
 | TESTE-14 | Alvos de toque conforme o DESIGN.md; Button sem Radix Slot; 4 avisos no-base-to-string zerados | estilo-visual, jornada-e2e, troca-biblioteca, refatoracao, componente |
 | TESTE-15 | Pastas por domínio em `domains/todos/` (com subpastas), `use-todos.ts` quebrado em 4 arquivos de dados e CSS por domínio (`globals.css` com o compartilhado) | refatoracao, estilo-visual, jornada-e2e |
+| TESTE-16 | Kanban num segundo domínio: quadro com raias editáveis e cartões (arrastar, ou mover pelo menu), no layout com cabeçalho e barra lateral; CSS compartilhado sai do `todos.css` | migracao, endpoint, contrato, refatoracao, tela-nova, componente, estilo-visual, jornada-e2e |

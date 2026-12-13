@@ -79,11 +79,26 @@ export async function truncateTodos(url) {
   }
 }
 
-/** Prepara o banco: cria, migra e, no `e2e`, esvazia a tabela. */
+/** Esvazia as tabelas do Kanban e volta os ids para 1. */
+export async function truncateKanban(url) {
+  assertTestDatabase(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query('TRUNCATE "Card", "Lane", "Board" RESTART IDENTITY');
+  } finally {
+    await client.end();
+  }
+}
+
+/** Prepara o banco: cria, migra e, no `e2e`, esvazia as tabelas. */
 export async function prepareTestDatabase(kind) {
   const url = testDatabaseUrl(kind);
   await ensureDatabase(url);
   migrateDeploy(url);
-  if (kind === 'e2e') await truncateTodos(url);
+  if (kind === 'e2e') {
+    await truncateTodos(url);
+    await truncateKanban(url);
+  }
   return url;
 }

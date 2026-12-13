@@ -50,11 +50,6 @@
   padding-inline: var(--space-3);
 }
 
-.icon-button {
-  min-width: 2.4rem;
-  line-height: 1.2;
-}
-
 .day-strip {
   display: grid;
   flex: 1 1 auto;
@@ -768,66 +763,6 @@
   text-decoration-color: var(--color-muted);
 }
 
-.empty-state {
-  display: grid;
-  justify-items: center;
-  padding: var(--space-6) var(--space-3) var(--space-5);
-  text-align: center;
-}
-
-.empty-art {
-  width: 7.5rem;
-  height: 5.65rem;
-  margin-bottom: var(--space-3);
-}
-
-.empty-art-shadow {
-  fill: var(--color-surface);
-}
-
-.empty-art-paper {
-  fill: var(--color-surface);
-  stroke: var(--color-faint);
-  stroke-width: 2;
-}
-
-.empty-art-fold {
-  fill: none;
-  stroke: var(--color-faint);
-  stroke-linejoin: round;
-  stroke-width: 2;
-}
-
-.empty-art-line {
-  fill: none;
-  stroke: var(--color-faint);
-  stroke-linecap: round;
-  stroke-width: 2.5;
-}
-
-.empty-art-spark {
-  fill: var(--color-primary);
-}
-
-.empty-art-mark {
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 3;
-}
-
-.empty-state p {
-  margin: 0;
-  font-weight: 600;
-}
-
-.empty-state > span {
-  margin-top: var(--space-1);
-  color: var(--color-muted);
-  font-size: 0.88rem;
-}
-
 .filtered-empty {
   padding-block: var(--space-5);
 }
@@ -837,52 +772,9 @@
   height: 4.5rem;
 }
 
-.loading-area {
-  padding-block: var(--space-2);
-}
-
-.loading-label {
-  margin: 0 0 var(--space-3);
-  color: var(--color-muted);
-  font-size: 0.9rem;
-}
-
 .todo-skeleton {
   display: grid;
   gap: var(--space-2);
-}
-
-.skeleton-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 3.4rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-}
-
-.skeleton-row i,
-.skeleton-row b {
-  display: block;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-muted) 20%, var(--color-backdrop));
-  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
-}
-
-.skeleton-row i {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.skeleton-row b {
-  width: min(68%, 20rem);
-  height: 0.7rem;
-}
-
-.update-error,
-.load-error {
-  margin-top: var(--space-4);
 }
 
 @keyframes todo-enter {
@@ -894,21 +786,7 @@
   to { opacity: 0; transform: translateX(0.6rem) scale(0.985); }
 }
 
-@keyframes skeleton-pulse {
-  from { opacity: 0.48; }
-  to { opacity: 0.95; }
-}
-
 @media (max-width: 480px) {
-  .page-shell {
-    width: min(100% - 1.25rem, 94rem);
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
-  }
-
-  .hero {
-    padding-inline: calc(0.25rem + 1px);
-  }
-
   /* O cartão tem a cor do fundo: no celular a margem lateral fica só na página, e a lista ganha largura. */
   .todos-card {
     padding-inline: 0.25rem;
@@ -1460,16 +1338,6 @@
  * lista num bloco único com separadores e ações da linha que aparecem no hover.
  */
 
-/* Status da API como texto discreto; a pílula colorida fica só para "indisponível". */
-[data-status],
-[data-status="ok"] {
-  padding-inline: 0;
-  background: transparent;
-}
-
-[data-status="unavailable"] {
-  padding-inline: 0.7rem;
-}
 
 /* Dia/Semana/Mês: controle segmentado (um trilho, o selecionado em caramelo). */
 .view-switch {
@@ -1492,95 +1360,6 @@
   .view-switch button[aria-pressed="false"]:hover {
     background: var(--color-surface-hover);
   }
-}
-
-/* Menus da barra (mês/ano e Filtros): botão fantasma e painel flutuante logo abaixo. */
-.menu {
-  position: relative;
-}
-
-.menu-button {
-  gap: 0.45rem;
-  min-height: 2.55rem;
-  padding: 0.45rem 0.8rem;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: var(--weight-strong);
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
-}
-
-.menu-button[aria-expanded="true"] {
-  background: var(--color-surface);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .menu-button:hover {
-    background: var(--color-surface);
-  }
-}
-
-.menu-button:active {
-  transform: scale(0.97);
-}
-
-.menu-button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.menu-chevron {
-  width: 0.65rem;
-  height: 0.65rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Quantos filtros estão ativos: a lista pode estar filtrada com o menu fechado. */
-.menu-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
-  padding: 0 0.3rem;
-  border-radius: var(--radius-sm);
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.menu-panel {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  right: 0;
-  z-index: 20;
-  display: grid;
-  gap: var(--space-3);
-  width: max-content;
-  max-width: calc(100vw - 2rem);
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-canvas);
-  box-shadow: 0 0.9rem 2.2rem rgb(var(--color-shadow) / 0.5);
-}
-
-.menu-panel .month-picker {
-  flex-wrap: nowrap;
-  gap: var(--space-2);
-}
-
-.menu-panel .month-picker select {
-  min-width: 9.5rem;
-}
-
-.menu-panel .priority-filter select {
-  width: 100%;
 }
 
 /* Navegação: setas e "Hoje" fantasmas; os dias são colunas de texto, sem caixa. */

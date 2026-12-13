@@ -1,6 +1,6 @@
 # Regras de design
 
-Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia antes de criar ou mudar UI em `apps/web`. Os tokens ficam em `apps/web/src/app/globals.css` (`:root`); as regras das tarefas, em `apps/web/src/domains/todos/todos.css` (todo CSS de domínio começa com `@reference "tailwindcss/theme.css";`, senão o Tailwind não o processa e as alternativas `@supports` de `color-mix` somem do build).
+Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia antes de criar ou mudar UI em `apps/web`. Os tokens e o CSS compartilhado entre domínios (botão de ícone, estados vazio e carregando) ficam em `apps/web/src/app/globals.css`; o CSS de um componente, ao lado dele (`components/menu-button.css` e `components/estado-de-erro.css`, com `.load-error` e `.update-error`, também com `@reference`; o segundo é importado por `components/ui/alert.tsx` depois do `todos.css`, e a ordem de import importa por causa do `.todo-error`); as regras das tarefas, em `apps/web/src/domains/todos/todos.css` (todo CSS de domínio começa com `@reference "tailwindcss/theme.css";`, senão o Tailwind não o processa e as alternativas `@supports` de `color-mix` somem do build).
 
 Origem de cada regra (no comentário abaixo dela):
 
@@ -26,6 +26,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   <!-- revisão 2026-12 -->
 - **Menus (`MenuButton`, `apps/web/src/components/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
   Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
+- **Menu do cartão do Kanban: o botão ⋯ ("Ações do cartão") fica sempre à vista (também no toque), à direita do título e fora do botão que abre o cartão (dois botões irmãos). "Mover para <raia>" lista só as outras raias no mesmo painel (sem submenu; o cartão entra no fim); "Subir" e "Descer" ficam desabilitados nas pontas, nunca escondidos. Depois de mover, o foco fica no ⋯ do cartão e um aviso `role="status"` só para leitor de tela diz o destino ("Cartão movido para Feito", "para cima"), sem toast.** O painel dos menus ⋯ do cartão e da raia flutua (`MenuButton floating`: `position: fixed` ancorado no botão, para cima se faltar espaço embaixo): a faixa do quadro rola na horizontal (`overflow-x`) e cortaria o painel absoluto.
+  Por quê: o último item ("Subir"/"Descer", "Apagar raia") saía pela metade no último cartão da última raia (TESTE-16, ajuste). O menu da agenda não usa `floating` e segue igual.
+  Por quê: sem arrastar, o teclado e o leitor de tela precisam de um caminho completo; o botão dentro de botão é inválido e esconder o ⋯ o tira do toque; item desabilitado diz que a ação existe; o foco no ⋯ deixa a pessoa continuar movendo sem procurar o cartão, e o aviso visual duplicaria o que já se vê.
   <!-- revisão 2026-12 -->
 - **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (caramelo); hoje fica em caramelo no texto; dia sem tarefas não mostra o zero.**
   <!-- dono, 2026-12-04 (TESTE-9: sempre à vista) -->
@@ -37,7 +40,56 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   <!-- dono, 2026-12-04 (reestruturar) -->
 - **Nova tarefa: o campo em destaque com o Adicionar caramelo dentro dele, no fim (no HTML, logo depois do campo); abaixo, numa linha discreta, data e importância fantasmas.**
   <!-- dono, 2026-12-04 (reestruturar) -->
-- **O cabeçalho (título e status da API) usa o mesmo recuo lateral do cartão: o título começa alinhado ao conteúdo e o status termina na borda direita dele.**
+- **O cabeçalho (título e status da API): no desktop o título começa no mesmo x do texto dos itens da barra lateral, e o status termina na borda direita do cartão da agenda.**
+  Por quê: o título e o menu formam uma coluna só à esquerda (TESTE-16, ajuste); o recuo do cartão deixava o título 27 px à direita dos itens.
+
+## Layout do app
+
+- **O `h1` "Lista de tarefas" fica no cabeçalho de todas as páginas; o título de cada página (Tarefas, Kanban) é um `h2` dentro da área central.**
+  Por quê: o cabeçalho é a identidade do app e existe uma vez só; cada rota se anuncia por um `h2`.
+  <!-- TESTE-16 -->
+- **Barra lateral de 14rem à esquerda (`nav` "Principal" com Tarefas e Kanban), do fim do cabeçalho ao fim da janela (`position: sticky` com `top: var(--app-header-h)`, altura = janela − cabeçalho, fundo `--color-surface`, sem cantos arredondados; o cabeçalho também é `position: sticky` (`top: 0`, fundo `--color-backdrop`, `z-index` acima do conteúdo e abaixo do fundo escurecido e da gaveta do celular) e tem altura fixa `--app-header-h` (4,5rem) para a conta fechar, sem faixa vazia ao rolar); a página atual leva `aria-current="page"` e o mesmo bloco caramelo do dia aberto da agenda. A área central mantém a largura máxima de 94rem.**
+  Por quê: o marcador reaproveita o "item ativo" que o app já usa; `aria-current` dá a mesma informação ao leitor de tela.
+  <!-- TESTE-16 -->
+- **Abaixo de 768 px a barra vira gaveta pela esquerda (`min(18rem, 85vw)`), aberta pelo botão "Abrir menu" do cabeçalho (só o ícone `Menu` do lucide, `aria-label`, 44x44 px, com o título logo depois; `aria-expanded`), sobre um fundo escurecido. Esc, toque no fundo ou escolher um item a fecham e o foco volta ao botão. Fechada, fica `inert` e `visibility: hidden`; no desktop o botão não existe.**
+  Por quê: sem `inert` o Tab pararia em links fora da tela; 768 px separa o celular do tablet, onde a barra já cabe.
+  <!-- TESTE-16 -->
+- **A ordem do HTML (cabeçalho, barra, área central) é a ordem visual nas duas larguras; nenhum CSS reordena.**
+  Por quê: o Tab e o leitor de tela seguem o HTML.
+  <!-- TESTE-16 -->
+
+## Quadro Kanban
+
+- **Raias lado a lado numa faixa que rola na horizontal (`overflow-x: auto` no quadro, nunca na página); cada raia ocupa `flex: 1 1 0` com `min-width: min(20rem, 85vw)` e sem largura máxima (poucas raias dividem a faixa por igual e a última termina na borda direita da barra; com muitas, cada uma fica em 20rem e o quadro rola), fundo `--color-surface`, raio 6 px e cresce com os cartões (a página rola na vertical, sem rolagem dentro da raia). No celular a faixa usa `scroll-snap-type: x mandatory` e cada raia `scroll-snap-align: start`, para a rolagem parar no início de uma raia.**
+  Por quê: com 10 raias de 20rem não cabe tudo na janela; parar no início da raia evita deixar duas raias cortadas ao meio.
+  <!-- TESTE-16 -->
+- **Cartão em `--color-canvas` com borda `--color-line` (só tokens, sem hex solto), título inteiro (quebra a linha, sem corte); nome da raia em `--color-ink`, contagem e "Nenhum cartão" em `--color-muted`; a contagem usa `tabular-nums` e `pt-BR`. A raia é uma região nomeada pelo nome e descrita pela contagem ("2 cartões"); o texto `sr-only` fica dentro de um pai `position: relative`.**
+  Por quê: texto `sr-only` é absoluto; sem pai posicionado ele escapa da faixa com rolagem e a página ganha rolagem de lado.
+  <!-- TESTE-16 -->
+- **As ações do quadro ficam numa barra à direita do título "Kanban", na mesma linha: "+ Nova raia" e "+ Novo cartão", nessa ordem, botões fantasmas (sem borda até o foco), sempre à vista (também no toque). No celular (até 767 px) a barra desce para baixo do título, os dois lado a lado, com alvo de 44 px. Não há "Novo cartão" no pé das raias nem coluna "Nova raia" no fim do quadro. O HTML segue a ordem visual: título, barra, campo de nova raia, raias.**
+  Por quê: uma barra só no topo acha-se sem rolar a faixa de raias (com 10 raias o fim do quadro fica longe), e um botão por raia repetia o mesmo controle dez vezes.
+  <!-- TESTE-16 -->
+- **"Nova raia" abre o campo (nome, "Criar", "Cancelar"; Enter cria, Esc cancela, 50 caracteres no máximo) logo abaixo da barra, fora da faixa das raias. Com 10 raias o botão fica desabilitado e "Limite de 10 raias" aparece escrito sob ele, sem depender de foco ou hover. Ao fechar o campo (Esc, "Cancelar" ou depois de criar) o foco volta ao botão "+ Nova raia", que não sai do DOM.**
+  Por quê: controle desabilitado sem motivo à vista deixa a pessoa sem saber o que fazer; hover não existe no celular; sem devolver o foco ele cairia no `body` e quem usa teclado perderia o lugar.
+  <!-- TESTE-16 -->
+- **"Novo cartão" abre o diálogo do cartão em branco com o campo "Raia" (`Select` com as raias já confirmadas na ordem do quadro, a primeira escolhida); "Salvar" cria o cartão no fim da raia escolhida. Sem raias, o botão fica desabilitado e "Crie uma raia primeiro" aparece escrito sob ele. Uma raia recém-criada ainda não confirmada pelo servidor (id temporário) não aparece no campo.**
+  Por quê: o botão único precisa saber o destino; a raia otimista ainda não existe no servidor e um POST nela falharia.
+  <!-- TESTE-16 -->
+- **O cartão é um botão com o título inteiro (quebra em qualquer ponto, nunca alarga a raia); um ícone discreto de texto aparece quando há descrição. "Novo cartão" está na barra do quadro. Os dois abrem o mesmo diálogo modal (`components/ui/dialog.tsx`, sobre o `<dialog>` nativo): título, descrição, Salvar e Cancelar; num cartão existente, "Excluir" à esquerda do rodapé. O foco começa no título e, ao fechar, volta ao botão que abriu (ao "Novo cartão" da barra se o cartão foi excluído).**
+  Por quê: o `<dialog>` com `showModal()` já prende o foco, deixa o quadro inerte e fecha com Esc; uma tela só para ler e editar evita dois formulários que se desencontram.
+  <!-- TESTE-16 -->
+- **Cancelar, Esc e clique no fundo fecham o diálogo do cartão; se algo foi digitado ou mudado, perguntam "Descartar alterações?" (foco em "Continuar editando", que devolve o foco ao campo). "Excluir" abre "Excluir este cartão?" dentro do diálogo, com o foco em "Cancelar"; Esc cancela só a confirmação (o `preventDefault` impede o navegador de fechar o diálogo junto). Salvar e Excluir são otimistas: o diálogo fecha na hora e, se o servidor recusar, o quadro volta ao que era e um aviso `role="alert"` acima do quadro cita o cartão pelo título.**
+  Por quê: perder texto digitado sem aviso é o pior erro de um formulário; a confirmação inline é a mesma da lixeira da agenda; sem desfazer, a exclusão pede um segundo passo.
+  <!-- TESTE-16 -->
+- **Menu da raia: o botão ⋯ ("Ações da raia") fica sempre à vista (também no toque), no fim do cabeçalho da raia, com Renomear, "Mover para a esquerda", "Mover para a direita" e "Apagar raia" nessa ordem. Os itens de mover ficam desabilitados nas pontas (nunca escondidos). Na única raia que sobrar, "Apagar raia" fica desabilitado e o motivo ("O quadro precisa ter ao menos uma raia") aparece escrito dentro do menu. A raia ainda não confirmada pelo servidor (id temporário) não tem menu. Depois de mover, o foco fica no ⋯ da raia e um aviso `role="status"` só para leitor de tela diz o sentido. Itens desabilitados dos menus do cartão e da raia ("Subir"/"Descer" nas pontas, mover raia, "Apagar raia") usam texto `var(--color-muted)` e `cursor: not-allowed`, sem `opacity` (que derrubaria o contraste abaixo de 3:1) e sem o vermelho do hover do destrutivo: sem isso eles pareciam ativos (mesma cor, cursor de clique) e o clique não fazia nada.**
+  Por quê: controle desabilitado sem motivo à vista deixa a pessoa sem saber o que fazer; esconder o item muda a posição dos outros; no toque não existe hover.
+  <!-- TESTE-16 -->
+- **Renomear a raia é no próprio cabeçalho: o nome vira um campo com "Salvar" e "Cancelar" visíveis (Enter salva, Esc cancela, 50 caracteres, vazio mostra o erro e não envia); ao fechar o foco volta ao ⋯. Apagar abre uma confirmação inline na raia (`alertdialog`, foco em "Cancelar", Esc cancela, só uma aberta no quadro). Sem cartões: "Apagar a raia “X”?". Com cartões: o texto diz quantos há, o seletor "Mover todos para" lista as outras raias (a primeira escolhida) e o único botão que confirma é "Mover e apagar": não existe apagar a raia junto com os cartões. Depois de apagar o foco vai ao título da página (a raia some). Tudo é otimista; se o servidor recusar, a raia (e os cartões) voltam e um aviso `role="alert"` mostra o motivo.**
+  Por quê: perder cartões por um clique é o pior erro de um quadro; o destino escolhido evita que o cartão suma sem a pessoa saber; foco no vazio deixa quem usa teclado perdido.
+  <!-- TESTE-16 -->
+- **O carregando do quadro mostra três blocos com a forma da raia (mesma regra de largura da raia, `flex: 1 1 0` e `min-width: min(20rem, 85vw)`, fundo `--color-surface`, raio 6 px, só tokens, sem animação) e o texto "Carregando o quadro…" para leitor de tela; nunca as linhas de esqueleto da lista.**
+  Por quê: o esqueleto com a forma do que vem evita o salto de layout quando o quadro chega.
+  <!-- TESTE-16 -->
 
 ## Componentes de base
 
@@ -156,6 +208,8 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Remanejar tarefa por arrasto: no Dia e na Semana, segurar e mover (`> 6 px`) a própria linha da tarefa (sem alça extra) abre uma ficha flutuante compacta (`max-width: 19rem` ≈ 240 px, título em 1 linha + destino ao vivo como `→ sex, 11/12`), em vez do fantasma gigante da linha inteira; a linha original vira um slot tracejado reservado até soltar; ao soltar em outro dia, a ficha voa e encolhe até o destino (que dá um pulso discreto) e a `plannedDate` muda sem copiar (no Dia, a tela permanece no dia aberto); soltar fora ou apertar `Esc` devolve a ficha suavemente à linha.** Tudo sem movimento em `prefers-reduced-motion: reduce`, e sem interceptar o toque (`pointerType === 'touch'`) para preservar a rolagem da lista no celular.
   Por quê: o print nativo da linha de ~1200 px encobria a tela; a ficha compacta mostra o destino ao vivo, mantém o lugar reservado para cancelar sem susto e permite remanejar várias tarefas seguidas sem sair do dia aberto.
   <!-- dono, 2026-12-10 -->
+- **Arrastar cartão do Kanban (mouse e toque): o cartão todo arrasta, sem alça. No mouse começa depois de 6 px; no toque, segurando o cartão por ~300 ms parado (o dedo que andar mais de 6 px antes disso é rolagem do quadro e nada começa). Ao começar, o original vira um espaço tracejado esmaecido (`data-dragging`, sinal de "pego" também no aviso `role="status"`), uma ficha com o título acompanha o ponteiro, a raia sob ele ganha contorno e o destino mostra um espaço tracejado do tamanho do cartão onde ele vai cair (acima do ponto médio de um cartão = antes dele). Soltar fora de uma raia, `Esc` ou soltar na origem devolve sem pedido. Durante o arrasto o quadro não rola com o dedo (`touchmove` cancelado, sem encaixe de rolagem): só rola sozinho com o ponteiro a menos de 48 px da borda do quadro, e a página rola perto do topo e da base da janela.** O menu ⋯ continua sendo o caminho do teclado e do leitor de tela. A agenda segue sem arrasto no toque.
+  Por quê: sem alça o cartão inteiro é alvo grande (44 px) e no celular o gesto natural de rolar o quadro continua livre; segurar é o sinal de intenção, e o espaço tracejado mostra o resultado antes de soltar, como na agenda. Sem movimento reduzido há só a animação de levantar da ficha; com ele, só o estilo estático.
 
 ## Texto da interface
 

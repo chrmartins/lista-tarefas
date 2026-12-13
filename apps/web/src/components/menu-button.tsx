@@ -1,24 +1,58 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import './menu-button.css';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 /**
  * Botão que mostra e esconde um painel logo abaixo dele (padrão "disclosure").
  * O painel vem logo depois do botão no HTML, então o Tab entra nele na ordem visual.
  * Fecha com Esc (o foco volta ao botão) e com um toque/clique fora.
  */
-export function MenuButton({ label, accessibleLabel, className, children }: {
+export function MenuButton({ label, accessibleLabel, className, floating, children }: {
   label: ReactNode;
   /** Nome acessível quando o texto visível não basta (ex.: quantos filtros estão ativos). */
   accessibleLabel?: string;
   className?: string;
-  children: ReactNode;
+  /**
+   * O painel sai da caixa em que o botão está (`position: fixed`, ancorado no botão, para cima se faltar espaço embaixo):
+   * para botões dentro de uma faixa que rola (o quadro), onde o painel absoluto seria cortado. Sem isto, nada muda.
+   */
+  floating?: boolean;
+  /** O painel; a função recebe `close`, que fecha o painel e devolve o foco ao botão (para itens que agem e saem). */
+  children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const [anchor, setAnchor] = useState<CSSProperties>();
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus();
+  };
+
+  useLayoutEffect(() => {
+    if (!open || !floating) return;
+    const place = () => {
+      const button = buttonRef.current?.getBoundingClientRect();
+      const panel = panelRef.current?.getBoundingClientRect();
+      if (!button || !panel) return;
+      const gap = 6.4; // 0.4rem, como o painel absoluto
+      const below = button.bottom + gap;
+      const fitsBelow = below + panel.height <= window.innerHeight;
+      const top = fitsBelow || button.top - gap - panel.height < 0 ? below : button.top - gap - panel.height;
+      setAnchor({ position: 'fixed', top, right: document.documentElement.clientWidth - button.right, bottom: 'auto' });
+    };
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
+  }, [open, floating]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,8 +70,7 @@ export function MenuButton({ label, accessibleLabel, className, children }: {
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
         event.stopPropagation();
-        setOpen(false);
-        buttonRef.current?.focus();
+        close();
       }}
     >
       <Button
@@ -54,7 +87,7 @@ export function MenuButton({ label, accessibleLabel, className, children }: {
           <path d={open ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
         </svg>
       </Button>
-      {open && <div id={panelId} className="menu-panel">{children}</div>}
+      {open && <div ref={panelRef} id={panelId} className="menu-panel" style={floating ? anchor : undefined}>{typeof children === 'function' ? children(close) : children}</div>}
     </div>
   );
 }

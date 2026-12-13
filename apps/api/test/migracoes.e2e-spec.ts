@@ -108,6 +108,8 @@ describe('migrações (TESTE-8)', () => {
         await old.query(readFileSync(join(dir, last, 'migration.sql'), 'utf8'));
         expect((await old.query(`SELECT * FROM "Todo"`)).rows).toEqual(snapshot);
         expect((await old.query(`SELECT 1 FROM pg_extension WHERE extname = 'unaccent'`)).rowCount).toBe(1);
+        // Migrações posteriores à do unaccent, para o schema atual bater no diff.
+        for (const m of migrations.slice(migrations.indexOf(last) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
       } finally {
         await old.end();
       }
@@ -121,6 +123,52 @@ describe('migrações (TESTE-8)', () => {
       const admin = new pg.Client({ connectionString: withDatabase(url3, 'postgres') });
       await admin.connect();
       await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name3)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
+
+  it('CA-12: aplicar a migração do Kanban mantém Todo e as linhas, cria só tabelas novas e o migrate diff é vazio', async () => {
+    const name4 = `lista_tarefas_migracoes_kanban_${Date.now()}_test`;
+    const url4 = withDatabase(testDatabaseUrl('test'), name4);
+    await ensureDatabase(url4);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_kanban'));
+      expect(last, 'migração *_kanban').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url4 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate") VALUES ('antiga', '2026-01-01')`);
+        const tablesBefore = (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+          .map((row: { table_name: string }) => row.table_name);
+        const todoColumns = async () => (await old.query(
+          `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_name = 'Todo' ORDER BY ordinal_position`,
+        )).rows;
+        const columnsBefore = await todoColumns();
+        const snapshot = (await old.query(`SELECT * FROM "Todo"`)).rows;
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        expect((await old.query(`SELECT * FROM "Todo"`)).rows).toEqual(snapshot);
+        expect(await todoColumns()).toEqual(columnsBefore);
+        const tablesAfter = (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+          .map((row: { table_name: string }) => row.table_name);
+        expect(tablesAfter.filter((t: string) => !tablesBefore.includes(t)).sort()).toEqual(['Board', 'Card', 'Lane']);
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url4 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url4);
+      const admin = new pg.Client({ connectionString: withDatabase(url4, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name4)} WITH (FORCE)`);
       await admin.end();
     }
   }, 60_000);

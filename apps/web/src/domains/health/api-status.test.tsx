@@ -1,7 +1,6 @@
 import { screen } from '@testing-library/react';
 import { render } from '@/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import HomePage from '@/app/page';
 import { ApiStatus } from './api-status';
 
 function mockFetch(impl: () => Promise<Response>) {
@@ -46,14 +45,5 @@ describe('ApiStatus', () => {
     mockFetch(() => Promise.resolve(json({ status: 'down' })));
     render(<ApiStatus />);
     expect(await screen.findByText('API: indisponível')).toBeInTheDocument();
-  });
-});
-
-describe('HomePage', () => {
-  it('mostra o título e o status da api', async () => {
-    mockFetch(() => Promise.resolve(json({ status: 'ok' })));
-    render(<HomePage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Lista de tarefas' })).toBeInTheDocument();
-    expect(await screen.findByText('API: ok')).toBeInTheDocument();
   });
 });

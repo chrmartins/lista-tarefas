@@ -41,6 +41,19 @@ test.describe('toque', () => {
         await emToque(page);
       });
 
+      test('CA-15: o botão Abrir menu é só o ícone, mede ao menos 44 x 44 e o título vem logo depois', async ({ page }) => {
+        const botao = page.getByRole('button', { name: 'Abrir menu' });
+        const c = await caixa(botao, 'Abrir menu');
+        expect(c.width, 'largura').toBeGreaterThanOrEqual(44);
+        expect(c.height, 'altura').toBeGreaterThanOrEqual(44);
+        expect((await botao.innerText()).trim(), 'sem texto visível').toBe('');
+        await expect(botao.locator('svg')).toHaveCount(1);
+        const titulo = await caixa(page.getByRole('heading', { level: 1, name: 'Lista de tarefas' }), 'título');
+        const folga = titulo.x - (c.x + c.width);
+        expect(folga, `o título começa ${folga} px depois do botão`).toBeGreaterThanOrEqual(0);
+        expect(folga, `o título começa ${folga} px depois do botão`).toBeLessThanOrEqual(16);
+      });
+
       if (largura === 375) {
         test('CA-1: no Dia, Detalhes mede ao menos 32 x 32', async ({ page }) => {
           const titulo = `Toque ${randomUUID()}`;

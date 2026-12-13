@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
+import '../estado-de-erro.css';
 
 /**
  * Aviso inline (sem Radix, sem portal, nada fica `inert`): o papel (`status`, `alert`, `alertdialog`) vem da prop `role`.
