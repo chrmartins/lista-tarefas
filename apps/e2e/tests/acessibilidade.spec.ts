@@ -775,3 +775,38 @@ test.describe('lista do Dia sem fundo próprio', () => {
     await verificar('Atrasada de ontem', '.todo-overdue-label', 4.5);
   });
 });
+
+test.describe('diálogo do cartão', () => {
+  test('CA-10: Tab e Shift+Tab nunca saem do diálogo e o quadro atrás fica inerte', async ({ page }) => {
+    await page.goto('/kanban');
+    const novo = page.getByRole('button', { name: 'Novo cartão' });
+    await expect(novo).toBeVisible();
+    const centro = (await novo.boundingBox())!;
+    await novo.click();
+    const dialogo = page.getByRole('dialog');
+    await expect(dialogo).toBeVisible();
+
+    // O diálogo nativo deixa o Tab passar pela interface do navegador (activeElement vira o body), mas nunca
+    // para o quadro atrás: cada parada é um controle do diálogo ou o body.
+    const parada = () => page.evaluate(() => {
+      const ativo = document.activeElement;
+      if (ativo?.closest('dialog')) return ativo.textContent?.trim() || ativo.tagName;
+      return ativo === document.body ? 'body' : `FORA: ${ativo?.tagName}`;
+    });
+    const visitados = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      const onde = await parada();
+      expect(onde, `Tab ${i + 1} foi para o quadro`).not.toMatch(/^FORA/);
+      visitados.add(onde);
+    }
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await parada(), `Shift+Tab ${i + 1} foi para o quadro`).not.toMatch(/^FORA/);
+    }
+    expect([...visitados].filter((onde) => ['Salvar', 'Cancelar', 'INPUT', 'TEXTAREA'].includes(onde)).sort()).toEqual(['Cancelar', 'INPUT', 'Salvar', 'TEXTAREA']);
+    // O ponto onde estava o botão do quadro agora pertence ao diálogo (ou ao fundo dele), não ao quadro.
+    const noQuadro = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.kanban-board, .kanban-toolbar'), [centro.x + centro.width / 2, centro.y + centro.height / 2]);
+    expect(noQuadro, 'o quadro recebe o clique').toBe(false);
+  });
+});

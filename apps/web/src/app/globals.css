@@ -127,26 +127,33 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-.page-shell {
-  /* ~1200 px: a raiz usa font-size 80%. */
-  width: min(100% - 2rem, 94rem);
-  margin-inline: auto;
-  /* Com viewport-fit=cover, o conteúdo se afasta do entalhe e da barra de início. */
-  padding-block: max(clamp(1rem, 3vh, 2rem), env(safe-area-inset-top, 0px)) calc(3rem + env(safe-area-inset-bottom, 0px));
-  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+/* Layout do app: cabeçalho no topo; barra lateral e área central embaixo. A ordem do HTML é a ordem visual. */
+.app-shell {
+  --app-header-h: calc(4.5rem + env(safe-area-inset-top, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.hero {
+.app-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--space-4);
-  margin: 0 0 var(--space-4);
-  /* O mesmo recuo do cartão (padding + 1 px de borda): o título alinha com o conteúdo. */
-  padding-inline: calc(clamp(1.15rem, 4vw, 2.5rem) + 1px);
+  /* Com viewport-fit=cover, o conteúdo se afasta do entalhe e da barra de início. */
+  /* Altura fixa: a barra lateral desconta exatamente isto da janela. */
+  box-sizing: border-box;
+  height: var(--app-header-h);
+  padding-block: env(safe-area-inset-top, 0px) 0;
+  /* O título começa no mesmo x do texto dos itens da barra (recuo da barra + recuo do item). */
+  padding-inline: calc(var(--space-3) + 0.75rem) calc(1rem + clamp(1.15rem, 4vw, 2.5rem) + 1px);
+  background: var(--color-backdrop);
+  /* Parado no topo ao rolar; acima do conteúdo, abaixo do fundo escurecido (10) e da gaveta (20) do celular. */
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
-.hero h1 {
+.app-title {
+  flex: 1 1 auto;
   max-width: 100%;
   margin: 0;
   font-family: var(--font-ui);
@@ -155,6 +162,182 @@ input:focus-visible {
   letter-spacing: -0.035em;
   line-height: 1.08;
   overflow-wrap: anywhere;
+}
+
+.app-menu-toggle {
+  display: none;
+}
+
+.app-body {
+  display: flex;
+  align-items: flex-start;
+}
+
+.app-sidebar {
+  flex: 0 0 14rem;
+  width: 14rem;
+  padding: var(--space-3);
+  padding-left: max(var(--space-3), env(safe-area-inset-left, 0px));
+  background: var(--color-surface);
+}
+
+.app-sidebar {
+  /* Do fim do cabeçalho ao fim da janela, parada ao rolar. */
+  position: sticky;
+  top: var(--app-header-h);
+  height: calc(100vh - var(--app-header-h));
+  height: calc(100dvh - var(--app-header-h));
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.app-nav-link {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.app-nav-link[aria-current="page"] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.app-nav-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .app-nav-link:not([aria-current="page"]):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.app-main {
+  /* ~1200 px: a raiz usa font-size 80%. */
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 94rem;
+  margin-inline: auto;
+  padding-block: 0 calc(3rem + env(safe-area-inset-bottom, 0px));
+  padding-inline: var(--space-4) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+}
+
+.app-page {
+  padding-inline: calc(clamp(1.15rem, 4vw, 2.5rem) + 1px);
+}
+
+.app-page-title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.035em;
+}
+
+.app-page-note {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+@media (max-width: 767px) {
+  .app-header {
+    gap: var(--space-2);
+    padding-inline: calc(var(--space-2) + env(safe-area-inset-left, 0px)) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  }
+
+  .app-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .app-menu-toggle svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .app-title {
+    font-size: 1.25rem;
+  }
+
+  .app-body {
+    display: block;
+  }
+
+  .app-sidebar {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: 20;
+    height: auto;
+    width: min(18rem, 85vw);
+    padding-top: max(var(--space-4), env(safe-area-inset-top, 0px));
+    border-radius: 0;
+    overflow-y: auto;
+    transition: transform var(--duration-normal), visibility 0s linear var(--duration-normal);
+  }
+
+  .app-sidebar[data-open="false"] {
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+
+  .app-sidebar[data-open="true"] {
+    transition-delay: 0s;
+  }
+
+  .app-nav-link {
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .app-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--color-backdrop) 70%, transparent);
+  }
+
+  .app-main {
+    padding-inline: calc(var(--space-4) + env(safe-area-inset-left, 0px)) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header {
+    padding-inline: calc(var(--space-2) + env(safe-area-inset-left, 0px)) calc(var(--space-3) + env(safe-area-inset-right, 0px));
+  }
+
+  .app-main {
+    padding-inline: calc(0.625rem + env(safe-area-inset-left, 0px)) calc(0.625rem + env(safe-area-inset-right, 0px));
+  }
+
+  .app-page {
+    padding-inline: calc(0.25rem + 1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar {
+    transition: none;
+  }
 }
 
 [data-status] {
@@ -193,3 +376,144 @@ input:focus-visible {
   background: var(--color-danger-surface);
 }
 
+/* CSS compartilhado entre domínios: botão de ícone, estados vazio, carregando e de erro. */
+.icon-button {
+  min-width: 2.4rem;
+  line-height: 1.2;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-6) var(--space-3) var(--space-5);
+  text-align: center;
+}
+
+.empty-art {
+  width: 7.5rem;
+  height: 5.65rem;
+  margin-bottom: var(--space-3);
+}
+
+.empty-art-shadow {
+  fill: var(--color-surface);
+}
+
+.empty-art-paper {
+  fill: var(--color-surface);
+  stroke: var(--color-faint);
+  stroke-width: 2;
+}
+
+.empty-art-fold {
+  fill: none;
+  stroke: var(--color-faint);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.empty-art-line {
+  fill: none;
+  stroke: var(--color-faint);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.empty-art-spark {
+  fill: var(--color-primary);
+}
+
+.empty-art-mark {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.empty-state p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.empty-state > span {
+  margin-top: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+.loading-area {
+  padding-block: var(--space-2);
+}
+
+.loading-label {
+  margin: 0 0 var(--space-3);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.4rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.skeleton-row i,
+.skeleton-row b {
+  display: block;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-muted) 20%, var(--color-backdrop));
+  animation: skeleton-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton-row i {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.skeleton-row b {
+  width: min(68%, 20rem);
+  height: 0.7rem;
+}
+
+@keyframes skeleton-pulse {
+  from { opacity: 0.48; }
+  to { opacity: 0.95; }
+}
+
+/* Status da API como texto discreto; a pílula colorida fica só para "indisponível". */
+[data-status],
+[data-status="ok"] {
+  padding-inline: 0;
+  background: transparent;
+}
+
+[data-status="unavailable"] {
+  padding-inline: 0.7rem;
+}
+
+/* Diálogo modal (`components/ui/dialog.tsx`): painel centralizado sobre o fundo escurecido, quase da largura da tela no celular. */
+.ui-dialog {
+  width: min(32rem, calc(100vw - var(--space-4)));
+  max-height: calc(100dvh - var(--space-4));
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  overflow: auto;
+}
+
+.ui-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-backdrop) 70%, transparent);
+}
+
+.ui-dialog-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}

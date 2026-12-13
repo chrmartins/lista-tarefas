@@ -1,14 +1,27 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const appDir = __dirname;
 const srcDir = join(appDir, '..');
 const globalCss = readFileSync(join(appDir, 'globals.css'), 'utf8');
 const todosCss = readFileSync(join(srcDir, 'domains/todos/todos.css'), 'utf8');
-/** Os dois arquivos juntos: o que as regras de limpeza (hex, peso) medem. */
-const css = `${globalCss}\n${todosCss}`;
+const kanbanCss = readFileSync(join(srcDir, 'domains/kanban/kanban.css'), 'utf8');
 const read = (relative: string) => readFileSync(join(srcDir, relative), 'utf8');
+
+/** Todos os `.css` de uma pasta, em qualquer profundidade. */
+function cssFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return cssFiles(path);
+    return entry.name.endsWith('.css') ? [path] : [];
+  });
+}
+
+/** CSS dos componentes (`components/*.css`): `menu-button.css`, `estado-de-erro.css`. */
+const componentsCss = cssFiles(join(srcDir, 'components')).map((file) => readFileSync(file, 'utf8')).join('\n');
+/** Os arquivos juntos: o que as regras de limpeza (hex, peso) medem. */
+const css = `${globalCss}\n${todosCss}\n${kanbanCss}\n${componentsCss}`;
 
 /** Todo o código-fonte TSX do web, sem os testes: o que o navegador de fato monta. */
 function tsxSources(dir: string): string[] {
@@ -19,7 +32,7 @@ function tsxSources(dir: string): string[] {
   });
 }
 
-/** Hex soltos (fora de `:root` e de comentários) (somados `globals.css` e `todos.css`) na base (`f5d189e`). */
+/** Hex soltos (fora de `:root` e de comentários) (somados `globals.css`, `todos.css` e `components/*.css`) na base (`f5d189e`). */
 const BASE_LOOSE_HEX = 8;
 
 /** Classes que existiam só no CSS (nenhum componente as usa): saíram com a limpeza. */
@@ -50,7 +63,7 @@ const DRAG_HOOKS: Array<{ css: string; file: string; code: string }> = [
   { css: '.todo-drag-chip {', file: 'domains/todos/arrastar/todo-drag-chip.tsx', code: 'todo-drag-chip' },
 ];
 
-describe('CSS depois da limpeza (globals.css + todos.css)', () => {
+describe('CSS depois da limpeza (globals.css + todos.css + components/*.css)', () => {
   it('CA-3: não guarda seletor removido e mantém todo o CSS do arrasto citado no código', () => {
     const tsx = tsxSources(srcDir).join('\n');
     for (const name of REMOVED_CLASSES) {
@@ -95,6 +108,40 @@ describe('CSS depois da limpeza (globals.css + todos.css)', () => {
     expect(files).toContain(join('todos', 'todos.css'));
     for (const file of files) {
       expect(readFileSync(join(domainsDir, file), 'utf8'), file).toMatch(/^@reference "tailwindcss\/theme\.css";\n/);
+    }
+  });
+
+  it('CA-4: todo CSS de components/ começa com @reference "tailwindcss/theme.css";', () => {
+    const files = cssFiles(join(srcDir, 'components'));
+    expect(files.map((file) => relative(srcDir, file))).toContain(join('components', 'menu-button.css'));
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).toMatch(/^@reference "tailwindcss\/theme\.css";\n/);
+    }
+  });
+
+  it('CA-3: nenhum CSS de domínio define seletor compartilhado e cada um existe em um arquivo só', () => {
+    const compartilhados = [
+      '.menu', '.menu-button', '.menu-chevron', '.menu-count', '.menu-panel', '.icon-button',
+      '.empty-state', '.empty-art', '.empty-art-shadow', '.empty-art-paper', '.empty-art-fold',
+      '.empty-art-line', '.empty-art-spark', '.empty-art-mark', '.loading-area', '.loading-label',
+      '.skeleton-row', '.load-error', '.update-error',
+    ];
+    const files = [join(appDir, 'globals.css'), ...cssFiles(join(srcDir, 'components')), ...cssFiles(join(srcDir, 'domains'))];
+    /** Quem define o seletor: uma regra cuja lista começa por ele (`.empty-state p` define; `.filtered-empty .empty-art` e `.day-navigation .icon-button` só o usam). */
+    const defines = (text: string, selector: string) => {
+      const heads = [...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)].map((match) => match[1]);
+      const pattern = new RegExp(`^${selector.replace('.', '\\.')}(?![\\w-])`);
+      return heads.some((head) => head.split(',').some((item) => pattern.test(item.trim())));
+    };
+    const keyframes = '@keyframes skeleton-pulse';
+    for (const selector of [...compartilhados, keyframes]) {
+      const donos = files.filter((file) => {
+        const text = readFileSync(file, 'utf8');
+        return selector === keyframes ? text.includes(keyframes) : defines(text, selector);
+      });
+      const relativos = donos.map((file) => relative(srcDir, file));
+      expect(relativos.filter((file) => file.startsWith('domains')), `${selector} em domains/`).toEqual([]);
+      expect(relativos, `${selector} fora de domains/`).toHaveLength(1);
     }
   });
 });

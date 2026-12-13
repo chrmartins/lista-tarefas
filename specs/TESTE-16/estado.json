@@ -1,0 +1,33 @@
+{
+  "card": "TESTE-16",
+  "base": "51296c651f7752612e492818cf28858acf3c5904",
+  "specs": [
+    "01-css-compartilhado",
+    "02-layout-e-rotas",
+    "03-api-quadro-e-raias",
+    "04-api-cartoes",
+    "05-quadro-e-nova-raia",
+    "06-cartoes",
+    "07-mover-cartoes-pelo-menu",
+    "08-editar-raias",
+    "09-arrastar-cartoes"
+  ],
+  "spec": "09-arrastar-cartoes",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:acceptance (:api, :e2e); exige pnpm db:up antes"
+    },
+    "portas": "WEB_PORT=3100 API_PORT=3101 (livres; 3000/3001 são do dev server do desenvolvedor)",
+    "e2e": "playwright"
+  },
+  "parado": "aguardando o desenvolvedor: commit",
+  "atualizado": "2026-12-13T15:19:54Z"
+}

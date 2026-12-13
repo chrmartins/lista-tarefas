@@ -1,0 +1,11 @@
+@reference "tailwindcss/theme.css";
+
+/*
+ * Avisos de carga e de atualização (`Alert` com `.load-error` / `.update-error`). Ficam num arquivo de componente, e não no
+ * `globals.css`, porque precisam vir depois do `.todo-error` do `todos.css` (mesma especificidade, `margin`): a carga do
+ * componente vem depois do CSS do domínio no build.
+ */
+.update-error,
+.load-error {
+  margin-top: var(--space-4);
+}

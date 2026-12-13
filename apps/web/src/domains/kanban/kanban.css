@@ -1,0 +1,448 @@
+@reference "tailwindcss/theme.css";
+
+/* Quadro: raias lado a lado numa faixa que rola na horizontal; a página nunca rola de lado. */
+.kanban-board {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  padding-bottom: var(--space-2);
+  overflow-x: auto;
+}
+
+.kanban-lane {
+  display: flex;
+  /* Esticam na largura do quadro; abaixo de 20rem (no celular, 85vw) não encolhem e o quadro rola. */
+  flex: 1 1 0;
+  min-width: min(20rem, 85vw);
+  flex-direction: column;
+  gap: var(--space-3);
+  /* Contém o texto `sr-only` (absoluto): sem isso ele fica fora da faixa e a página ganha rolagem de lado. */
+  position: relative;
+  min-height: 8rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.kanban-lane-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kanban-lane-name {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-ink);
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.kanban-lane-count {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.kanban-lane-empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O cartão é um botão que ocupa a largura da raia; o título quebra em qualquer ponto (palavra longa sem espaço). */
+.kanban-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kanban-card[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.kanban-card-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.kanban-card-note {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.15rem;
+  color: var(--color-muted);
+}
+
+/* Erro de formulário e do quadro: o mesmo visual do erro da agenda, sem depender do CSS de outro domínio. */
+.kanban-alert {
+  margin: var(--space-3) 0 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 35%, var(--color-line));
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kanban-card-error {
+  margin: var(--space-3) 0 0;
+}
+
+/* Diálogo do cartão (o painel e o fundo vêm de `.ui-dialog`, no globals.css). */
+.kanban-dialog-title {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: var(--weight-strong);
+}
+
+.kanban-dialog-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kanban-dialog-form label {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-dialog-form textarea {
+  resize: vertical;
+}
+
+.kanban-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.kanban-dialog-actions button {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.9rem;
+  font-size: var(--type-small);
+}
+
+/* Excluir à esquerda; Salvar e Cancelar à direita. */
+.kanban-dialog-delete {
+  margin-right: auto;
+}
+
+.kanban-prompt {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+
+.kanban-prompt p {
+  margin: 0;
+}
+
+.kanban-prompt .kanban-dialog-actions {
+  margin-top: 0;
+}
+
+/* Cabeçalho: o título à esquerda e a barra de ações à direita, na mesma linha; no celular a barra desce para baixo do título. */
+.kanban-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.kanban-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.kanban-toolbar-item {
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* Botão fantasma da barra (sem borda até o foco): o mesmo que "Novo cartão" e "Nova raia" tinham no quadro. */
+.kanban-toolbar-button {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  color: var(--color-muted);
+}
+
+@media (max-width: 767px) {
+  .kanban-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .kanban-toolbar-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Campo de "Nova raia": logo abaixo da barra, na largura de uma raia. */
+.kanban-new-lane form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: min(20rem, 100%);
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.kanban-form-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kanban-limit {
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-form-error {
+  margin: 0;
+}
+
+.kanban-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kanban-error p {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .kanban-board {
+    scroll-snap-type: x mandatory;
+  }
+
+  .kanban-lane {
+    scroll-snap-align: start;
+  }
+}
+
+/* Esqueleto do carregando: três colunas com a forma da raia (mesma largura, fundo e raio), sem animação. */
+.kanban-lane-skeleton {
+  min-height: 8rem;
+}
+
+/* Linha do cartão: o botão que abre o cartão e o menu ⋯, irmãos lado a lado (o menu nunca fica dentro do botão). */
+.kanban-card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.kanban-card-row .kanban-card {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.kanban-card-menu .menu-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
+  padding-inline: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-body);
+}
+
+.kanban-card-menu .menu-chevron {
+  display: none;
+}
+
+.kanban-menu-items {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kanban-menu-item {
+  justify-content: flex-start;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+
+/* Desabilitado: texto esmaecido com o token `muted` (não `opacity`, que derrubaria o contraste) e cursor de bloqueio; o hover do destrutivo não o avermelha. */
+.kanban-menu-item:disabled,
+.kanban-menu-item:disabled:hover {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Menu ⋯ da raia: à direita do cabeçalho, sempre à vista; o painel flutua (fixo, ancorado no botão), então a faixa do quadro não o corta. */
+.kanban-lane-menu {
+  margin-left: auto;
+}
+
+.kanban-lane-menu .menu-button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
+  padding-inline: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-body);
+}
+
+.kanban-lane-menu .menu-chevron {
+  display: none;
+}
+
+.kanban-menu-reason {
+  max-width: 14rem;
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  white-space: normal;
+}
+
+/* Renomear: o campo ocupa o lugar do nome; Salvar e Cancelar embaixo, com alvo de toque. */
+.kanban-rename {
+  display: grid;
+  flex: 1 1 100%;
+  gap: var(--space-2);
+}
+
+.kanban-rename .kanban-form-actions button {
+  min-height: 2.75rem;
+}
+
+.kanban-prompt-target {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kanban-prompt-target label {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-prompt .kanban-dialog-actions button {
+  min-height: 2.75rem;
+}
+
+/* Arrastar cartões (mouse e toque). O cartão fica no lugar como espaço tracejado; no destino entra outro espaço do tamanho dele. */
+body[data-card-dragging="true"],
+body[data-card-dragging="true"] * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Sem alça: o cartão todo arrasta. No toque o gesto de rolar continua livre (arrasta só depois de segurar) e o segurar não abre o menu do sistema. */
+.kanban-card-row[data-draggable] {
+  touch-action: pan-x pan-y;
+  -webkit-touch-callout: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kanban-card-row[data-draggable] .kanban-card {
+    cursor: grab;
+  }
+}
+
+/* "Pego": o original vira espaço reservado (esmaecido, contorno tracejado). */
+.kanban-card-row[data-dragging="true"] {
+  border-radius: var(--radius-sm);
+  opacity: 0.45;
+  outline: 1.5px dashed var(--color-line);
+  outline-offset: -2px;
+}
+
+.kanban-drop-slot {
+  border: 1.5px dashed var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  list-style: none;
+}
+
+/* A raia sob o ponteiro. */
+.kanban-lane[data-drop-over] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* Durante o arrasto o quadro rola só pela auto-rolagem: sem encaixe nas raias. */
+.kanban-board[data-card-dragging] {
+  scroll-snap-type: none;
+}
+
+.kanban-drag-chip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.kanban-drag-chip-body {
+  width: max-content;
+  min-width: 11.5rem;
+  max-width: 19rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: 0 0.85rem 2rem rgb(var(--color-shadow) / 0.48);
+  transform: rotate(-1.2deg);
+}
+
+.kanban-drag-chip[data-has-target] .kanban-drag-chip-body {
+  border-color: var(--color-primary);
+}
+
+.kanban-drag-chip-title {
+  display: block;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban-drag-chip-body {
+    transform: none;
+  }
+}

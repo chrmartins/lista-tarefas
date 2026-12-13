@@ -59,3 +59,9 @@ O teste prova algo só se falhar sem a migração: rode-o antes de escrever o
   (`DATABASE_URL`).
 - Coluna nova obrigatória sem padrão numa tabela com dados: a migração falha
   nas linhas existentes. Use `NULL` permitido ou um `DEFAULT`.
+- Migração que falha no meio fica marcada como falhada (P3009) no banco de
+  teste, e o `migrate deploy` seguinte não roda. Apague só o banco de teste
+  (`DROP DATABASE` de `lista_tarefas_test` ou `lista_tarefas_e2e`, nunca o de
+  desenvolvimento) e rode o preparo de novo (`pnpm db:test:prepare <test|e2e>`):
+  ele recria o banco e reaplica tudo. `scripts/test-db.mjs` só repassa a saída
+  do Prisma no erro.
