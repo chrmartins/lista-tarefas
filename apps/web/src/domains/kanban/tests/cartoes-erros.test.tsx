@@ -47,7 +47,7 @@ it.each(recusas)('CA-8: excluir com %s põe o cartão de volta no lugar e mostra
   mockApi(undefined, (method) => (method === 'DELETE' ? recusa() : undefined));
   render(<KanbanBoard />);
   await abrirCartao('Primeiro');
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   fireEvent.click(screen.getAllByRole('button', { name: 'Excluir' })[0]);
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível excluir o cartão “Primeiro”.'));
   expect(screen.getByRole('alert')).toHaveTextContent(mensagem);

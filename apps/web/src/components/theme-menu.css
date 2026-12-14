@@ -1,0 +1,65 @@
+@reference "tailwindcss/theme.css";
+
+/* Seletor de tema no cabeçalho: só o ícone no botão; no painel, as três opções com a escolhida marcada em caramelo. */
+.theme-menu .menu-button {
+  min-width: 2.55rem;
+  justify-content: center;
+  padding-inline: 0.6rem;
+  color: var(--color-muted);
+}
+
+.theme-menu .menu-chevron {
+  display: none;
+}
+
+.theme-menu-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-menu-options {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 10rem;
+}
+
+.theme-menu-options button {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 2.4rem;
+  padding: 0.35rem 0.6rem;
+  font-size: var(--type-small);
+}
+
+.theme-menu-options button[aria-pressed="true"] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.theme-menu-options button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-menu-options button[aria-pressed="false"]:hover {
+    background: var(--color-surface-hover);
+    /* Sobre o hover o secundário (#aaa2b3 sobre #45404f no escuro) fica a 4,06:1; o texto todo vira --color-ink. */
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
+  }
+}
+
+@media (pointer: coarse) {
+  .theme-menu .menu-button,
+  .theme-menu-options button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

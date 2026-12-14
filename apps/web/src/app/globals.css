@@ -9,6 +9,7 @@
   --color-ui-muted: var(--color-muted);
   --color-ui-faint: var(--color-faint);
   --color-ui-primary: var(--color-primary);
+  --color-ui-primary-border: var(--color-primary-border);
   --color-ui-on-primary: var(--color-on-primary);
   --color-ui-canvas: var(--color-canvas);
   --color-ui-field: var(--color-field);
@@ -20,7 +21,7 @@
 }
 
 :root {
-  /* O app é sempre escuro: não há tema claro. */
+  /* Tema escuro é o padrão; o claro (`[data-theme="light"]`, abaixo) redefine só os tokens de cor. */
   color-scheme: dark;
   /* Escala a interface sem interferir no zoom ou no tamanho preferido do navegador. */
   font-size: 80%;
@@ -33,26 +34,51 @@
   --weight-medium: 600;
   --weight-label: 600;
   --weight-strong: 600;
-  /* Paleta escura (blocos preenchidos). */
-  --color-canvas: #212433;
-  --color-backdrop: #161616; /* fundo da página e do cartão principal */
-  --color-surface: #2b3042;
-  --color-surface-raised: #2b3042;
-  --color-surface-hover: #363a4b;
-  --color-field: #444d61;
-  --color-ink: #e4ded8;
-  --color-muted: #939da3;
-  --color-faint: #939da3;
-  --color-placeholder: #c9c3be;
-  /* Borda discreta só nos controles: 3,04:1 sobre a superfície e 3,57:1 sobre o fundo. */
-  --color-line: #717a8d;
-  --color-primary: #b99b7d;
-  --color-on-primary: #212433;
-  --color-primary-hover: #c0a68c;
+  /* Paleta (só estas seis cores, sem misturas): #17151c quase preto, #292531 ameixa escuro, #45404f ameixa médio,
+     #716879 lilás acinzentado, #aaa2b3 lilás claro, #e2dde7 lavanda. Escuro: página #17151c < superfícies e cartões
+     #292531 < hover #45404f; texto #e2dde7 (13,6:1), secundário #aaa2b3 (6,1:1 na superfície); o selecionado é o bloco
+     #aaa2b3 com texto #17151c (7,4:1). Bordas de controle em #aaa2b3, porque #716879 fica a 2,8:1 da superfície.
+     Exceção: o vermelho do erro, fora da paleta, para o erro continuar parecendo erro. */
+  --color-canvas: #292531;
+  --color-backdrop: #17151c; /* fundo da página e do cartão principal */
+  --color-surface: #292531;
+  --color-surface-raised: #292531;
+  --color-surface-hover: #45404f;
+  --color-field: #292531;
+  --color-ink: #e2dde7;
+  --color-muted: #aaa2b3;
+  --color-faint: #aaa2b3;
+  --color-placeholder: #aaa2b3;
+  --color-line: #aaa2b3;
+  --color-primary: #aaa2b3;
+  --color-on-primary: #17151c;
+  --color-primary-hover: #e2dde7;
   --color-danger: #ffaaa0;
   --color-danger-surface: #482b29;
-  --color-focus: #b99b7d;
+  --color-focus: #e2dde7;
   --color-shadow: 0 0 0;
+  /* Fundo escurecido atrás da gaveta e dos diálogos. */
+  --color-scrim: color-mix(in srgb, #17151c 70%, transparent);
+  /* Painel de detalhes do Dia, as bordas dos controles dele e o ícone de Detalhes. */
+  --color-panel: #292531;
+  --color-panel-line: #aaa2b3;
+  /* Faixas de topo e rodapé do diálogo (sem linhas, separadas pela cor): um degrau acima do miolo. */
+  --color-surface-band: #45404f;
+  /* Cabeçalho das raias do Kanban: faixa escura nos dois temas, com texto lavanda. */
+  --color-lane-header: #45404f;
+  --color-lane-header-ink: #e2dde7;
+  --color-lane-header-hover: #292531;
+  /* Campos do painel de edição, sem borda: um degrau acima do painel. */
+  --color-panel-field: #45404f;
+  --color-icon: #aaa2b3;
+  /* Linhas decorativas: a que separa cabeçalho e barra lateral, e as divisórias dentro de raias e do diálogo. */
+  --color-separator: #45404f;
+  --color-divider: #716879;
+  /* Texto de destaque e a borda dos blocos selecionados (a própria cor do bloco). */
+  --color-accent-text: #aaa2b3;
+  --color-accent-text-hover: #e2dde7;
+  --color-primary-border: #aaa2b3;
+  --color-primary-hover-border: #e2dde7;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -70,6 +96,49 @@
   --duration-fast: 150ms;
   --duration-normal: 240ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Tema claro com as mesmas seis cores, papéis invertidos: página, cartões e campos em #e2dde7, superfícies (raias, faixa
+ * de dias, diálogo) e hover em #aaa2b3; texto #17151c (13,6:1 na página, 7,4:1 na superfície), secundário #292531
+ * (6,1:1 na superfície); bordas de controle #45404f (4,1:1 na superfície); o selecionado é o bloco #292531 com texto
+ * #e2dde7 (11,2:1). Exceção: o vermelho do erro. O atributo vem do script do `<head>` (`lib/theme.ts`).
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #e2dde7;
+  --color-backdrop: #e2dde7;
+  --color-surface: #aaa2b3;
+  --color-surface-raised: #aaa2b3;
+  --color-surface-hover: #aaa2b3;
+  --color-field: #aaa2b3; /* campos sem borda: precisam de um fundo diferente da página */
+  --color-ink: #17151c;
+  --color-muted: #292531;
+  --color-faint: #292531;
+  --color-placeholder: #292531; /* 6,1:1 no campo #aaa2b3 */
+  --color-line: #45404f;
+  --color-primary: #292531;
+  --color-on-primary: #e2dde7;
+  --color-primary-hover: #45404f;
+  --color-danger: #482b29;
+  --color-danger-surface: color-mix(in srgb, #ffaaa0 35%, #ffffff);
+  --color-focus: #292531;
+  --color-shadow: 23 21 28;
+  --color-scrim: color-mix(in srgb, #17151c 40%, transparent);
+  --color-panel: #aaa2b3;
+  --color-panel-line: #45404f;
+  --color-panel-field: #e2dde7;
+  --color-surface-band: #e2dde7;
+  --color-lane-header: #292531;
+  --color-lane-header-ink: #e2dde7;
+  --color-lane-header-hover: #45404f;
+  --color-icon: #45404f;
+  --color-separator: #aaa2b3;
+  --color-divider: #716879;
+  --color-accent-text: #292531;
+  --color-accent-text-hover: #17151c;
+  --color-primary-border: #292531;
+  --color-primary-hover-border: #45404f;
 }
 
 * {
@@ -146,6 +215,8 @@ input:focus-visible {
   /* O título começa no mesmo x do texto dos itens da barra (recuo da barra + recuo do item). */
   padding-inline: calc(var(--space-3) + 0.75rem) calc(1rem + clamp(1.15rem, 4vw, 2.5rem) + 1px);
   background: var(--color-backdrop);
+  /* Linha fina azul da paleta separa o cabeçalho da barra lateral e do conteúdo. */
+  border-bottom: 1px solid var(--color-separator);
   /* Parado no topo ao rolar; acima do conteúdo, abaixo do fundo escurecido (10) e da gaveta (20) do celular. */
   position: sticky;
   top: 0;
@@ -178,7 +249,9 @@ input:focus-visible {
   width: 14rem;
   padding: var(--space-3);
   padding-left: max(var(--space-3), env(safe-area-inset-left, 0px));
-  background: var(--color-surface);
+  /* Mesmo fundo da página; só a linha azul fina a separa do conteúdo. */
+  background: var(--color-backdrop);
+  border-right: 1px solid var(--color-separator);
 }
 
 .app-sidebar {
@@ -218,6 +291,10 @@ input:focus-visible {
 @media (hover: hover) {
   .app-nav-link:not([aria-current="page"]):hover {
     background: var(--color-surface-hover);
+    /* Sobre o hover o secundário (#aaa2b3 sobre #45404f no escuro) fica a 4,06:1; o texto todo vira --color-ink. */
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
@@ -312,7 +389,7 @@ input:focus-visible {
     position: fixed;
     inset: 0;
     z-index: 10;
-    background: color-mix(in srgb, var(--color-backdrop) 70%, transparent);
+    background: var(--color-scrim);
   }
 
   .app-main {
@@ -496,6 +573,21 @@ input:focus-visible {
   padding-inline: 0.7rem;
 }
 
+/* Com a API ok (ou verificando) o aviso some da tela (pedido do dono) e fica só para o leitor de tela; aparece de novo,
+   em vermelho, quando a API cai. */
+[data-status="ok"],
+[data-status="loading"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Diálogo modal (`components/ui/dialog.tsx`): painel centralizado sobre o fundo escurecido, quase da largura da tela no celular. */
 .ui-dialog {
   width: min(32rem, calc(100vw - var(--space-4)));
@@ -509,11 +601,39 @@ input:focus-visible {
 }
 
 .ui-dialog::backdrop {
-  background: color-mix(in srgb, var(--color-backdrop) 70%, transparent);
+  background: var(--color-scrim);
 }
 
 .ui-dialog-body {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
+}
+
+/* Variante cheia: margem de 24 px (48 px de cada lado somados; em px, porque o rem do app não é 16 px) em volta no desktop; tela inteira, sem borda nem raio, até 767 px. O corpo vira uma coluna que ocupa o painel (quem usa divide em faixas). */
+.ui-dialog-fullscreen {
+  /* Sem borda (pedido do dono): o painel se separa da página pelo fundo escurecido. */
+  border: 0;
+  width: calc(100dvw - 48px);
+  max-width: none;
+  height: calc(100dvh - 48px);
+  max-height: none;
+  overflow: hidden;
+}
+
+.ui-dialog-fullscreen .ui-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  height: 100%;
+  padding: 0;
+}
+
+@media (max-width: 767px) {
+  .ui-dialog-fullscreen {
+    width: 100dvw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
 }

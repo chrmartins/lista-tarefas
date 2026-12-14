@@ -8,6 +8,8 @@ type Props = {
   labelledBy: string;
   /** Esc, clique no fundo ou o "cancelar" do sistema: quem chama decide se fecha (e pode barrar, perguntando antes). */
   onRequestClose: () => void;
+  /** `fullscreen`: quase a janela inteira (tela cheia no celular) e a página atrás não rola. Sem ela, nada muda. */
+  variant?: 'default' | 'fullscreen';
   className?: string;
   children: ReactNode;
 };
@@ -17,7 +19,7 @@ type Props = {
  * fecha com Esc. O componente existe só enquanto está aberto (quem usa o monta e desmonta).
  * O clique no fundo é o clique no próprio `<dialog>`; o miolo fica num `div` com o respiro.
  */
-function Dialog({ labelledBy, onRequestClose, className, children }: Props) {
+function Dialog({ labelledBy, onRequestClose, variant = 'default', className, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnBackdrop = useRef(false);
 
@@ -29,6 +31,16 @@ function Dialog({ labelledBy, onRequestClose, className, children }: Props) {
       if (dialog.open) dialog.close();
     };
   }, []);
+
+  // A variante cheia trava a rolagem da página enquanto está montada e devolve o valor anterior ao sair.
+  useEffect(() => {
+    if (variant !== 'fullscreen') return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [variant]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -50,7 +62,7 @@ function Dialog({ labelledBy, onRequestClose, className, children }: Props) {
       data-slot="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
-      className={cn('ui-dialog', className)}
+      className={cn('ui-dialog', variant === 'fullscreen' && 'ui-dialog-fullscreen', className)}
       onKeyDown={onKeyDown}
       onMouseDown={(event) => { pressedOnBackdrop.current = event.target === event.currentTarget; }}
       onClick={onClick}

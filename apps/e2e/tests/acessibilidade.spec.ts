@@ -229,18 +229,20 @@ test.describe('acessibilidade da lista de tarefas', () => {
       return {
         titulo: razao(estilo('.list-heading h3').color, fundo),
         contagem: razao(estilo('.task-count').color, fundo),
-        campo: razao(estilo('.todo-form input[type="text"]').borderTopColor, fundo),
+
         filtro: razao(estilo('.todo-filters button').borderTopColor, fundo),
       };
     });
     expect(sobreOCartao.titulo).toBeGreaterThanOrEqual(4.5);
     expect(sobreOCartao.contagem).toBeGreaterThanOrEqual(4.5);
-    expect(sobreOCartao.campo).toBeGreaterThanOrEqual(3);
+    // O campo de nova tarefa não tem borda (decisão do dono): ele se distingue do cartão pelo fundo.
+    expect(await page.locator('.todo-form input[type="text"]').evaluate((campo) => getComputedStyle(campo).backgroundColor))
+      .not.toBe(await page.locator('.todos-card').evaluate((cartao) => getComputedStyle(cartao).backgroundColor));
     expect(sobreOCartao.filtro).toBeGreaterThanOrEqual(3);
     await assertNoMotion();
   });
 
-  test('CA-11: mantém contraste AA de texto, componentes e foco no tema escuro', async ({ page }) => {
+  test('CA-11: mantém contraste AA de texto, componentes e foco nos temas escuro e claro', async ({ page }) => {
     await seedTodos(page, [item(1, 'Contraste')]);
     await page.route('**/api/health', (route) => respond(route, { status: 'unavailable' }, 503));
     await page.route((url) => url.pathname === '/api/todos', async (route) => {
@@ -285,7 +287,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
         borderRatio: ratio(getComputedStyle(node).borderTopColor, solidBackground(node.parentElement ?? node)),
       }));
     });
-    for (const colorScheme of ['dark'] as const) {
+    for (const colorScheme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme });
       await page.goto('/');
       await expect(page.getByRole('checkbox', { name: 'Contraste' })).toBeVisible();
@@ -352,7 +354,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
         return {
           placeholder: ratio(getComputedStyle(input, '::placeholder').color, field.backgroundColor),
           value: ratio(field.color, field.backgroundColor),
-          fieldBorder: ratio(field.borderTopColor, card),
+          fieldBackground: field.backgroundColor,
+          cardBackground: card,
           controls: controls.map((node) => {
             const style = getComputedStyle(node);
             return { text: ratio(style.color, style.backgroundColor), edge: ratio(style.borderTopColor, card) };
@@ -362,7 +365,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       });
       expect(additional.placeholder, `${colorScheme} placeholder`).toBeGreaterThanOrEqual(4.5);
       expect(additional.value, `${colorScheme} input`).toBeGreaterThanOrEqual(4.5);
-      expect(additional.fieldBorder, `${colorScheme} borda do campo`).toBeGreaterThanOrEqual(3);
+      // Campo de nova tarefa sem borda (decisão do dono, DESIGN.md): conta o fundo, diferente do cartão.
+      expect(additional.fieldBackground, `${colorScheme} fundo do campo`).not.toBe(additional.cardBackground);
       for (const control of additional.controls) {
         expect(control.text, `${colorScheme} texto do controle`).toBeGreaterThanOrEqual(4.5);
         expect(control.edge, `${colorScheme} borda do controle`).toBeGreaterThanOrEqual(3);
@@ -429,7 +433,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
     expect(foco.ratio).toBeGreaterThanOrEqual(3);
   });
 
-  test('CA-12: opera formulário, filtros e conclusão por teclado no tema escuro', async ({ page }) => {
+  test('CA-12: opera formulário, filtros e conclusão por teclado nos temas escuro e claro', async ({ page }) => {
     let current: Todo[] = [];
     await page.route((url) => url.pathname === '/api/todos', async (route) => {
       if (route.request().method() === 'GET') return respond(route, current);
@@ -449,7 +453,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       current = current.map((candidate) => candidate.id === id ? updated : candidate);
       return respond(route, updated);
     });
-    for (const colorScheme of ['dark'] as const) {
+    for (const colorScheme of ['dark', 'light'] as const) {
       current = [item(1, 'Teclado')];
       await page.emulateMedia({ colorScheme });
       await page.goto('/');

@@ -80,6 +80,7 @@ function Lanes({ board, createLane }: { board: Board; createLane: ReturnType<typ
       {flow.open?.kind === 'edit' && flow.editedCard && (
         <CardDialog
           key={flow.editedCard.id}
+          laneName={board.lanes.find((lane) => lane.cards.some((c) => c.id === flow.editedCard?.id))?.name}
           card={{ title: flow.editedCard.title, description: flow.editedCard.description ?? '' }}
           onSave={flow.save}
           onDelete={flow.remove}

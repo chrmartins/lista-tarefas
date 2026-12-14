@@ -25,24 +25,32 @@
   background: var(--color-surface);
 }
 
+/* Faixa de destaque: o cabeçalho ocupa a largura toda da raia, um tom acima do corpo, com linha fina embaixo. */
 .kanban-lane-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  /* Faixa escura nos dois temas (pedido do dono): #45404f no escuro, #292531 no claro, com texto #e2dde7 (7,5:1 e 11,2:1). */
+  background: var(--color-lane-header);
 }
 
 .kanban-lane-name {
   margin: 0;
   min-width: 0;
-  color: var(--color-ink);
+  color: var(--color-lane-header-ink);
   font-size: var(--type-body);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
 .kanban-lane-count {
-  color: var(--color-muted);
+  /* Na faixa do cabeçalho, o mesmo texto claro do nome (o secundário ficaria abaixo de AA). */
+  color: var(--color-lane-header-ink);
   font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
 }
@@ -112,32 +120,162 @@
   margin: var(--space-3) 0 0;
 }
 
-/* Diálogo do cartão (o painel e o fundo vêm de `.ui-dialog`, no globals.css). */
-.kanban-dialog-title {
-  margin: 0;
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
-}
-
+/* Diálogo do cartão em tela quase cheia (o painel e o fundo vêm de `.ui-dialog` e `.ui-dialog-fullscreen`, no globals.css),
+   no padrão dos apps de quadro: barra fina no topo, uma coluna de leitura centralizada com título e descrição sem caixa,
+   a raia como propriedade em pílula e o rodapé com as ações à direita. */
 .kanban-dialog-form {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.kanban-dialog-form label {
+.kanban-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  /* Sem linhas: as três faixas do diálogo (barra, miolo, rodapé) se separam pela cor. Sobre a faixa (#45404f no
+     escuro) o secundário daria 4,06:1, então o texto todo dela é --color-ink, como no hover. */
+  --color-muted: var(--color-ink);
+  background: var(--color-surface-band);
+}
+
+.kanban-dialog-heading {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
+}
+
+.kanban-dialog-close {
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+  color: var(--color-muted);
+}
+
+/* O miolo ocupa a altura que sobra; a coluna usa a largura toda do diálogo para a escrita (pedido do dono) e alinha título, raia e descrição no mesmo recuo (--space-3). */
+.kanban-dialog-main {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+  padding: var(--space-8) var(--space-6) var(--space-3);
+}
+
+.kanban-dialog-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+/* Título grande sem caixa e sem bordas, e sem mudar de cor no foco (pedidos do dono): o cursor mostra onde se escreve.
+   Com erro, o fundo de erro. */
+.kanban-dialog .kanban-dialog-title-input {
+  flex: 0 0 auto;
+  min-height: 3.2rem;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: var(--type-heading);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.035em;
+}
+
+.kanban-dialog .kanban-dialog-title-input:focus,
+.kanban-dialog .kanban-dialog-title-input:focus-visible {
+  outline: none;
+}
+
+.kanban-dialog .kanban-dialog-title-input[aria-invalid="true"] {
+  background: var(--color-danger-surface);
+}
+
+.kanban-dialog .kanban-dialog-title-input::placeholder,
+.kanban-dialog .kanban-dialog-description::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.kanban-dialog-column .kanban-form-error {
+  margin: 0;
+}
+
+/* Propriedades do cartão: rótulo discreto e o valor numa pílula (select no cartão novo, texto no existente). */
+.kanban-dialog-props {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.kanban-dialog-prop-label {
+  min-width: 4rem;
   color: var(--color-muted);
   font-size: var(--type-small);
 }
 
-.kanban-dialog-form textarea {
-  resize: vertical;
+.kanban-dialog .kanban-dialog-chip {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  min-height: 2rem;
+  padding: 0.2rem var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  background: var(--color-backdrop);
+  font-size: var(--type-small);
+  font-weight: var(--weight-medium);
 }
 
+.kanban-dialog select.kanban-dialog-chip {
+  padding-right: var(--space-2);
+  cursor: pointer;
+}
+
+.kanban-dialog select.kanban-dialog-chip:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Descrição sem caixa e sem bordas, ocupando a altura que sobra e rolando por dentro; não muda de cor no foco. */
+.kanban-dialog .kanban-dialog-description {
+  flex: 1;
+  min-height: 8rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  line-height: 1.6;
+  resize: none;
+  overflow: auto;
+}
+
+.kanban-dialog .kanban-dialog-description:focus {
+  outline: none;
+}
+
+.kanban-dialog-bottom {
+  padding: var(--space-3) var(--space-4);
+  --color-muted: var(--color-ink);
+  background: var(--color-surface-band);
+}
+
+/* Excluir cartão à esquerda; a dica do atalho, Salvar e Cancelar à direita. */
 .kanban-dialog-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 .kanban-dialog-actions button {
@@ -146,15 +284,55 @@
   font-size: var(--type-small);
 }
 
-/* Excluir à esquerda; Salvar e Cancelar à direita. */
 .kanban-dialog-delete {
   margin-right: auto;
+}
+
+.kanban-dialog-hint {
+  margin-right: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-dialog-hint kbd {
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: var(--color-backdrop);
+  font-family: inherit;
+  font-size: 0.85em;
+}
+
+@media (max-width: 767px) {
+  .kanban-dialog-main {
+    padding: var(--space-4) var(--space-4) var(--space-2);
+  }
+
+  /* Na tela estreita a dica empurraria Cancelar para outra linha. */
+  .kanban-dialog-hint {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .kanban-dialog-close,
+  .kanban-dialog-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .kanban-dialog .kanban-dialog-chip {
+    min-height: 44px;
+  }
+
+  /* Sem teclado físico o atalho não existe. */
+  .kanban-dialog-hint {
+    display: none;
+  }
 }
 
 .kanban-prompt {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--color-line);
   background: var(--color-canvas);
@@ -317,8 +495,14 @@
   min-height: 2.75rem;
   justify-content: center;
   padding-inline: var(--space-2);
-  color: var(--color-muted);
+  color: var(--color-lane-header-ink);
   font-size: var(--type-body);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kanban-lane-menu .menu-button:hover {
+    background: var(--color-lane-header-hover);
+  }
 }
 
 .kanban-lane-menu .menu-chevron {
@@ -428,7 +612,7 @@ body[data-card-dragging="true"] * {
 }
 
 .kanban-drag-chip[data-has-target] .kanban-drag-chip-body {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
 }
 
 .kanban-drag-chip-title {

@@ -50,6 +50,12 @@
 - [TESTE-16 · implementar] Raia do Kanban tem só a altura do conteúdo: `elementFromPoint` abaixo do último cartão acerta o quadro, não a raia; `laneAt` cai para a coluna da raia dentro da altura do quadro.
 - [TESTE-16 · implementar] No toque simulado por CDP o navegador manda `pointercancel` quando assume a rolagem; por isso o e2e de "andou mais de 6 px" não prova sozinho o cancelamento do hook (o teste de componente prova).
 
+- [TESTE-17 · implementar] A raiz do app tem `font-size: 80%` (`globals.css`): `rem` não é 16 px. Margem fixa de diálogo em `px` (`calc(100dvw - 48px)` em `.ui-dialog-fullscreen`); `3rem` daria 19 px.
+- [TESTE-17 · implementar] Diálogo de tela cheia (`components/ui/dialog.tsx`): `overflow: hidden` no `body` enquanto montado, devolvido ao desmontar. O teste de componente prova a trava; a roda do mouse na jornada prova que a página não se move.
+- [TESTE-17 · implementar] Título editável grande sem rótulo visível: o campo "Título" leva `label` `sr-only` (`kanban/cartao/card-dialog.tsx`) e o `h2` com `id` dá o nome ao `dialog`; o nome do diálogo não muda com o que se digita.
+- [TESTE-17 · implementar] Campo sem borda (pedido do dono) é exceção ao 3:1 de borda de controle: registrada no `DESIGN.md` (princípio "visual limpo") e ajustada no CA-11 de `acessibilidade.spec.ts`. O foco continua com contorno de 2 px.
+- [TESTE-17 · revisar] CA-6 (jornada de 1920 px) foi marcado `provado` só lendo o código, sem rodar a jornada. Rode o teste e2e antes de marcar `provado`, principalmente quando a asserção é de layout.
+
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.

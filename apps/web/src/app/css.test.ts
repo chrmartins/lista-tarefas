@@ -80,7 +80,9 @@ describe('CSS depois da limpeza (globals.css + todos.css + components/*.css)', (
   });
 
   it('CA-4: não tem mais hex soltos que a base e nenhum font-weight acima de 600', () => {
-    const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\s*\{[^}]*\}/, '');
+    const semComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '')
+      // Os blocos de tokens (o `:root` escuro e o `:root[data-theme="light"]` claro) são onde os hex moram.
+      .replace(/:root(\[data-theme="\w+"\])?\s*\{[^}]*\}/g, '');
     const hex = semComentarios.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
     expect(hex.length).toBeLessThanOrEqual(BASE_LOOSE_HEX);
 

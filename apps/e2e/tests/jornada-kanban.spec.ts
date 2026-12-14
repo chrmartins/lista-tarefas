@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 test.describe('Jornada: kanban', () => {
   test('CA-1: raiz leva a /tarefas; CA-2: menu lateral leva a /kanban e de volta; CA-5: sem recarregar', async ({ page, request }) => {
@@ -84,8 +84,10 @@ test.describe('Jornada: kanban', () => {
       await cartao(titulo).click();
       await expect(dialogo).toBeVisible();
       await expect(campoTitulo).toHaveValue(titulo);
-      await expect(campoTitulo).toBeFocused();
+      await expect(dialogo.getByRole('textbox', { name: 'Descrição' })).toBeFocused();
       await expect(dialogo.getByRole('textbox', { name: 'Descrição' })).toHaveValue('detalhes do cartão');
+      await campoTitulo.click();
+      await campoTitulo.press('End');
       await campoTitulo.pressSequentially(' editado', { delay: 60 });
       await dialogo.getByRole('button', { name: 'Salvar' }).click();
       await expect(dialogo).toBeHidden();
@@ -112,13 +114,13 @@ test.describe('Jornada: kanban', () => {
 
     await test.step('exclui o cartão com confirmação: Esc só cancela a confirmação e Excluir apaga', async () => {
       await cartao(editado).click();
-      await dialogo.getByRole('button', { name: 'Excluir' }).click();
+      await dialogo.getByRole('button', { name: 'Excluir cartão' }).click();
       const confirmacao = page.getByRole('alertdialog', { name: 'Excluir este cartão?' });
       await expect(confirmacao.getByRole('button', { name: 'Cancelar' })).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(confirmacao).toBeHidden();
       await expect(dialogo).toBeVisible();
-      await dialogo.getByRole('button', { name: 'Excluir' }).click();
+      await dialogo.getByRole('button', { name: 'Excluir cartão' }).click();
       await confirmacao.getByRole('button', { name: 'Excluir' }).click();
       await expect(dialogo).toBeHidden();
       await expect(cartao(editado)).toHaveCount(0);
@@ -363,10 +365,100 @@ test.describe('Jornada: kanban', () => {
 
       // Limpeza: o cartão que veio da raia apagada.
       await page.getByRole('region', { name: 'Feito' }).getByRole('button', { name: cartaoDaRaia }).click();
-      await dialogo.getByRole('button', { name: 'Excluir' }).click();
+      await dialogo.getByRole('button', { name: 'Excluir cartão' }).click();
       await page.getByRole('alertdialog', { name: 'Excluir este cartão?' }).getByRole('button', { name: 'Excluir' }).click();
       await expect(page.getByRole('button', { name: cartaoDaRaia })).toHaveCount(0);
       expect((await nomesDasRaias()).slice(0, 3)).toEqual(['A fazer', 'Fazendo', 'Feito']);
+    });
+
+    // Tela quase cheia do cartão, com a descrição no limite de 50.000 caracteres.
+    const longo = `Longo ${Date.now()}`;
+    const descricaoLonga = 'linha de texto da especificação do cartão\n'.repeat(1200).slice(0, 50000);
+    const campoDescricao = dialogo.getByRole('textbox', { name: 'Descrição' });
+    const caixa = async (alvo: Locator) => (await alvo.boundingBox())!;
+
+    await test.step('cria um cartão com a descrição de 50.000 caracteres', async () => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await novo.click();
+      await campoTitulo.fill(longo);
+      await campoDescricao.fill(descricaoLonga);
+      await dialogo.getByRole('button', { name: 'Salvar' }).click();
+      await expect(dialogo).toBeHidden();
+      await expect(cartao(longo)).toBeVisible();
+    });
+
+    await test.step('a 1280 px o diálogo ocupa a janela menos 24 px, e topo e rodapé seguem à vista depois de rolar a descrição', async () => {
+      await cartao(longo).click();
+      await expect(campoDescricao).toBeFocused();
+      const painel = await caixa(dialogo);
+      expect(painel).toMatchObject({ x: 24, y: 24, width: 1280 - 48, height: 800 - 48 });
+      await campoDescricao.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      const topo = await caixa(campoTitulo);
+      const fechar = await caixa(dialogo.getByRole('button', { name: 'Fechar' }));
+      const salvar = await caixa(dialogo.getByRole('button', { name: 'Salvar' }));
+      const texto = await caixa(campoDescricao);
+      expect(topo.y).toBeGreaterThanOrEqual(painel.y);
+      expect(fechar.y + fechar.height).toBeLessThanOrEqual(texto.y + 1);
+      expect(salvar.y + salvar.height).toBeLessThanOrEqual(painel.y + painel.height);
+      // A descrição ocupa a altura entre o topo e o rodapé (sobra só o respiro).
+      expect(salvar.y - (texto.y + texto.height)).toBeLessThan(40);
+      expect(await campoDescricao.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    });
+
+    await test.step('a página atrás não rola com a roda e a rolagem volta ao fechar, na mesma posição', async () => {
+      await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(dialogo).toBeHidden();
+      await page.evaluate(() => {
+        const espaco = document.createElement('div');
+        espaco.id = 'espaco-teste';
+        espaco.style.height = '3000px';
+        document.body.append(espaco);
+        window.scrollTo(0, 120);
+      });
+      expect(await page.evaluate(() => window.scrollY)).toBe(120);
+      await cartao(longo).evaluate((el) => (el as HTMLElement).click());
+      await expect(dialogo).toBeVisible();
+      await page.mouse.move(10, 400);
+      await page.mouse.wheel(0, 600);
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      expect(await page.evaluate(() => window.scrollY)).toBe(120);
+      await dialogo.getByRole('button', { name: 'Fechar' }).click();
+      await expect(dialogo).toBeHidden();
+      expect(await page.evaluate(() => window.scrollY)).toBe(120);
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(120);
+      await page.evaluate(() => { document.getElementById('espaco-teste')?.remove(); window.scrollTo(0, 0); });
+    });
+
+    await test.step('a 375 px o diálogo ocupa a janela inteira, com topo e rodapé à vista', async () => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await cartao(longo).click();
+      expect(await caixa(dialogo)).toMatchObject({ x: 0, y: 0, width: 375, height: 812 });
+      const salvar = await caixa(dialogo.getByRole('button', { name: 'Salvar' }));
+      const fechar = await caixa(dialogo.getByRole('button', { name: 'Fechar' }));
+      expect(fechar.y).toBeGreaterThanOrEqual(0);
+      expect(fechar.x + fechar.width).toBeLessThanOrEqual(375);
+      expect(salvar.y + salvar.height).toBeLessThanOrEqual(812);
+      await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+      await expect(dialogo).toBeHidden();
+    });
+
+    await test.step('CA-6: a 1920 px a descrição usa a largura toda do diálogo para a escrita', async () => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await cartao(longo).click();
+      const painel = await caixa(dialogo);
+      const texto = await caixa(campoDescricao);
+      // Só os recuos laterais do miolo ficam de fora (cerca de 2 x 1,5rem).
+      expect(texto.width).toBeGreaterThan(painel.width - 80);
+      expect(Math.abs(texto.x + texto.width / 2 - (painel.x + painel.width / 2))).toBeLessThanOrEqual(2);
+    });
+
+    await test.step('exclui o cartão longo', async () => {
+      await dialogo.getByRole('button', { name: 'Excluir cartão' }).click();
+      await page.getByRole('alertdialog', { name: 'Excluir este cartão?' }).getByRole('button', { name: 'Excluir' }).click();
+      await expect(dialogo).toBeHidden();
+      await expect(cartao(longo)).toHaveCount(0);
+      await page.setViewportSize({ width: 1280, height: 720 });
     });
   });
 

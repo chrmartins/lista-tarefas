@@ -1,0 +1,23 @@
+{
+  "card": "TESTE-17",
+  "base": "fd6aeb4b3599a01d19e60e5580bb0c57054e4121",
+  "specs": ["."],
+  "spec": ".",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:e2e (portas padrão 3100/3101; aceite: pnpm test:acceptance)"
+    },
+    "portas": "3000 ocupada pelo dev do usuário (não matar); 3100/3101 livres, padrão do Playwright",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-14T22:48:20Z"
+}

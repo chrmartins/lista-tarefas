@@ -65,14 +65,17 @@ test.describe('desktop (1280 px)', () => {
       const estilo = await menu(page).evaluate((nav) => {
         const cs = getComputedStyle(nav);
         const sonda = document.createElement('div');
-        sonda.style.background = 'var(--color-surface)';
+        sonda.style.background = 'var(--color-backdrop)';
+        sonda.style.color = 'var(--color-separator)';
         document.body.append(sonda);
-        const surface = getComputedStyle(sonda).backgroundColor;
+        const backdrop = getComputedStyle(sonda).backgroundColor;
+        const surface = getComputedStyle(sonda).color;
         sonda.remove();
-        return { position: cs.position, fundo: cs.backgroundColor, surface, raios: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] };
+        return { position: cs.position, fundo: cs.backgroundColor, backdrop, surface, linha: [cs.borderRightWidth, cs.borderRightColor], raios: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] };
       });
       expect(estilo.position).toBe('sticky');
-      expect(estilo.fundo).toBe(estilo.surface);
+      expect(estilo.fundo, 'barra com o fundo da página').toBe(estilo.backdrop);
+      expect(estilo.linha, 'linha azul fina separa a barra do conteúdo').toEqual(['1px', estilo.surface]);
       expect(estilo.raios).toEqual(['0px', '0px', '0px', '0px']);
     });
   }
@@ -308,10 +311,21 @@ test.describe('arrastar cartão no celular (375 px, toque por CDP)', () => {
       // Perto da borda direita (a menos de 48 px) o quadro rola sozinho.
       await tocar(cdp, 'touchMove', 355, y);
       await expect.poll(rolagem).toBeGreaterThan(300);
-      await tocar(cdp, 'touchMove', 187, y);
-      // A raia na coluna do dedo (a raia é só do tamanho do conteúdo: a coluna vai além do último cartão).
-      const raiaSobOdedo = await page.evaluate(([px]) => [...document.querySelectorAll('section[data-lane-id]')]
-        .find((raia) => raia.getBoundingClientRect().left <= px! && raia.getBoundingClientRect().right >= px!)?.querySelector('h3')?.textContent, [187]);
+      // A rolagem automática para num ponto que depende do tempo: o dedo vai ao meio da raia mais perto do centro da tela
+      // (longe das bordas), e não a um x fixo, que às vezes caía no vão de 10 px entre duas raias e nada era movido.
+      const alvo = await page.evaluate(() => {
+        const centro = window.innerWidth / 2;
+        const raias = [...document.querySelectorAll('section[data-lane-id]')].map((raia) => {
+          const caixa = raia.getBoundingClientRect();
+          const x = Math.min(Math.max((Math.max(caixa.left, 0) + Math.min(caixa.right, window.innerWidth)) / 2, 60), window.innerWidth - 60);
+          return { nome: raia.querySelector('h3')?.textContent, x, dentro: caixa.left <= x && caixa.right >= x };
+        }).filter((raia) => raia.dentro && raia.nome !== 'A fazer');
+        raias.sort((a, b) => Math.abs(a.x - centro) - Math.abs(b.x - centro));
+        return raias[0];
+      });
+      expect(alvo, 'há uma raia de destino à vista').toBeTruthy();
+      await tocar(cdp, 'touchMove', alvo!.x, y);
+      const raiaSobOdedo = alvo!.nome;
       expect(raiaSobOdedo).not.toBe('A fazer');
       await tocar(cdp, 'touchEnd');
       await expect(page.locator('.kanban-drag-chip')).toHaveCount(0);

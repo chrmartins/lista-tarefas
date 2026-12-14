@@ -84,16 +84,20 @@
 @media (hover: hover) and (pointer: fine) {
   .day-strip-day:hover {
     background: var(--color-surface-hover);
+    /* Sobre o hover o secundário (#aaa2b3 sobre #45404f no escuro) fica a 4,06:1; o texto todo vira --color-ink. */
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
 .day-strip-day[data-today] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
 .day-strip-day[aria-pressed="true"] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   color: var(--color-on-primary);
   background: var(--color-primary);
 }
@@ -140,7 +144,7 @@
 }
 
 .day-strip-day[aria-pressed="true"] .day-strip-high {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   background: var(--color-on-primary);
 }
 
@@ -151,7 +155,7 @@
 }
 
 .view-switch button[aria-pressed="true"] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   color: var(--color-on-primary);
   background: var(--color-primary);
 }
@@ -173,12 +177,15 @@
 @media (hover: hover) and (pointer: fine) {
   .day-navigation button:hover:not(:disabled) {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 
   /* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
   .day-navigation .day-strip-day[aria-pressed="true"]:hover {
     background: var(--color-primary-hover);
-    border-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover-border);
   }
 }
 
@@ -397,11 +404,14 @@
 @media (hover: hover) and (pointer: fine) {
   .month-day:hover {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
 .month-day[data-today] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 
@@ -521,6 +531,9 @@
 }
 
 .todo-form input[type="text"] {
+  /* Sem borda visível (pedido do dono): o campo se destaca pelo fundo `--color-field`; a borda fica transparente para
+     não mudar a altura, e o foco continua com o contorno de 2 px. */
+  border-color: transparent;
   /* Mantém a legibilidade e, com fonte padrão de 16px, evita zoom automático no iOS. */
   font-size: 1.25rem;
   transition: border-color var(--duration-fast), background-color var(--duration-normal), box-shadow var(--duration-fast);
@@ -552,7 +565,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .add-button:hover:not(:disabled) {
-    border-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover-border);
     color: var(--color-on-primary);
     background: var(--color-primary-hover);
     box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
@@ -615,6 +628,9 @@
 @media (hover: hover) and (pointer: fine) {
   .todo-filters button:hover:not(:disabled) {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
@@ -669,7 +685,7 @@
   padding: 0.18rem 0.45rem;
   border: 1px solid transparent;
   border-radius: 999px;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   background: transparent;
   font-size: 0.72rem;
   font-weight: var(--weight-label);
@@ -686,6 +702,9 @@
   /* Semana: mantém o hover azul da superfície. */
   .week-day-list .todo-item:hover:not(.is-exiting) {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
@@ -728,7 +747,7 @@
 }
 
 .todo-item input[type="checkbox"]:checked {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   background: var(--color-primary);
 }
 
@@ -739,7 +758,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .todo-item input[type="checkbox"]:hover:not(:disabled) {
-    border-color: var(--color-primary);
+    border-color: var(--color-primary-border);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 15%, transparent);
   }
 }
@@ -900,7 +919,7 @@
   min-height: 24px;
   gap: 0.1rem;
   padding: 0.2rem 0.3rem;
-  color: #8791a6;
+  color: var(--color-icon);
   font: inherit;
 }
 
@@ -913,11 +932,11 @@
 }
 
 .todo-details-button[data-has-description] {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .todo-details-button[aria-expanded="true"] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
 }
 
 .todo-details-button:focus-visible {
@@ -952,10 +971,9 @@
   max-height: 70dvh;
   margin-top: calc(var(--space-row) - 0.35rem);
   border: 0;
-  border-top: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   color: var(--color-ink);
-  background: #262b3c;
+  background: var(--color-panel);
   font-size: 1.125rem;
   line-height: 1.55;
   /* float não muda o layout num item de grade, mas impede o risco da tarefa concluída de atravessar o painel. */
@@ -985,7 +1003,7 @@
 }
 
 .todo-description a {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   text-decoration: underline;
 }
 
@@ -1033,7 +1051,7 @@
   font-weight: inherit;
 }
 
-/* Edição no painel: mesma linguagem da leitura (fundo #262b3c, traços de 1 px, fonte de 12 px). */
+/* Edição no painel: sem bordas (pedido do dono); os campos se distinguem do painel pelo fundo `--color-panel-field`. */
 .todo-edit {
   display: flex;
   flex: 1 1 auto;
@@ -1075,8 +1093,10 @@
 .todo-edit-field textarea {
   min-height: 24px;
   padding: 0.3rem 0.45rem;
-  border: 1px solid #7b8498;
-  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  background: var(--color-panel-field);
   font: inherit;
   font-size: 1.125rem;
   line-height: 1.55;
@@ -1097,10 +1117,10 @@
   field-sizing: fixed;
   margin-left: 0;
   padding: 0.3rem 0.45rem;
-  border: 1px solid #7b8498;
+  border: 0;
   border-radius: 6px;
   color: var(--color-ink);
-  background: var(--color-field);
+  background: var(--color-panel-field);
   background-image: none;
   font-weight: inherit;
   text-align: left;
@@ -1118,7 +1138,8 @@
 }
 
 .todo-edit-field input[aria-invalid="true"] {
-  border-color: var(--color-danger);
+  /* Sem borda no painel: o erro aparece como contorno interno. */
+  box-shadow: inset 0 0 0 2px var(--color-danger);
 }
 
 .todo-edit-counter {
@@ -1150,7 +1171,6 @@
 .todo-edit-footer {
   flex: 0 0 auto;
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--color-line);
 }
 
 .todo-edit-actions button,
@@ -1158,7 +1178,7 @@
   min-width: 24px;
   min-height: 24px;
   padding: 0.2rem 0.7rem;
-  border: 1px solid #7b8498;
+  border: 0;
   font: inherit;
   font-size: 0.75rem;
 }
@@ -1166,7 +1186,7 @@
 .todo-edit-actions button.todo-save-button {
   min-height: 24px;
   padding: 0.2rem 0.9rem;
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -1235,7 +1255,7 @@
 .todo-notice-action {
   min-height: 36px;
   padding: 0 var(--space-2);
-  color: var(--color-primary);
+  color: var(--color-accent-text);
   font: inherit;
   font-weight: var(--weight-medium);
 }
@@ -1252,7 +1272,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .todo-notice-action:not(:disabled):hover {
-    color: var(--color-primary-hover);
+    color: var(--color-accent-text-hover);
     text-decoration: underline;
   }
 }
@@ -1344,7 +1364,8 @@
   flex-wrap: nowrap;
   gap: 2px;
   padding: 2px;
-  border: 1px solid var(--color-line);
+  /* Sem borda (pedido do dono): o trilho se destaca pelo fundo `--color-surface`. */
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface);
 }
@@ -1359,6 +1380,9 @@
 @media (hover: hover) and (pointer: fine) {
   .view-switch button[aria-pressed="false"]:hover {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
@@ -1402,11 +1426,11 @@
 .day-strip-day[data-today] {
   border-color: transparent;
   box-shadow: none;
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .day-strip-day[aria-pressed="true"] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   color: var(--color-on-primary);
   background: var(--color-primary);
 }
@@ -1546,7 +1570,7 @@
 }
 
 .month-day[data-today] {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
 }
 
 @media (max-width: 480px) {
@@ -1720,6 +1744,9 @@
 @media (hover: hover) and (pointer: fine) {
   .search-result:hover {
     background: var(--color-surface-hover);
+    --color-muted: var(--color-ink);
+    --color-faint: var(--color-ink);
+    color: var(--color-ink);
   }
 }
 
@@ -1797,7 +1824,7 @@ body[data-todo-dragging="true"] * {
 .day-navigation .day-strip-day[data-drop-over],
 .week-day[data-drop-over] {
   border-style: solid;
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   background: var(--color-surface);
   box-shadow: inset 0 0 0 1px var(--color-primary);
 }
@@ -1810,7 +1837,7 @@ body[data-todo-dragging="true"] * {
 .day-strip-day[aria-pressed="true"][data-drop-target],
 .day-navigation .day-strip-day[aria-pressed="true"][data-drop-target] {
   border-style: solid;
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
   background: var(--color-primary);
   outline: 2px dashed var(--color-primary);
   outline-offset: 2px;
@@ -1819,7 +1846,7 @@ body[data-todo-dragging="true"] * {
 .day-strip-day[aria-pressed="true"][data-drop-over],
 .day-navigation .day-strip-day[aria-pressed="true"][data-drop-over] {
   border-style: solid;
-  border-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover-border);
   background: var(--color-primary-hover);
   box-shadow: none;
   outline: 2px solid var(--color-focus);
@@ -1856,7 +1883,7 @@ body[data-todo-dragging="true"] * {
 }
 
 .todo-drag-chip[data-has-target] .todo-drag-chip-body {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-border);
 }
 
 .todo-drag-chip-title-row {
@@ -1896,7 +1923,7 @@ body[data-todo-dragging="true"] * {
 }
 
 .todo-drag-chip[data-has-target] .todo-drag-chip-target {
-  color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 @keyframes drag-chip-lift {

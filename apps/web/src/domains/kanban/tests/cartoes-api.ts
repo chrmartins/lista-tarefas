@@ -70,9 +70,10 @@ export const campoTitulo = () => screen.getByRole('textbox', { name: 'Título' }
 export const campoDescricao = () => screen.getByRole('textbox', { name: 'Descrição' });
 export const digitar = (campo: HTMLElement, valor: string) => fireEvent.change(campo, { target: { value: valor } });
 
-/** Os três jeitos de pedir para fechar o diálogo: Cancelar, Esc e clique fora. */
+/** Os quatro jeitos de pedir para fechar o diálogo: Cancelar, Fechar, Esc e clique fora. */
 export const caminhosDeFechar: Array<[string, () => void]> = [
   ['Cancelar', () => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))],
+  ['Fechar', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))],
   ['Esc', () => fireEvent.keyDown(screen.getByRole('textbox', { name: 'Título' }), { key: 'Escape' })],
   ['clique fora', () => {
     const dialogo = screen.getByRole('dialog');
