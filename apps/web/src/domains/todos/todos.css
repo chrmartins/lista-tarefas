@@ -182,10 +182,14 @@
     color: var(--color-ink);
   }
 
-  /* O dia aberto continua caramelo no hover: o hover genérico escurecia o fundo e o texto sumia. */
+  /* O dia aberto continua bloco no hover, com o texto do bloco: o hover genérico pinta o texto de --color-ink, que
+     no escuro é a mesma cor do --color-primary-hover e o número sumia. */
   .day-navigation .day-strip-day[aria-pressed="true"]:hover {
     background: var(--color-primary-hover);
     border-color: var(--color-primary-hover-border);
+    --color-muted: var(--color-on-primary);
+    --color-faint: var(--color-on-primary);
+    color: var(--color-on-primary);
   }
 }
 
@@ -1003,7 +1007,7 @@
 }
 
 .todo-description a {
-  color: var(--color-accent-text);
+  color: var(--color-link);
   text-decoration: underline;
 }
 
@@ -1426,7 +1430,7 @@
 .day-strip-day[data-today] {
   border-color: transparent;
   box-shadow: none;
-  color: var(--color-accent-text);
+  color: var(--color-today);
 }
 
 .day-strip-day[aria-pressed="true"] {
@@ -1564,13 +1568,14 @@
   }
 }
 
-/* Mês: dias como blocos sem borda; hoje mantém o contorno caramelo. */
+/* Mês: dias como blocos sem borda; hoje leva só um contorno fino na cor do "hoje" (lilás vivo no escuro). */
 .month-day {
   border-color: transparent;
 }
 
 .month-day[data-today] {
-  border-color: var(--color-primary-border);
+  border-color: var(--color-today);
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {

@@ -55,7 +55,13 @@
   --color-primary-hover: #e2dde7;
   --color-danger: #ffaaa0;
   --color-danger-surface: #482b29;
-  --color-focus: #e2dde7;
+  /* Acento lilás vivo (pedido do dono, só em detalhes; fora das seis cores): #b79cf0 no foco, no "hoje" e nos links
+     (7,8:1 na página, 6,4:1 na superfície, 4,3:1 no hover); na contagem das raias, sobre o #45404f, um passo mais
+     claro, #bfa6f2 (4,7:1), porque o #b79cf0 ficaria em 4,3:1, abaixo de 4,5:1 para texto. */
+  --color-focus: #b79cf0;
+  --color-today: #b79cf0;
+  --color-link: #b79cf0;
+  --color-lane-count: #bfa6f2;
   --color-shadow: 0 0 0;
   /* Fundo escurecido atrás da gaveta e dos diálogos. */
   --color-scrim: color-mix(in srgb, #17151c 70%, transparent);
@@ -122,7 +128,12 @@
   --color-primary-hover: #45404f;
   --color-danger: #482b29;
   --color-danger-surface: color-mix(in srgb, #ffaaa0 35%, #ffffff);
+  /* No claro o lilás vivo some nos fundos claros (1,1 a 1,7:1): foco, hoje e links seguem no #292531; o lilás fica
+     só na contagem das raias, sobre o cabeçalho escuro #292531 (6,4:1). */
   --color-focus: #292531;
+  --color-today: #292531;
+  --color-link: #292531;
+  --color-lane-count: #b79cf0;
   --color-shadow: 23 21 28;
   --color-scrim: color-mix(in srgb, #17151c 40%, transparent);
   --color-panel: #aaa2b3;
