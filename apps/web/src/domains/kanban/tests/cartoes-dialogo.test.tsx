@@ -144,14 +144,14 @@ it('CA-5: cartão existente sem alteração fecha sem perguntar', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-it('CA-6: clicar no cartão abre o diálogo preenchido com o foco no título; editar e salvar muda o cartão na hora e devolve o foco a ele', async () => {
+it('CA-6: clicar no cartão abre o diálogo preenchido com o foco na descrição; editar e salvar muda o cartão na hora e devolve o foco a ele', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'PATCH' ? pendente() : undefined));
   render(<KanbanBoard />);
   const dialogo = await abrirCartao('Segundo');
   expect(dialogo).toHaveAccessibleName('Cartão');
   expect(campoTitulo()).toHaveValue('Segundo');
   expect(campoDescricao()).toHaveValue('com texto');
-  expect(campoTitulo()).toHaveFocus();
+  expect(campoDescricao()).toHaveFocus();
 
   digitar(campoTitulo(), '  Segundo revisado  ');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -181,7 +181,7 @@ it('CA-7: "Excluir" pede confirmação com o foco em "Cancelar"; "Cancelar" e Es
   const fetchMock = mockApi();
   render(<KanbanBoard />);
   await abrirCartao('Primeiro');
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   let aviso = screen.getByRole('alertdialog');
   expect(aviso).toHaveTextContent('Excluir este cartão?');
   expect(within(aviso).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
@@ -189,15 +189,15 @@ it('CA-7: "Excluir" pede confirmação com o foco em "Cancelar"; "Cancelar" e Es
   fireEvent.click(within(aviso).getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Excluir' })).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Excluir cartão' })).toHaveFocus();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   fireEvent.keyDown(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }), { key: 'Escape' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(writes(fetchMock)).toHaveLength(0);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   aviso = screen.getByRole('alertdialog');
   fireEvent.click(within(aviso).getByRole('button', { name: 'Excluir' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

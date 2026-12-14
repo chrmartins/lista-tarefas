@@ -22,6 +22,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     locale: 'pt-BR',
+    // O app segue o tema do sistema por padrão; os testes rodam no escuro, como antes do tema claro.
+    // O claro tem as provas dele em tema-claro.spec.ts (e no CA-11 de acessibilidade, que roda nos dois).
+    colorScheme: 'dark',
     trace: 'retain-on-failure',
     launchOptions: { slowMo: SLOWMO },
   },

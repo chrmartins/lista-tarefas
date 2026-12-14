@@ -17,3 +17,4 @@
 | TESTE-14 | Alvos de toque conforme o DESIGN.md; Button sem Radix Slot; 4 avisos no-base-to-string zerados | estilo-visual, jornada-e2e, troca-biblioteca, refatoracao, componente |
 | TESTE-15 | Pastas por domínio em `domains/todos/` (com subpastas), `use-todos.ts` quebrado em 4 arquivos de dados e CSS por domínio (`globals.css` com o compartilhado) | refatoracao, estilo-visual, jornada-e2e |
 | TESTE-16 | Kanban num segundo domínio: quadro com raias editáveis e cartões (arrastar, ou mover pelo menu), no layout com cabeçalho e barra lateral; CSS compartilhado sai do `todos.css` | migracao, endpoint, contrato, refatoracao, tela-nova, componente, estilo-visual, jornada-e2e |
+| TESTE-17 | Cartão do Kanban em tela quase cheia (variante `fullscreen` do Dialog, topo, descrição e rodapé fixos, Ctrl/Cmd+Enter); tema claro e escuro com menu; barra lateral, raias e diálogo redesenhados sem bordas | componente, estilo-visual, jornada-e2e |

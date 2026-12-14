@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ApiStatus } from '@/domains/health';
 import { Button } from '@/components/ui/button';
+import { ThemeMenu } from '@/components/theme-menu';
 
 const ITEMS = [
   { href: '/tarefas', label: 'Tarefas' },
@@ -78,6 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Button>
         <h1 className="app-title">Lista de tarefas</h1>
         <ApiStatus />
+        <ThemeMenu />
       </header>
       <div className="app-body">
         <nav

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_CARD_DESCRIPTION_LENGTH, MAX_CARD_TITLE_LENGTH } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -17,13 +17,19 @@ type Props = {
   card?: CardValues;
   /** As raias que recebem o cartão novo (já confirmadas, na ordem do quadro); só vale sem `card`: então o campo "Raia" aparece. */
   lanes?: Array<{ id: number; name: string }>;
+  /** O nome da raia do cartão existente, mostrado em texto (sem campo). */
+  laneName?: string;
   onSave: (values: CardValues, laneId?: number) => void;
   onDelete?: () => void;
   onClose: () => void;
 };
 
-/** A tela do cartão, nova (com o campo "Raia") ou existente: título, descrição, Salvar, Cancelar e, num cartão existente, Excluir com confirmação. */
-export function CardDialog({ card, lanes, onSave, onDelete, onClose }: Props) {
+/**
+ * A tela do cartão em tela quase cheia, nova (com o campo "Raia") ou existente: barra fina no topo (nome da tela e Fechar),
+ * uma coluna de leitura centralizada (título grande sem caixa, a raia como propriedade, a descrição ocupando a altura e rolando
+ * por dentro) e rodapé (Excluir cartão à esquerda; dica do atalho, Salvar e Cancelar à direita). Ctrl/Cmd+Enter salva.
+ */
+export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }: Props) {
   const draft = useCardDraft(card ?? { title: '', description: '' });
   const [prompt, setPrompt] = useState<'discard' | 'delete' | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -39,9 +45,16 @@ export function CardDialog({ card, lanes, onSave, onDelete, onClose }: Props) {
   const descriptionId = useId();
   const errorId = useId();
 
-  // Depois do `showModal` (efeito do Dialog, filho, que roda antes deste): o foco começa no título.
+  // Depois do `showModal` (efeito do Dialog, filho, que roda antes deste): o foco começa no título (cartão novo)
+  // ou na descrição, com o cursor no fim (cartão existente).
   useEffect(() => {
-    titleRef.current?.focus();
+    if (card) {
+      const field = descriptionRef.current;
+      field?.focus();
+      field?.setSelectionRange(field.value.length, field.value.length);
+    } else {
+      titleRef.current?.focus();
+    }
   }, []);
 
   // O botão Excluir só volta ao DOM depois que a confirmação some: o foco espera esse render.
@@ -62,7 +75,7 @@ export function CardDialog({ card, lanes, onSave, onDelete, onClose }: Props) {
     else onClose();
   }
 
-  function submit(event: FormEvent) {
+  function submit(event: { preventDefault: () => void }) {
     event.preventDefault();
     if (sent.current || prompt) return;
     const values = draft.validate();
@@ -74,54 +87,79 @@ export function CardDialog({ card, lanes, onSave, onDelete, onClose }: Props) {
     onSave(values, laneId);
   }
 
+  function onFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) submit(event);
+  }
+
   return (
-    <Dialog labelledBy={headingId} onRequestClose={requestClose} className="kanban-dialog">
-      <h2 id={headingId} className="kanban-dialog-title">{card ? 'Cartão' : 'Novo cartão'}</h2>
-      <form onSubmit={submit} noValidate className="kanban-dialog-form">
-        {!card && lanes && (
-          <>
-            <label htmlFor={laneFieldId}>Raia</label>
-            <Select id={laneFieldId} value={laneId} onChange={(event) => setLaneId(Number(event.target.value))}>
-              {lanes.map((lane) => <option key={lane.id} value={lane.id}>{lane.name}</option>)}
-            </Select>
-          </>
-        )}
-        <label htmlFor={titleId}>Título</label>
-        <Input
-          ref={titleRef}
-          id={titleId}
-          autoComplete="off"
-          maxLength={MAX_CARD_TITLE_LENGTH}
-          value={draft.title}
-          onChange={(event) => draft.setTitle(event.target.value)}
-          onFocus={() => { lastField.current = 'title'; }}
-          aria-invalid={draft.error ? true : undefined}
-          aria-describedby={draft.error ? errorId : undefined}
-        />
-        {draft.error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{draft.error}</Alert>}
-        <label htmlFor={descriptionId}>Descrição</label>
-        <Textarea
-          ref={descriptionRef}
-          id={descriptionId}
-          rows={6}
-          maxLength={MAX_CARD_DESCRIPTION_LENGTH}
-          value={draft.description}
-          onChange={(event) => draft.setDescription(event.target.value)}
-          onFocus={() => { lastField.current = 'description'; }}
-        />
-        {prompt === 'discard' && (
-          <DiscardPrompt onDiscard={onClose} onKeepEditing={() => { setPrompt(null); focusField(); }} />
-        )}
-        {prompt === 'delete' && onDelete && (
-          <DeletePrompt onConfirm={() => { if (sent.current) return; sent.current = true; onDelete(); }} onCancel={() => { focusDelete.current = true; setPrompt(null); }} />
-        )}
-        {!prompt && (
-          <div className="kanban-dialog-actions">
-            {onDelete && <Button ref={deleteRef} variant="destructive" className="kanban-dialog-delete" onClick={() => setPrompt('delete')}>Excluir</Button>}
-            <Button type="submit">Salvar</Button>
-            <Button variant="ghost" onClick={requestClose}>Cancelar</Button>
+    <Dialog labelledBy={headingId} onRequestClose={requestClose} variant="fullscreen" className="kanban-dialog">
+      <form onSubmit={submit} onKeyDown={onFormKeyDown} noValidate className="kanban-dialog-form">
+        <div className="kanban-dialog-bar">
+          <h2 id={headingId} className="kanban-dialog-heading">{card ? 'Cartão' : 'Novo cartão'}</h2>
+          <Button variant="ghost" className="icon-button kanban-dialog-close" aria-label="Fechar" onClick={requestClose}><span aria-hidden="true">✕</span></Button>
+        </div>
+        <div className="kanban-dialog-main">
+          <div className="kanban-dialog-column">
+            <label htmlFor={titleId} className="sr-only">Título</label>
+            <Input
+              ref={titleRef}
+              id={titleId}
+              autoComplete="off"
+              placeholder="Título do cartão"
+              maxLength={MAX_CARD_TITLE_LENGTH}
+              value={draft.title}
+              onChange={(event) => { lastField.current = 'title'; draft.setTitle(event.target.value); }}
+              onFocus={() => { lastField.current = 'title'; }}
+              aria-invalid={draft.error ? true : undefined}
+              aria-describedby={draft.error ? errorId : undefined}
+              className="kanban-dialog-title-input"
+            />
+            {draft.error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{draft.error}</Alert>}
+            <div className="kanban-dialog-props">
+              {!card && lanes && (
+                <>
+                  <label htmlFor={laneFieldId} className="kanban-dialog-prop-label">Raia</label>
+                  <Select id={laneFieldId} value={laneId} onChange={(event) => setLaneId(Number(event.target.value))} className="kanban-dialog-chip">
+                    {lanes.map((lane) => <option key={lane.id} value={lane.id}>{lane.name}</option>)}
+                  </Select>
+                </>
+              )}
+              {card && laneName && (
+                <>
+                  <span className="kanban-dialog-prop-label">Raia</span>
+                  <span className="kanban-dialog-chip">{laneName}</span>
+                </>
+              )}
+            </div>
+            <label htmlFor={descriptionId} className="sr-only">Descrição</label>
+            <Textarea
+              ref={descriptionRef}
+              id={descriptionId}
+              placeholder="Adicione uma descrição…"
+              maxLength={MAX_CARD_DESCRIPTION_LENGTH}
+              value={draft.description}
+              onChange={(event) => { lastField.current = 'description'; draft.setDescription(event.target.value); }}
+              onFocus={() => { lastField.current = 'description'; }}
+              className="kanban-dialog-description"
+            />
           </div>
-        )}
+        </div>
+        <div className="kanban-dialog-bottom">
+          {prompt === 'discard' && (
+            <DiscardPrompt onDiscard={onClose} onKeepEditing={() => { setPrompt(null); focusField(); }} />
+          )}
+          {prompt === 'delete' && onDelete && (
+            <DeletePrompt onConfirm={() => { if (sent.current) return; sent.current = true; onDelete(); }} onCancel={() => { focusDelete.current = true; setPrompt(null); }} />
+          )}
+          {!prompt && (
+            <div className="kanban-dialog-actions">
+              {onDelete && <Button ref={deleteRef} variant="destructive" className="kanban-dialog-delete" onClick={() => setPrompt('delete')}>Excluir cartão</Button>}
+              <span className="kanban-dialog-hint" aria-hidden="true"><kbd>Ctrl</kbd> ou <kbd>⌘</kbd> + <kbd>Enter</kbd> salva</span>
+              <Button type="submit">Salvar</Button>
+              <Button variant="ghost" onClick={requestClose}>Cancelar</Button>
+            </div>
+          )}
+        </div>
       </form>
     </Dialog>
   );
