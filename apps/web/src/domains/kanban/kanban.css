@@ -49,8 +49,8 @@
 }
 
 .kanban-lane-count {
-  /* Na faixa do cabeçalho, o mesmo texto claro do nome (o secundário ficaria abaixo de AA). */
-  color: var(--color-lane-header-ink);
+  /* Acento lilás vivo sobre a faixa escura do cabeçalho, nos dois temas (4,7:1 no escuro, 6,4:1 no claro). */
+  color: var(--color-lane-count);
   font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
 }
