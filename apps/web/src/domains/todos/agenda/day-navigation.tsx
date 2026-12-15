@@ -45,7 +45,7 @@ export function DayNavigation({
           <time className="sr-only" dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
           <div className="day-strip-row">
             <Button variant="ghost" className="icon-button" aria-label="Semana anterior" disabled={!date} onClick={() => onMoveDay(-7)}><span aria-hidden="true">«</span></Button>
-            {date && (
+            {date ? (
               <DayStrip
                 date={date}
                 today={today}
@@ -54,6 +54,11 @@ export function DayNavigation({
                 canDropOnDay={canDropOnDay}
                 onSelect={onSelectDay}
               />
+            ) : (
+              // Antes de saber o dia (servidor e primeiro quadro), sete células vazias guardam o lugar da faixa: a tela não pula.
+              <div className="day-strip" data-placeholder="" aria-hidden="true">
+                {Array.from({ length: 7 }, (_, index) => <span key={index} className="day-strip-day" />)}
+              </div>
             )}
             <Button variant="ghost" className="icon-button" aria-label="Próxima semana" disabled={!date} onClick={() => onMoveDay(7)}><span aria-hidden="true">»</span></Button>
             <Button variant="ghost" className="today-button" onClick={() => onSetDate(localDate())}>Hoje</Button>

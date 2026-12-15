@@ -24,6 +24,11 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Com algum filtro ativo e o menu fechado, o botão mostra quantos (`Filtros 2`, nome acessível "Filtros (2 ativos)").**
   Por quê: a lista pode estar filtrada sem que os filtros estejam à vista.
   <!-- revisão 2026-12 -->
+- **A agenda abre sem pular: antes de saber o dia (servidor e primeiro quadro), a faixa mostra sete células vazias da mesma altura (`.day-strip[data-placeholder]`); o Filtros fora de uso (Mês, lista vazia, carregando) fica invisível e fora do teclado (`.filters-slot`, `visibility: hidden`, `inert`), guardando o lugar; a importância do campo novo já sai "Média" do servidor. O e2e `layout-agenda-carregar.spec.ts` exige salto acumulado (CLS) abaixo de 0,05.**
+  Por quê: a faixa e o Filtros entravam depois e empurravam a tela 10 px (CLS 0,24 no desktop, o "bom" é até 0,1); quem ia clicar errava o alvo.
+  <!-- dono, 2026-12-15: auditoria com as skills do Emil Kowalski -->
+- **Ao mudar o que aparece na agenda depois de carregar, reserve o lugar no que o servidor manda (mesma altura e largura) em vez de renderizar só quando o dado chega.**
+  Por quê: elemento que aparece sem ação da pessoa empurra o resto (layout shift).
 - **Menus (`MenuButton`, `apps/web/src/components/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
   Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
 - **Menu do cartão do Kanban: o botão ⋯ ("Ações do cartão") fica sempre à vista (também no toque), à direita do título e fora do botão que abre o cartão (dois botões irmãos). "Mover para <raia>" lista só as outras raias no mesmo painel (sem submenu; o cartão entra no fim); "Subir" e "Descer" ficam desabilitados nas pontas, nunca escondidos. Depois de mover, o foco fica no ⋯ do cartão e um aviso `role="status"` só para leitor de tela diz o destino ("Cartão movido para Feito", "para cima"), sem toast.** O painel dos menus ⋯ do cartão e da raia flutua (`MenuButton floating`: `position: fixed` ancorado no botão, para cima se faltar espaço embaixo): a faixa do quadro rola na horizontal (`overflow-x`) e cortaria o painel absoluto.
@@ -213,6 +218,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês na largura toda e, abaixo, os dois menus.
   Por quê: quem navega por teclado ou leitor de tela segue o HTML; se a tela mostra outra ordem, o foco "pula". A revisão tirou o `display: contents` que reordenava a barra no celular.
   <!-- dono (regra da tarefa) + revisão 2026-12 -->
+- **Lista do Dia compacta: título da tarefa em `1.125rem` (≈ 14,4 px; o e2e de acessibilidade exige ao menos 14 px), respiro vertical da linha `0.55rem` (≈ 7 px), gap entre título e selo `0.25rem`, altura mínima `3rem`. A caixa de seleção continua com 24 px.**
+  Por quê: com 16 px e 11 px de respiro a lista ocupava espaço demais; a caixa mantém o tamanho para não perder alvo de clique.
+  <!-- dono, 2026-12-15: "compacte um pouquinho mais essa lista e diminua um pouquinho a fonte das tarefas" -->
 - **A linha da tarefa é uma grade `caixa | título | ações` (`grid-template-columns: auto minmax(0, 1fr) auto`). O título fica sempre na coluna flexível; selo de atraso e painel de detalhes ficam embaixo, a partir da coluna do título.** Na Semana (coluna estreita) as ações descem para baixo do título.
   Por quê: com `flex-wrap`, um título longo ia para uma linha sozinho, separado da caixa e das ações; na Semana, o título ficava com ~20 px e quebrava letra por letra. No HTML, as ações vêm logo depois do título e antes do selo de atraso, para a ordem do HTML ser a visual.
   <!-- revisão 2026-12 -->

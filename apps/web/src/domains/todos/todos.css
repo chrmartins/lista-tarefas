@@ -59,6 +59,16 @@
   overflow-x: auto;
 }
 
+/* Lugar da faixa antes de saber o dia (servidor e primeiro quadro): células vazias, sem resposta ao ponteiro. */
+.day-strip[data-placeholder] {
+  pointer-events: none;
+}
+
+/* O Filtros fora de uso some da vista mas guarda o lugar, para o mês não pular quando ele aparece. */
+.filters-slot {
+  visibility: hidden;
+}
+
 .day-strip-day {
   /* Altura do campo de texto: dia da semana e número à esquerda, contagem e ▲ à direita. */
   display: grid;
@@ -664,17 +674,19 @@
    * caixa e as ações para linhas soltas. As ações vêm logo depois do título no HTML; o selo
    * de atraso e o painel ficam sob o título.
    */
+  /* Linha compacta: respiro vertical menor que o das outras listas (≈ 7 px em vez de 11 px). */
+  --space-row: 0.55rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
-  gap: 0.35rem var(--space-row);
-  min-height: 3.4rem;
+  gap: 0.25rem 0.85rem;
+  min-height: 3rem;
   padding: var(--space-row) var(--space-4);
   min-width: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-ink);
-  font-size: 1.25rem;
+  font-size: 1.125rem; /* ≈ 14,4 px */
   overflow-wrap: anywhere;
   text-decoration-color: transparent;
   text-decoration-line: line-through;

@@ -40,7 +40,7 @@ export function NewTodoForm({ form, inputId, date, submitting }: {
         <Input id={dateId} type="date" className="w-auto" {...register('plannedDate', { onChange: (event) => openPlannedDate(event.target.value) })} aria-invalid={errors.plannedDate ? true : undefined}
           aria-describedby={errors.plannedDate ? dateErrorId : undefined} />
         <label htmlFor={priorityId} className="sr-only">Importância</label>
-        <Select id={priorityId} className="w-auto" {...register('priority')}>
+        <Select id={priorityId} className="w-auto" defaultValue="media" {...register('priority')}>
           <option value="alta">Alta</option>
           <option value="media">Média</option>
           <option value="baixa">Baixa</option>

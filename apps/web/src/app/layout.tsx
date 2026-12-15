@@ -33,7 +33,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <InlineScript html={THEME_SCRIPT} />
       </head>
-      <body><Providers><AppShell>{children}</AppShell></Providers></body>
+      {/* Extensões do navegador (ex.: ColorZilla, `cz-shortcut-listen`) põem atributos no <body> antes do React: só os atributos dele ficam sem aviso. */}
+      <body suppressHydrationWarning><Providers><AppShell>{children}</AppShell></Providers></body>
     </html>
   );
 }

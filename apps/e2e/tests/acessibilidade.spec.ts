@@ -81,7 +81,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
             rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1),
         };
       });
-      expect(titleStyle.fontSize).toBeGreaterThanOrEqual(16);
+      // Piso de 14 px: o dono pediu a lista mais compacta (título em 1,125rem ≈ 14,4 px, antes 16 px).
+      expect(titleStyle.fontSize).toBeGreaterThanOrEqual(14);
       expect(titleStyle.lineHeight).toBeGreaterThan(titleStyle.fontSize);
       expect(titleStyle.overflow).toBe('visible');
       expect(titleStyle.clamp).toBe('none');
