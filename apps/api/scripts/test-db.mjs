@@ -91,6 +91,18 @@ export async function truncateKanban(url) {
   }
 }
 
+/** Esvazia os recados do mural e volta o id para 1. */
+export async function truncateNotes(url) {
+  assertTestDatabase(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query('TRUNCATE "Note" RESTART IDENTITY');
+  } finally {
+    await client.end();
+  }
+}
+
 /** Prepara o banco: cria, migra e, no `e2e`, esvazia as tabelas. */
 export async function prepareTestDatabase(kind) {
   const url = testDatabaseUrl(kind);
@@ -99,6 +111,7 @@ export async function prepareTestDatabase(kind) {
   if (kind === 'e2e') {
     await truncateTodos(url);
     await truncateKanban(url);
+    await truncateNotes(url);
   }
   return url;
 }

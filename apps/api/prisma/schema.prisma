@@ -53,3 +53,29 @@ model Card {
 
   @@index([laneId, position])
 }
+
+enum NoteColor {
+  amarelo
+  rosa
+  menta
+  ceu
+  pessego
+}
+
+/// Recado do mural; posição e tamanho em rem. `deletedAt` nulo = ativo.
+model Note {
+  id        Int       @id @default(autoincrement())
+  text      String    @db.VarChar(280)
+  color     NoteColor @default(amarelo)
+  x         Float
+  y         Float
+  width     Float
+  height    Float
+  z         Int
+  position  Int
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([position])
+}

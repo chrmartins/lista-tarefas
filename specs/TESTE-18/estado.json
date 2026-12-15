@@ -1,0 +1,30 @@
+{
+  "card": "TESTE-18",
+  "base": "752ce32a81af80a6fc51197913222301ad7a707e",
+  "specs": [
+    "01-api-e-dados",
+    "02-tela-e-recados",
+    "03-criar-editar-excluir",
+    "04-arrastar-e-redimensionar",
+    "05-celular"
+  ],
+  "spec": "03-criar-editar-excluir",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "WEB_PORT=3100 API_PORT=3101 POSTGRES_PORT=5433 pnpm test",
+      "e2e": "POSTGRES_PORT=5433 pnpm test:e2e (portas padrão 3100/3101; aceite: pnpm test:acceptance)",
+      "migracao": "pnpm db:migrate (banco de desenvolvimento)"
+    },
+    "portas": "3000/3001 ocupadas pelo dev do dono (não matar); 3100/3101 livres, padrão do Playwright; banco na porta 5433 (POSTGRES_PORT=5433)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-15T17:46:28Z"
+}

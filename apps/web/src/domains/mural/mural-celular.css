@@ -1,0 +1,135 @@
+@reference "tailwindcss/theme.css";
+
+/* Celular e tela de toque: a grade de 2 colunas e as medidas de toque (separado do mural.css pelo limite de 250 linhas).
+   A consulta é a mesma do `TOUCH_GRID_QUERY` (`lib/use-media-query.ts`), que liga a ordem pelo ⋯ e desliga o arrasto. */
+
+.mural-hint-touch {
+  display: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  /* Cabeçalho: "+ Novo recado" desce para baixo do título, com alvo de 44 px; a dica é a do toque. */
+  .mural-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .mural-hint-mouse {
+    display: none;
+  }
+
+  .mural-hint-touch {
+    display: inline;
+  }
+
+  .mural-new-note {
+    min-height: 44px;
+  }
+
+  /* Grade de 2 colunas: a ordem do HTML é a da grade (nada é reordenado no CSS); tamanho e posição salvos não valem aqui. */
+  .mural {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 0.75rem;
+    min-height: 16rem;
+    padding: 0.75rem;
+  }
+
+  .mural-empty {
+    position: static;
+    grid-column: 1 / -1;
+    min-height: 14rem;
+  }
+
+  /* Quadrado da largura da coluna, sem inclinação; sem `min-height: 0` o texto longo esticaria o quadrado. */
+  .note {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+    transform: none;
+  }
+
+  .note[data-editing] {
+    transform: none;
+  }
+
+  .note-body,
+  .note-text {
+    padding: 2.9rem 0.8rem 0.8rem;
+    font-size: 1.15rem;
+    cursor: default;
+  }
+
+  /* Faixa de cola de 2,5rem e o ⋯ com 44x44 px no canto dela. */
+  .note::before {
+    height: 2.5rem;
+  }
+
+  /* O ⋯ ocupa a largura do papel (o painel se alinha às bordas dele), mas só o botão e o painel recebem o toque. */
+  .note .note-menu {
+    top: 0;
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+
+  .note-menu .menu-button,
+  .note-menu .menu-panel {
+    pointer-events: auto;
+  }
+
+  .note-menu .menu-button {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* O painel do ⋯ abre para dentro da janela: na coluna da esquerda, a partir da borda esquerda do recado. */
+  .note-menu .menu-panel {
+    top: 44px;
+    right: 0;
+  }
+
+  .note:nth-child(odd of .note) .note-menu .menu-panel {
+    right: auto;
+    left: 0;
+  }
+
+  /* A barra de edição quebra a linha e encosta no lado do recado que fica para dentro da janela. */
+  .note-bar {
+    flex-wrap: wrap;
+    width: min(19rem, calc(100vw - 2rem));
+    white-space: normal;
+  }
+
+  .note:nth-child(odd of .note) .note-bar {
+    left: 0;
+    right: auto;
+    transform: none;
+  }
+
+  .note:nth-child(even of .note) .note-bar {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+
+  /* Alvos de toque: cores, botões da barra e itens do menu com 44 px. */
+  .note-swatch {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  .note-bar-button,
+  .note-menu-item {
+    min-height: 44px;
+  }
+}

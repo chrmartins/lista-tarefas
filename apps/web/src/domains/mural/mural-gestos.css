@@ -1,0 +1,75 @@
+@reference "tailwindcss/theme.css";
+
+/* Arrastar, redimensionar e a alça (separado do mural.css pelo limite de 250 linhas por arquivo do domínio). */
+
+/* Sendo arrastado ou redimensionado: sem inclinação, um pouco maior e com a sombra maior (a camada sobe pelo `z-index` inline). */
+.note[data-dragging],
+.note[data-resizing] {
+  transform: rotate(0deg) scale(1.03);
+  box-shadow: var(--shadow-note-lift);
+}
+
+.note[data-dragging] .note-body {
+  cursor: grabbing;
+}
+
+/* Puxando a alça, o cursor fica o da alça em qualquer ponto da página, e nada se seleciona. */
+body[data-note-resizing="true"],
+body[data-note-resizing="true"] * {
+  cursor: nwse-resize !important;
+  user-select: none;
+}
+
+/* Alça: canto inferior direito, 24x24 px, três riscas no texto do papel a 65% sobre o próprio papel (3:1 ou mais nas cinco cores). */
+.note-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  /* Abaixo do ⋯ (z-index 2): o painel do menu, que desce sobre o papel, cobre a alça. */
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 3px 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--color-note-ink) 65%, var(--note-bg));
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.note-resize svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.note .note-resize:focus-visible {
+  outline: 2px solid var(--color-note-ink);
+  outline-offset: -2px;
+  color: var(--color-note-ink);
+}
+
+/* Com mouse e tela larga: o texto se arrasta (mão) e deixa espaço para a alça embaixo. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .note-body {
+    padding-bottom: 1.6rem;
+    cursor: grab;
+  }
+
+  .note-resize:hover {
+    color: var(--color-note-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note[data-dragging],
+  .note[data-resizing] {
+    transition: none;
+  }
+}

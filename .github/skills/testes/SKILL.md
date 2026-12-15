@@ -35,6 +35,8 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - jsdom não move o foco ao reordenar nós e um `MenuButton` já devolve o foco ao ⋯ ao fechar: "foco no ⋯ depois de mover" passa mesmo sem o código de foco do fluxo. Essa prova é do e2e.
 - jsdom não tem layout: arrasto em teste de componente usa um espião de `getBoundingClientRect` que dá caixas às raias e aos itens (`apps/web/src/domains/kanban/tests/arrasto-api.ts`). O movimento otimista começa depois de um `await`: espere as microtarefas (`act` assíncrono) antes de conferir.
 - Toque simulado por CDP (`page.context().newCDPSession(page)` + `Input.dispatchTouchEvent`, em `apps/e2e/tests/layout-navegacao.spec.ts`): ao assumir a rolagem o navegador manda `pointercancel`. Por isso o e2e de "andou mais de 6 px" não prova sozinho que o hook cancela o arrasto; essa prova é do teste de componente. O toque real em aparelho não foi medido.
+- jsdom não tem `ResizeObserver`: uma medida de largura lida só por ele fica `null` nos testes. Leia a caixa na hora do gesto (`getBoundingClientRect` num helper como `domains/mural/lib/medidas.ts`) e simule essa caixa no teste (`muralDe800px()` em `domains/mural/tests/gestos-api.ts`).
+- Em e2e de "cabe na janela", `scrollIntoViewIfNeeded` rola a página de lado se o elemento passa da borda direita, e a caixa medida depois parece caber: confira também `window.scrollX === 0` (`apps/e2e/tests/layout-mural.spec.ts`).
 - Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo

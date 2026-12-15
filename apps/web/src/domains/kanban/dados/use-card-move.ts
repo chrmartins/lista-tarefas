@@ -4,7 +4,7 @@ import { locateCard, moveInLanes } from './board-order';
 import { postMove } from './kanban-api';
 import { failed, type CardResult } from './use-card-actions';
 import { BOARD_KEY } from './use-board';
-import { latestMoves, writeQueueOf } from './write-queue';
+import { latestMoves, writeQueueOf } from '@/lib/write-queue';
 
 /**
  * Mover cartão de forma otimista: o cache muda na hora e o pedido entra na fila de escritas (um depois do outro,

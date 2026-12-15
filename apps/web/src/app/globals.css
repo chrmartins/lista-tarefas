@@ -74,6 +74,19 @@
   --color-lane-header: #45404f;
   --color-lane-header-ink: #e2dde7;
   --color-lane-header-hover: #292531;
+  /* Papel dos recados do Mural, igual nos dois temas (pedido do dono, TESTE-18): exceção consciente às seis cores, só
+     para o papel. Texto #17151c sobre Amarelo 14,0:1, Rosa 12,2:1, Menta 13,3:1, Céu 12,5:1, Pêssego 12,5:1. */
+  --color-note-amarelo: #efe3ac;
+  --color-note-rosa: #f0cad6;
+  --color-note-menta: #c5e4d4;
+  --color-note-ceu: #c6d8ee;
+  --color-note-pessego: #f3d0b8;
+  --color-note-ink: #17151c;
+  /* Pontos decorativos do fundo do mural (1,5:1 na superfície, abaixo de 3:1 de propósito). */
+  --color-mural-dot: #45404f;
+  /* Sombra do papel (parado e levantado), com os alfas do protótipo aprovado. */
+  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.45), 0 6px 14px rgb(var(--color-shadow) / 0.35);
+  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.4), 0 18px 36px rgb(var(--color-shadow) / 0.5);
   /* Campos do painel de edição, sem borda: um degrau acima do painel. */
   --color-panel-field: #45404f;
   --color-icon: #aaa2b3;
@@ -143,6 +156,10 @@
   --color-lane-header: #292531;
   --color-lane-header-ink: #e2dde7;
   --color-lane-header-hover: #45404f;
+  /* Pontos do mural no claro: #9b93a4, mistura fora das seis cores, aprovada pelo dono (TESTE-18; 1,2:1, decorativos). */
+  --color-mural-dot: #9b93a4;
+  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.22), 0 6px 14px rgb(var(--color-shadow) / 0.18);
+  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.2), 0 18px 36px rgb(var(--color-shadow) / 0.28);
   --color-icon: #45404f;
   --color-separator: #aaa2b3;
   --color-divider: #716879;

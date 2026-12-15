@@ -34,11 +34,12 @@ test.describe('desktop (1280 px)', () => {
     await page.goto('/tarefas');
     await expect(menu(page)).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Kanban' })).toBeVisible();
+    await expect(menu(page).getByRole('link', { name: 'Mural' })).toBeVisible();
     await expect(botao(page)).toHaveCount(0);
     await expect(botao(page)).toBeHidden();
   });
 
-  for (const rota of ['/tarefas', '/kanban']) {
+  for (const rota of ['/tarefas', '/kanban', '/mural']) {
     test(`CA-13: em ${rota} a barra vai do fim do cabeçalho ao fim da janela, parada ao rolar, sem cantos arredondados`, async ({ page }) => {
       await page.goto(rota);
       await expect(menu(page)).toBeVisible();

@@ -10,6 +10,7 @@ import { ThemeMenu } from '@/components/theme-menu';
 const ITEMS = [
   { href: '/tarefas', label: 'Tarefas' },
   { href: '/kanban', label: 'Kanban' },
+  { href: '/mural', label: 'Mural' },
 ] as const;
 
 const MOBILE_QUERY = '(max-width: 767px)';
