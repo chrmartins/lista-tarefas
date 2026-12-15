@@ -79,7 +79,7 @@ export function AgendaBar({
             </label>
           </div>
         </MenuButton>
-        {showFilters && (
+        {showFilters ? (
           <MenuButton
             className="filters-menu"
             accessibleLabel={activeFilters > 0 ? `Filtros (${activeFilters} ${activeFilters === 1 ? 'ativo' : 'ativos'})` : undefined}
@@ -111,6 +111,11 @@ export function AgendaBar({
               </Select>
             </label>
           </MenuButton>
+        ) : (
+          // Fora de uso, um Filtros invisível e fora do teclado guarda o lugar: o mês não pula quando o de verdade aparece.
+          <div className="filters-slot" aria-hidden="true" inert>
+            <MenuButton className="filters-menu" label="Filtros">{null}</MenuButton>
+          </div>
         )}
         <div className="search-field">
           <label htmlFor={searchId} className="sr-only">Buscar tarefas</label>

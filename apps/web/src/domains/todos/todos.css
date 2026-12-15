@@ -59,6 +59,16 @@
   overflow-x: auto;
 }
 
+/* Lugar da faixa antes de saber o dia (servidor e primeiro quadro): células vazias, sem resposta ao ponteiro. */
+.day-strip[data-placeholder] {
+  pointer-events: none;
+}
+
+/* O Filtros fora de uso some da vista mas guarda o lugar, para o mês não pular quando ele aparece. */
+.filters-slot {
+  visibility: hidden;
+}
+
 .day-strip-day {
   /* Altura do campo de texto: dia da semana e número à esquerda, contagem e ▲ à direita. */
   display: grid;
