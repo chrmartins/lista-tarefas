@@ -156,6 +156,8 @@ describe('migrações (TESTE-8)', () => {
         const tablesAfter = (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
           .map((row: { table_name: string }) => row.table_name);
         expect(tablesAfter.filter((t: string) => !tablesBefore.includes(t)).sort()).toEqual(['Board', 'Card', 'Lane']);
+        // Migrações posteriores à do Kanban, para o schema atual bater no diff.
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
       } finally {
         await old.end();
       }
@@ -169,6 +171,60 @@ describe('migrações (TESTE-8)', () => {
       const admin = new pg.Client({ connectionString: withDatabase(url4, 'postgres') });
       await admin.connect();
       await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name4)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
+
+  it('CA-9: aplicar a migração do mural mantém Todo, Board, Lane e Card, cria só Note e o migrate diff é vazio', async () => {
+    const name5 = `lista_tarefas_migracoes_mural_${Date.now()}_test`;
+    const url5 = withDatabase(testDatabaseUrl('test'), name5);
+    await ensureDatabase(url5);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_mural'));
+      expect(last, 'migração *_mural').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url5 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "description") VALUES ('antiga', '2026-01-01', 'detalhe')`);
+        const board = (await old.query(`INSERT INTO "Board" DEFAULT VALUES RETURNING "id"`)).rows[0] as { id: number };
+        const lane = (await old.query(`INSERT INTO "Lane" ("boardId", "name", "position") VALUES ($1, 'A fazer', 0) RETURNING "id"`, [board.id])).rows[0] as { id: number };
+        await old.query(`INSERT INTO "Card" ("laneId", "title", "position") VALUES ($1, 'Cartão', 0)`, [lane.id]);
+        const tables = async () => (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+          .map((row: { table_name: string }) => row.table_name);
+        const snapshot = async () => {
+          const result: Record<string, unknown> = {};
+          for (const table of ['Todo', 'Board', 'Lane', 'Card']) {
+            result[`${table}:rows`] = (await old.query(`SELECT * FROM "${table}" ORDER BY "id"`)).rows;
+            result[`${table}:columns`] = (await old.query(
+              `SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_name = $1 ORDER BY ordinal_position`, [table],
+            )).rows;
+          }
+          return result;
+        };
+        const tablesBefore = await tables();
+        const before5 = await snapshot();
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        expect(await snapshot()).toEqual(before5);
+        expect((await tables()).filter((t: string) => !tablesBefore.includes(t))).toEqual(['Note']);
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url5 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url5);
+      const admin = new pg.Client({ connectionString: withDatabase(url5, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name5)} WITH (FORCE)`);
       await admin.end();
     }
   }, 60_000);

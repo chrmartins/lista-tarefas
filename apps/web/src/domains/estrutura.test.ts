@@ -78,6 +78,27 @@ describe('estrutura de domains/kanban', () => {
   });
 });
 
+describe('estrutura de domains/mural', () => {
+  it('CA-9: cada arquivo do mural tem até 250 linhas e há arquivos para medir', () => {
+    const arquivos = filesIn('domains/mural');
+    expect(arquivos.filter(isSource).length).toBeGreaterThan(0);
+    expect(arquivos.filter((file) => lines(file) > 250)).toEqual([]);
+  });
+
+  it('CA-9: mural.css começa com o @reference e não tem cor em hex; as cores do papel são tokens do globals.css', () => {
+    const css = read('domains/mural/mural.css');
+    expect(css).toMatch(/^@reference "tailwindcss\/theme\.css";\n/);
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []).toEqual([]);
+    const globals = read('app/globals.css');
+    for (const cor of ['amarelo', 'rosa', 'menta', 'ceu', 'pessego']) {
+      expect(css, `mural.css usa --color-note-${cor}`).toContain(`var(--color-note-${cor})`);
+      expect(globals, `--color-note-${cor} no globals.css`).toMatch(new RegExp(`--color-note-${cor}:\\s*#[0-9a-fA-F]{6};`));
+    }
+    const tsx = filesIn('domains/mural').filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file));
+    expect(tsx.filter((file) => /#[0-9a-fA-F]{6}\b/.test(read(file)))).toEqual([]);
+  });
+});
+
 type Arquivo = { caminho: string; conteudo: string };
 
 /** Caminhos importados por um arquivo, resolvidos para a raiz de `src/` (`@/x` e relativos). */

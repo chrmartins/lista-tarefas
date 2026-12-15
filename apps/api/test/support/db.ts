@@ -1,4 +1,4 @@
-import { truncateKanban, truncateTodos } from '../../scripts/test-db.mjs';
+import { truncateKanban, truncateNotes, truncateTodos } from '../../scripts/test-db.mjs';
 
 /** Esvazia a tabela e volta o id para 1; recusa bancos que não sejam de teste. */
 export async function resetTodos(): Promise<void> {
@@ -8,4 +8,9 @@ export async function resetTodos(): Promise<void> {
 /** Esvazia o Kanban e volta os ids para 1; recusa bancos que não sejam de teste. */
 export async function resetKanban(): Promise<void> {
   await truncateKanban(process.env.DATABASE_URL ?? '');
+}
+
+/** Esvazia o mural e volta o id para 1; recusa bancos que não sejam de teste. */
+export async function resetNotes(): Promise<void> {
+  await truncateNotes(process.env.DATABASE_URL ?? '');
 }

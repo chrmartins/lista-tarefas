@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { KanbanBoard, KanbanLane } from '@lista-tarefas/contracts';
 import { patchLane, postMoveLane, RejectedError, removeLane } from './kanban-api';
 import { BOARD_KEY } from './use-board';
-import { writeQueueOf } from './write-queue';
+import { writeQueueOf } from '@/lib/write-queue';
 
 export type LaneResult = { ok: true } | { ok: false; message: string };
 

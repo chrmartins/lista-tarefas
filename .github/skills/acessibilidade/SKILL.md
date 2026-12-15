@@ -15,6 +15,7 @@ description: Ensina a checar contraste, foco e estados marcados da interface web
 8. Foco visível usa o token `--color-focus` (`apps/web/src/app/globals.css`), com contraste de 3:1 sobre o fundo onde o controle está.
 9. Movimento reduzido e animações são tratados em `web-next`. O teste de componente confere a classe ou o atributo que dispara o efeito; o movimento em si vai à aprovação visual.
 10. Mensagens de erro e alertas precisam de texto visível e de `role="alert"` (ou `alertdialog` para confirmações); procure-as pelo texto, não só pelo papel.
+11. Cor feita com `color-mix(in srgb, …)` sai no `getComputedStyle` como `color(srgb r g b)`, com canais de 0 a 1, não `rgb()` de 0 a 255. Antes de calcular a razão, multiplique os três canais por 255 (ver `apps/e2e/tests/acessibilidade-mural.spec.ts`); sem isso a razão sai absurda.
 
 ## Referências
 

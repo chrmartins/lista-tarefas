@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark" data-variant="b">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo: Mural</title>
+<style>
+/* ===== Tokens do app (globals.css), mesmos nomes e valores ===== */
+:root {
+  color-scheme: dark;
+  font-size: 80%;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --type-small: 0.84rem;
+  --type-body: 1rem;
+  --type-heading: clamp(1.55rem, 4.8vw, 2rem);
+  --weight-medium: 600;
+  --color-backdrop: #17151c;
+  --color-surface: #292531;
+  --color-surface-hover: #45404f;
+  --color-ink: #e2dde7;
+  --color-muted: #aaa2b3;
+  --color-primary: #aaa2b3;
+  --color-on-primary: #17151c;
+  --color-danger: #ffaaa0;
+  --color-focus: #e2dde7;
+  --color-scrim: color-mix(in srgb, #17151c 70%, transparent);
+  --color-surface-band: #45404f;
+  --color-lane-header: #45404f;
+  --color-lane-header-ink: #e2dde7;
+  --color-lane-header-hover: #292531;
+  --color-separator: #45404f;
+  --color-divider: #716879;
+  --radius-sm: 6px;
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-6: 1.5rem;
+  --duration-fast: 150ms;
+  --duration-normal: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Só do mural (protótipo): pontos do fundo e sombra do papel. */
+  --mural-dot: #45404f;
+  --note-shadow: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 14px rgb(0 0 0 / 0.35);
+  --note-shadow-lift: 0 4px 8px rgb(0 0 0 / 0.4), 0 18px 36px rgb(0 0 0 / 0.5);
+  --bar-h: 2.6rem;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-backdrop: #e2dde7;
+  --color-surface: #aaa2b3;
+  --color-surface-hover: #aaa2b3;
+  --color-ink: #17151c;
+  --color-muted: #292531;
+  --color-primary: #292531;
+  --color-on-primary: #e2dde7;
+  --color-danger: #482b29;
+  --color-focus: #292531;
+  --color-scrim: color-mix(in srgb, #17151c 40%, transparent);
+  --color-surface-band: #e2dde7;
+  --color-lane-header: #292531;
+  --color-lane-header-ink: #e2dde7;
+  --color-lane-header-hover: #45404f;
+  --color-separator: #aaa2b3;
+  --color-divider: #716879;
+  --mural-dot: #9b93a4;
+  --note-shadow: 0 1px 2px rgb(23 21 28 / 0.22), 0 6px 14px rgb(23 21 28 / 0.18);
+  --note-shadow-lift: 0 4px 8px rgb(23 21 28 / 0.2), 0 18px 36px rgb(23 21 28 / 0.28);
+}
+
+/* ===== Cores dos recados: duas variantes (iguais nos dois temas: são papel) ===== */
+/* A) Paleta: só derivados das seis cores (misturas com branco ou entre elas). */
+[data-variant="a"] {
+  --note-1: #f2f0f4; --note-1-ink: #17151c; /* Névoa: lavanda + 55% branco */
+  --note-2: #e2dde7; --note-2-ink: #17151c; /* Lavanda pura */
+  --note-3: #c0bac8; --note-3-ink: #17151c; /* Lilás: lilás claro + 40% lavanda */
+  --note-4: #938b9a; --note-4-ink: #17151c; /* Glicínia: lilás acinzentado + 30% lavanda */
+  --note-5: #45404f; --note-5-ink: #e2dde7; /* Ameixa média pura */
+}
+/* B) Post-it clássico, dessaturado para conversar com o lilás. */
+[data-variant="b"] {
+  --note-1: #efe3ac; --note-1-ink: #17151c; /* Amarelo */
+  --note-2: #f0cad6; --note-2-ink: #17151c; /* Rosa */
+  --note-3: #c5e4d4; --note-3-ink: #17151c; /* Menta */
+  --note-4: #c6d8ee; --note-4-ink: #17151c; /* Céu */
+  --note-5: #f3d0b8; --note-5-ink: #17151c; /* Pêssego */
+}
+
+* { box-sizing: border-box; }
+html { background: var(--color-backdrop); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh;
+  color: var(--color-ink); background: var(--color-backdrop);
+  font-family: var(--font-ui); font-size: var(--type-body); line-height: 1.55;
+  transition: background-color var(--duration-normal) var(--ease-out), color var(--duration-normal) var(--ease-out);
+}
+button, textarea { font: inherit; color: inherit; touch-action: manipulation; }
+button { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ===== Faixa do protótipo (fora da moldura do app) ===== */
+.proto-bar {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  padding: 0.4rem 1rem; min-height: 2.6rem;
+  font-size: 0.84rem; color: #c9c4cf; background: #0c0b0f;
+}
+.proto-bar strong { font-weight: 600; color: #fff; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.72rem; }
+.proto-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 6px; background: #24212b; }
+.proto-seg button { border: 0; border-radius: 5px; padding: 0.3rem 0.7rem; background: transparent; color: #c9c4cf; font-size: 0.84rem; font-weight: 600; }
+.proto-seg button[aria-pressed="true"] { background: #e2dde7; color: #17151c; }
+.proto-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.proto-hint { margin-left: auto; opacity: 0.85; }
+
+/* ===== Moldura do app (igual à real) ===== */
+.app-shell { --app-header-h: 4.5rem; }
+.app-header {
+  display: flex; align-items: center; gap: var(--space-4);
+  height: var(--app-header-h);
+  padding-inline: calc(var(--space-3) + 0.75rem) calc(1rem + clamp(1.15rem, 4vw, 2.5rem) + 1px);
+  background: var(--color-backdrop);
+  border-bottom: 1px solid var(--color-separator);
+  position: sticky; top: 0; z-index: 50;
+}
+.app-title { flex: 1 1 auto; margin: 0; font-size: var(--type-heading); font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
+.ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent;
+  color: var(--color-ink); font-weight: 600;
+  transition: transform 100ms ease-out;
+}
+.ghost:active { transform: scale(0.97); }
+.ghost:focus-visible, .app-nav-link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ghost svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-button { min-width: 2.55rem; min-height: 2.55rem; padding-inline: 0.6rem; color: var(--color-muted); }
+.app-menu-toggle { display: none; }
+
+.app-body { display: flex; align-items: flex-start; }
+.app-sidebar {
+  flex: 0 0 14rem; width: 14rem; padding: var(--space-3);
+  background: var(--color-backdrop); border-right: 1px solid var(--color-separator);
+  position: sticky; top: var(--app-header-h); height: calc(100dvh - var(--app-header-h) - 2.6rem);
+  display: grid; align-content: start; gap: var(--space-1);
+}
+.app-nav-link {
+  display: block; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm);
+  color: var(--color-ink); font-weight: 600; line-height: 1.3; text-decoration: none;
+}
+.app-nav-link[aria-current="page"] { color: var(--color-on-primary); background: var(--color-primary); }
+.app-main { flex: 1 1 0; min-width: 0; max-width: 94rem; margin-inline: auto; padding: 0 var(--space-4) 3rem; }
+.app-page { padding-inline: calc(clamp(1.15rem, 4vw, 2.5rem) + 1px); }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-nav-link:not([aria-current="page"]):hover { background: var(--color-surface-hover); color: var(--color-ink); }
+  .ghost:hover { background: var(--color-surface-hover); color: var(--color-ink); }
+}
+
+/* ===== Mural ===== */
+.mural-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-top: var(--space-4); }
+.mural-title { margin: 0; font-size: var(--type-heading); font-weight: 600; letter-spacing: -0.035em; }
+.mural-note-hint { margin: 0.15rem 0 0; color: var(--color-muted); font-size: var(--type-small); }
+.mural-hint-touch { display: none; }
+.toolbar-button { min-height: 2.75rem; padding-inline: var(--space-3); color: var(--color-muted); }
+
+.mural {
+  position: relative;
+  margin-top: var(--space-4);
+  min-height: 40rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  background-image: radial-gradient(var(--mural-dot) 1px, transparent 1.4px);
+  background-size: 1.5rem 1.5rem;
+  background-position: 0.75rem 0.75rem;
+}
+.mural-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--color-muted); padding: var(--space-6); }
+.mural-empty p { margin: 0; }
+.mural-empty strong { display: block; color: var(--color-ink); font-weight: 600; font-size: 1.15rem; margin-bottom: 0.25rem; }
+
+/* O recado: papel quadrado, leve rotação e sombra suave. */
+.note {
+  --rot: 0deg;
+  position: absolute; left: var(--x); top: var(--y);
+  width: var(--w, 14rem); height: var(--h, 14rem);
+  display: flex; flex-direction: column;
+  border-radius: 3px;
+  background: var(--bg); color: var(--ink);
+  box-shadow: var(--note-shadow);
+  transform: rotate(var(--rot));
+  transition: transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
+  touch-action: none;
+}
+.note[data-color="1"] { --bg: var(--note-1); --ink: var(--note-1-ink); }
+.note[data-color="2"] { --bg: var(--note-2); --ink: var(--note-2-ink); }
+.note[data-color="3"] { --bg: var(--note-3); --ink: var(--note-3-ink); }
+.note[data-color="4"] { --bg: var(--note-4); --ink: var(--note-4-ink); }
+.note[data-color="5"] { --bg: var(--note-5); --ink: var(--note-5-ink); }
+/* Faixa de cola: um tom mais escuro do próprio papel, sem borda. */
+.note::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1.9rem; border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); pointer-events: none;
+}
+.note[data-dragging], .note[data-resizing] { transform: rotate(0deg) scale(1.03); box-shadow: var(--note-shadow-lift); cursor: grabbing; transition: box-shadow var(--duration-normal) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+.note[data-editing] { transform: rotate(0deg); box-shadow: var(--note-shadow-lift); }
+
+.note-body {
+  flex: 1 1 auto; min-height: 0; width: 100%;
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; margin: 0; padding: 2.3rem 1.1rem 1.1rem;
+  border: 0; border-radius: 3px; background: transparent; color: inherit;
+  text-align: left; font-size: 1.2rem; font-weight: 500; line-height: 1.4;
+  overflow-wrap: anywhere; overflow: hidden; cursor: grab;
+  white-space: pre-wrap;
+}
+.note-body:focus-visible, .note-text:focus-visible { outline: none; }
+.note:has(.note-body:focus-visible), .note:has(.note-text:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.note-text {
+  flex: 1 1 auto; width: 100%; min-height: 0; resize: none;
+  margin: 0; padding: 2.3rem 1.1rem 1.1rem;
+  border: 0; background: transparent; color: inherit;
+  font-size: 1.2rem; font-weight: 500; line-height: 1.4; caret-color: currentColor;
+}
+.note-text::placeholder { color: color-mix(in srgb, var(--ink) 72%, transparent); opacity: 1; }
+
+/* Botão ⋯ no canto da faixa de cola. */
+.note-more {
+  position: absolute; top: 0.15rem; right: 0.2rem; z-index: 2;
+  width: 2.2rem; height: 1.6rem; padding: 0;
+  color: var(--ink); border-radius: 4px;
+}
+.note-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .note .note-more:hover { background: color-mix(in srgb, var(--ink) 14%, transparent); color: var(--ink); }
+}
+
+/* Alça de redimensionar: canto inferior direito, só no desktop com mouse. Riscas na cor do texto a 65%
+   sobre o próprio papel (3,2:1 a 5,3:1 nas dez cores das duas variantes). */
+.note-resize {
+  position: absolute; right: 0; bottom: 0; z-index: 2;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 0 0 3px 0;
+  display: none; place-items: center;
+  background: transparent; color: color-mix(in srgb, var(--ink) 65%, var(--bg));
+  cursor: nwse-resize; touch-action: none;
+}
+.note-resize svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.note-resize:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; color: var(--ink); }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .note-resize { display: grid; }
+  .note-resize:hover { color: var(--ink); }
+  .note-body { padding-bottom: 1.6rem; }
+}
+.menu-sizes { display: flex; gap: 2px; padding: 0.15rem 0.3rem 0.3rem; }
+.menu-sizes .menu-item { justify-content: center; min-height: 2.2rem; padding: 0.3rem 0.5rem; }
+.menu-sizes .menu-item[aria-pressed="true"] { color: var(--color-lane-header); background: var(--color-lane-header-ink); }
+
+/* Barra de edição: faixa escura nos dois temas (como o cabeçalho das raias), logo abaixo do recado. */
+.note-bar, .note-menu {
+  position: absolute; z-index: 5;
+  color: var(--color-lane-header-ink); background: var(--color-lane-header);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.note-bar {
+  left: 50%; top: calc(100% + 0.6rem); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.4rem 0.35rem 0.55rem; white-space: nowrap;
+}
+.swatches { display: flex; gap: 0.3rem; margin: 0; padding: 0; border: 0; }
+.swatch {
+  position: relative; width: 1.95rem; height: 1.95rem; padding: 0; border-radius: 50%;
+  border: 2px solid transparent; background: var(--sw); color: var(--sw-ink);
+  box-shadow: inset 0 0 0 1px rgb(226 221 231 / 0.55);
+  display: inline-grid; place-items: center;
+}
+.swatch svg { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
+.swatch[aria-pressed="true"] { border-color: var(--color-lane-header-ink); box-shadow: inset 0 0 0 2px var(--color-lane-header); }
+.swatch[aria-pressed="true"] svg { visibility: visible; }
+.swatch:focus-visible { outline: 2px solid var(--color-lane-header-ink); outline-offset: 2px; }
+.swatch[data-c="1"] { --sw: var(--note-1); --sw-ink: var(--note-1-ink); }
+.swatch[data-c="2"] { --sw: var(--note-2); --sw-ink: var(--note-2-ink); }
+.swatch[data-c="3"] { --sw: var(--note-3); --sw-ink: var(--note-3-ink); }
+.swatch[data-c="4"] { --sw: var(--note-4); --sw-ink: var(--note-4-ink); }
+.swatch[data-c="5"] { --sw: var(--note-5); --sw-ink: var(--note-5-ink); }
+.bar-sep { width: 1px; align-self: stretch; margin: 0.2rem 0.15rem; background: var(--color-divider); }
+.bar-button { min-height: 2.2rem; padding: 0 0.6rem; color: var(--color-lane-header-ink); font-size: var(--type-small); }
+.bar-button:focus-visible, .menu-item:focus-visible { outline: 2px solid var(--color-lane-header-ink); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .note-bar .bar-button:hover, .note-menu .menu-item:not(:disabled):hover { background: var(--color-lane-header-hover); color: var(--color-lane-header-ink); }
+  .note-bar .bar-danger:hover, .note-menu .menu-danger:not(:disabled):hover { color: #ffaaa0; }
+}
+
+/* Menu ⋯ do recado. */
+.note-menu { top: 2rem; right: -0.4rem; min-width: 12.5rem; padding: 0.3rem; display: grid; gap: 2px; }
+.menu-item {
+  display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; width: 100%;
+  min-height: 2.4rem; padding: 0.35rem 0.6rem; border: 0; border-radius: 4px;
+  background: transparent; color: var(--color-lane-header-ink); font-size: var(--type-small); font-weight: 600; text-align: left;
+}
+.menu-item:disabled { color: #aaa2b3; cursor: not-allowed; }
+.menu-swatches { display: flex; gap: 0.3rem; padding: 0.3rem 0.4rem 0.4rem; }
+.menu-label { padding: 0.35rem 0.6rem 0; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; color: #e2dde7; }
+.menu-touch { display: none; }
+
+/* Aviso de exclusão com Desfazer. */
+.mural-status { min-height: 0; }
+.toast {
+  position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 60;
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.5rem 0.5rem 1rem;
+  color: var(--color-lane-header-ink); background: var(--color-lane-header); border-radius: var(--radius-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); font-size: var(--type-small);
+}
+.toast .bar-button { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .note, .note[data-dragging], body, .ghost { transition: none; }
+  .ghost:active { transform: none; }
+}
+
+/* ===== Celular (até 767 px) ===== */
+@media (max-width: 767px) {
+  .proto-hint { display: none; }
+  .app-header { gap: var(--space-2); padding-inline: var(--space-2) var(--space-4); }
+  .app-menu-toggle { display: inline-flex; width: 44px; height: 44px; padding: 0; color: var(--color-ink); }
+  .app-menu-toggle svg { width: 1.5rem; height: 1.5rem; }
+  .app-title { font-size: 1.25rem; }
+  .theme-button { min-width: 44px; min-height: 44px; }
+  .app-body { display: block; }
+  .app-sidebar {
+    position: fixed; inset-block: 0; left: 0; z-index: 70; height: auto; width: min(18rem, 85vw);
+    padding-top: var(--space-4); transition: transform var(--duration-normal), visibility 0s linear var(--duration-normal);
+  }
+  .app-sidebar[data-open="false"] { visibility: hidden; transform: translateX(-100%); }
+  .app-sidebar[data-open="true"] { transition-delay: 0s; }
+  .app-nav-link { min-height: 2.75rem; display: flex; align-items: center; }
+  .app-backdrop { position: fixed; inset: 0; z-index: 65; background: var(--color-scrim); }
+  .app-main { padding-inline: 0.625rem; }
+  .app-page { padding-inline: 0.25rem; }
+  .mural-header { flex-direction: column; align-items: flex-start; }
+  .mural-hint-mouse { display: none; }
+  .mural-hint-touch { display: inline; }
+  .toolbar-button { min-height: 44px; }
+
+  /* Grade de 2 colunas, sem rotação nem arrasto livre. */
+  .mural {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem;
+    min-height: 16rem; padding: 0.75rem; align-content: start;
+  }
+  .mural-empty { position: static; grid-column: 1 / -1; min-height: 14rem; }
+  .note { position: relative; left: auto; top: auto; width: auto !important; height: auto !important; aspect-ratio: 1; min-height: 0; /* sem isto o texto longo esticaria o quadrado */ transform: none; touch-action: auto; }
+  .note[data-editing] { transform: none; z-index: 10; }
+  .note-body, .note-text { font-size: 1.15rem; padding: 2.9rem 0.8rem 0.8rem; cursor: default; }
+  .note::before { height: 2.5rem; }
+  .note-more { top: 0; right: 0; width: 44px; height: 44px; }
+  .note-menu { top: 44px; right: 0; }
+  .note:nth-child(even of .note) .note-bar { left: auto; right: 0; transform: none; }
+  .note:nth-child(odd of .note) .note-bar { left: 0; transform: none; }
+  .note-bar { flex-wrap: wrap; white-space: normal; width: min(19rem, calc(100vw - 2rem)); }
+  .swatch { width: 44px; height: 44px; }
+  .bar-button, .menu-item { min-height: 44px; }
+  .menu-desktop, .menu-sizes, .menu-size-label { display: none; }
+  .menu-touch { display: flex; }
+}
+</style>
+</head>
+<body>
+<div class="proto-bar" role="region" aria-label="Controles do protótipo">
+  <strong>Protótipo</strong>
+  <span id="variant-label">Variante:</span>
+  <div class="proto-seg" role="group" aria-labelledby="variant-label">
+    <button type="button" data-set-variant="a" aria-pressed="false">A · Paleta</button>
+    <button type="button" data-set-variant="b" aria-pressed="true">B · Post-it clássico</button>
+  </div>
+  <span class="proto-hint">Nada é salvo: recarregar volta ao início.</span>
+</div>
+
+<div class="app-shell">
+  <header class="app-header">
+    <button type="button" class="ghost app-menu-toggle" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </button>
+    <h1 class="app-title">Lista de tarefas</h1>
+    <button type="button" class="ghost theme-button" id="theme-button" aria-label="Tema: Escuro">
+      <svg viewBox="0 0 24 24" aria-hidden="true" id="theme-icon"></svg>
+    </button>
+  </header>
+  <div class="app-body">
+    <nav class="app-sidebar" id="sidebar" aria-label="Principal" data-open="false">
+      <a class="app-nav-link" href="#tarefas">Tarefas</a>
+      <a class="app-nav-link" href="#kanban">Kanban</a>
+      <a class="app-nav-link" href="#mural" aria-current="page">Mural</a>
+    </nav>
+    <div class="app-backdrop" id="backdrop" hidden></div>
+    <main class="app-main">
+      <div class="app-page">
+        <div class="mural-header">
+          <div>
+            <h2 class="mural-title" id="mural-title">Mural</h2>
+            <p class="mural-note-hint">
+              <span class="mural-hint-mouse">Arraste os recados para organizar; clique para editar.</span>
+              <span class="mural-hint-touch">Toque num recado para editar; a ordem muda pelo ⋯.</span>
+            </p>
+          </div>
+          <button type="button" class="ghost toolbar-button" id="new-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Novo recado
+          </button>
+        </div>
+        <section class="mural" id="mural" aria-labelledby="mural-title"></section>
+        <p class="sr-only" role="status" id="announcer"></p>
+        <p class="sr-only" id="resize-help">Setas mudam o tamanho em 1 rem; com Shift, em 4.</p>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="toast-slot" role="status"></div>
+
+<script>
+(() => {
+  const NAMES = {
+    a: ['Névoa', 'Lavanda', 'Lilás', 'Glicínia', 'Ameixa'],
+    b: ['Amarelo', 'Rosa', 'Menta', 'Céu', 'Pêssego'],
+  };
+  const root = document.documentElement;
+  const mural = document.getElementById('mural');
+  const announcer = document.getElementById('announcer');
+  const mobileQuery = matchMedia('(max-width: 767px)');
+  const REM = () => parseFloat(getComputedStyle(root).fontSize);
+
+  let seq = 0;
+  const SIZES = { Pequeno: [11, 11], 'Médio': [14, 14], Grande: [20, 18] };
+  const MIN_W = 10, MIN_H = 8, MAX_W = 28, MAX_H = 24;
+  let notes = [
+    { text: 'Ligar para o contador até sexta', color: 1, x: 3, y: 2.2, rot: -1.6 },
+    { text: 'Ideia: modo foco com timer de 25 min', color: 4, x: 21, y: 3.4, rot: 1.4, w: 11, h: 11 },
+    { text: 'Senha do Wi-Fi da visita está na gaveta da cozinha. Rede: CasaVisitas · troca todo mês, conferir no papel colado atrás do roteador antes de passar para alguém.', color: 2, x: 36, y: 1.8, rot: -0.8, w: 20, h: 15 },
+    { text: 'Comprar presente da Ana (aniversário dia 20)', color: 5, x: 61, y: 3, rot: 1.9 },
+    { text: 'Revisar o contrato do aluguel antes de renovar', color: 3, x: 4.5, y: 20.2, rot: 1.2 },
+    { text: 'Livro: “Rápido e devagar” — capítulo 12', color: 1, x: 23.5, y: 21.4, rot: -1.9 },
+    { text: 'Reunião de condomínio terça, 19h, salão de festas', color: 4, x: 42, y: 20.5, rot: 0.7, w: 16, h: 11 },
+    { text: 'Ideia: atalho para mover tarefa para amanhã', color: 2, x: 60.5, y: 21, rot: -1.2 },
+  ].map((n) => ({ w: 14, h: 14, ...n, id: ++seq }));
+  let zTop = notes.length;
+  notes.forEach((n, i) => { n.z = i + 1; });
+  let editingId = null;
+  let menuId = null;
+  let lastDeleted = null;
+  let toastTimer = null;
+
+  const colorName = (c) => NAMES[root.dataset.variant][c - 1];
+  const announce = (msg) => { announcer.textContent = ''; setTimeout(() => { announcer.textContent = msg; }, 30); };
+  const isMobile = () => mobileQuery.matches;
+  const check = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function swatchesHtml(note, cls) {
+    return [1, 2, 3, 4, 5].map((c) =>
+      `<button type="button" class="swatch ${cls}" data-c="${c}" data-action="color" aria-pressed="${note.color === c}" aria-label="Cor ${colorName(c)}">${check}</button>`
+    ).join('');
+  }
+
+  function render(focus) {
+    mural.innerHTML = '';
+    if (!notes.length) {
+      mural.innerHTML = '<div class="mural-empty"><p><strong>Nenhum recado no mural</strong>Use “Novo recado” para colar o primeiro.</p></div>';
+    }
+    notes.forEach((note, index) => {
+      const el = document.createElement('article');
+      el.className = 'note';
+      el.dataset.id = note.id;
+      el.dataset.color = note.color;
+      el.style.setProperty('--x', note.x + 'rem');
+      el.style.setProperty('--y', note.y + 'rem');
+      el.style.setProperty('--rot', note.rot + 'deg');
+      el.style.setProperty('--w', note.w + 'rem');
+      el.style.setProperty('--h', note.h + 'rem');
+      el.style.zIndex = note.id === editingId || note.id === menuId ? 1000 : note.z;
+      const textId = 'note-text-' + note.id;
+      el.setAttribute('aria-labelledby', textId);
+      if (note.id === editingId) {
+        el.dataset.editing = '';
+        el.innerHTML = `
+          <span class="sr-only" id="${textId}">${esc(note.text || 'Recado novo')}</span>
+          <textarea class="note-text" aria-label="Texto do recado" placeholder="Escreva o recado…" maxlength="280">${esc(note.text)}</textarea>
+          <div class="note-bar" role="toolbar" aria-label="Edição do recado">
+            <div class="swatches" role="group" aria-label="Cor do recado">${swatchesHtml(note, '')}</div>
+            <span class="bar-sep" aria-hidden="true"></span>
+            <button type="button" class="ghost bar-button bar-danger" data-action="delete">Excluir</button>
+            <button type="button" class="ghost bar-button" data-action="done">Pronto</button>
+          </div>`;
+      } else {
+        el.innerHTML = `
+          <button type="button" class="note-body" data-action="edit" id="${textId}">${esc(note.text)}</button>
+          <button type="button" class="ghost note-more" data-action="menu" aria-label="Ações do recado" aria-haspopup="true" aria-expanded="${note.id === menuId}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/></svg>
+          </button>
+          <button type="button" class="note-resize" data-action="resize" aria-label="Redimensionar recado" aria-describedby="resize-help">
+            <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M13 3L3 13M13 7.5L7.5 13M13 11.5L11.5 13"/></svg>
+          </button>`;
+        if (note.id === menuId) {
+          const first = index === 0, last = index === notes.length - 1;
+          el.insertAdjacentHTML('beforeend', `
+            <div class="note-menu" role="group" aria-label="Ações do recado">
+              <button type="button" class="menu-item menu-desktop" data-action="front">Mover para frente</button>
+              <button type="button" class="menu-item menu-touch" data-action="first" ${first ? 'disabled' : ''}>Mover para o início</button>
+              <button type="button" class="menu-item menu-touch" data-action="up" ${first ? 'disabled' : ''}>Subir</button>
+              <button type="button" class="menu-item menu-touch" data-action="down" ${last ? 'disabled' : ''}>Descer</button>
+              <div class="menu-label menu-size-label" id="menu-size-${note.id}">Tamanho</div>
+              <div class="menu-sizes" role="group" aria-labelledby="menu-size-${note.id}">${Object.entries(SIZES).map(([k, [w, h]]) =>
+                `<button type="button" class="menu-item" data-action="size" data-size="${k}" aria-pressed="${note.w === w && note.h === h}">${k}</button>`).join('')}</div>
+              <div class="menu-label" id="menu-color-${note.id}">Mudar cor</div>
+              <div class="menu-swatches" role="group" aria-labelledby="menu-color-${note.id}">${swatchesHtml(note, '')}</div>
+              <button type="button" class="menu-item menu-danger" data-action="delete">Excluir</button>
+            </div>`);
+        }
+      }
+      mural.appendChild(el);
+    });
+    if (focus) focus();
+  }
+
+  const byId = (id) => notes.find((n) => n.id === id);
+  const noteEl = (id) => mural.querySelector(`.note[data-id="${id}"]`);
+
+  function bringToFront(note) { note.z = ++zTop; }
+
+  function startEdit(id) {
+    menuId = null;
+    if (editingId && editingId !== id) finishEdit(false);
+    editingId = id;
+    bringToFront(byId(id));
+    render(() => {
+      const ta = noteEl(id).querySelector('textarea');
+      ta.focus({ preventScroll: true });
+      noteEl(id).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    });
+  }
+
+  function finishEdit(returnFocus = true) {
+    const id = editingId;
+    if (id == null) return;
+    const el = noteEl(id);
+    const note = byId(id);
+    if (el) note.text = el.querySelector('textarea').value.trim();
+    editingId = null;
+    if (!note.text) {
+      notes = notes.filter((n) => n !== note);
+      render(returnFocus ? () => document.getElementById('new-note').focus() : null);
+      announce('Recado vazio descartado.');
+      return;
+    }
+    render(returnFocus ? () => noteEl(id)?.querySelector('.note-body').focus() : null);
+  }
+
+  function setColor(id, c, from) {
+    const note = byId(id);
+    note.color = c;
+    if (editingId === id) {
+      const el = noteEl(id);
+      note.text = el.querySelector('textarea').value;
+      el.dataset.color = c;
+      el.querySelectorAll('.swatch').forEach((s) => s.setAttribute('aria-pressed', String(+s.dataset.c === c)));
+    } else {
+      render(() => noteEl(id).querySelector(`.note-menu .swatch[data-c="${c}"]`)?.focus());
+    }
+    announce('Cor: ' + colorName(c));
+  }
+
+  function remove(id) {
+    const idx = notes.findIndex((n) => n.id === id);
+    const note = notes[idx];
+    if (editingId === id) note.text = noteEl(id).querySelector('textarea').value.trim() || note.text;
+    editingId = null; menuId = null;
+    notes.splice(idx, 1);
+    lastDeleted = { note, idx };
+    render(() => document.getElementById('new-note').focus());
+    showToast();
+  }
+
+  function showToast() {
+    const slot = document.getElementById('toast-slot');
+    clearTimeout(toastTimer);
+    slot.innerHTML = '<div class="toast"><span>Recado excluído.</span><button type="button" class="ghost bar-button" id="undo">Desfazer</button></div>';
+    document.getElementById('undo').onclick = () => {
+      if (!lastDeleted) return;
+      notes.splice(lastDeleted.idx, 0, lastDeleted.note);
+      const id = lastDeleted.note.id;
+      lastDeleted = null; slot.innerHTML = '';
+      render(() => noteEl(id).querySelector('.note-body').focus());
+      announce('Recado restaurado.');
+    };
+    toastTimer = setTimeout(() => { slot.innerHTML = ''; lastDeleted = null; }, 8000);
+  }
+
+  function freeSpot() {
+    const rem = REM();
+    const w = mural.clientWidth / rem;
+    const size = 15, gap = 1; // 14rem do papel + folga para a rotação e a sombra
+    for (let y = 1.5; y < 200; y += 1) {
+      for (let x = 1.5; x + 14 <= w - 1.5; x += 1) {
+        const hit = notes.some((n) => x < n.x + n.w + gap && n.x < x + size && y < n.y + n.h + gap && n.y < y + size);
+        if (!hit) return { x, y };
+      }
+    }
+    return { x: 2, y: 2 };
+  }
+
+  function newNote() {
+    if (editingId) finishEdit(false);
+    const spot = freeSpot();
+    const note = { id: ++seq, text: '', color: 1, w: 14, h: 14, x: spot.x, y: spot.y, rot: +(Math.random() * 4 - 2).toFixed(1), z: ++zTop };
+    if (isMobile()) notes.unshift(note); else notes.push(note);
+    ensureHeight(note);
+    startEdit(note.id);
+  }
+
+  function ensureHeight(note) {
+    const need = (note.y + note.h + 6) * REM();
+    if (!isMobile() && mural.clientHeight < need) mural.style.minHeight = need + 'px';
+  }
+
+  function moveInList(id, where) {
+    const idx = notes.findIndex((n) => n.id === id);
+    const [n] = notes.splice(idx, 1);
+    const to = where === 'first' ? 0 : where === 'up' ? idx - 1 : idx + 1;
+    notes.splice(to, 0, n);
+    menuId = null;
+    render(() => noteEl(id).querySelector('.note-more').focus());
+    announce(where === 'first' ? 'Recado movido para o início' : where === 'up' ? 'Recado movido para cima' : 'Recado movido para baixo');
+  }
+
+  // Cliques
+  mural.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const id = +btn.closest('.note').dataset.id;
+    const action = btn.dataset.action;
+    if (action === 'edit') { if (suppressClick) return; startEdit(id); }
+    else if (action === 'menu') {
+      if (editingId) finishEdit(false);
+      menuId = menuId === id ? null : id;
+      if (menuId) bringToFront(byId(id));
+      render(() => {
+        const el = noteEl(id);
+        (menuId ? el.querySelector('.note-menu button:not(:disabled):not([hidden])') : el.querySelector('.note-more'))?.focus();
+        if (menuId) {
+          const visible = [...el.querySelectorAll('.note-menu button:not(:disabled)')].find((b) => b.offsetParent !== null);
+          visible?.focus();
+        }
+      });
+    }
+    else if (action === 'color') setColor(id, +btn.dataset.c);
+    else if (action === 'resize') { /* só arrasto ou setas */ }
+    else if (action === 'size') {
+      const note = byId(id);
+      const [w, h] = SIZES[btn.dataset.size];
+      applySize(note, w, h);
+      menuId = null;
+      render(() => noteEl(id).querySelector('.note-more').focus());
+      announce(`Recado ${btn.dataset.size.toLowerCase()}, com ${note.w} por ${note.h}`);
+    }
+    else if (action === 'delete') remove(id);
+    else if (action === 'done') finishEdit(true);
+    else if (action === 'front') {
+      bringToFront(byId(id)); menuId = null;
+      render(() => noteEl(id).querySelector('.note-more').focus());
+      announce('Recado trazido para a frente');
+    }
+    else if (['first', 'up', 'down'].includes(action)) moveInList(id, action);
+  });
+
+  // Esc fecha edição e menu; clique fora também.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (menuId) { const id = menuId; menuId = null; render(() => noteEl(id).querySelector('.note-more').focus()); }
+    else if (editingId) finishEdit(true);
+    else if (document.getElementById('sidebar').dataset.open === 'true') closeDrawer();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (editingId && (e.ctrlKey || e.metaKey) && e.key === 'Enter') finishEdit(true);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (menuId && !e.target.closest(`.note[data-id="${menuId}"]`)) { menuId = null; render(); }
+    if (editingId && !e.target.closest(`.note[data-id="${editingId}"]`) && !e.target.closest('#new-note')) finishEdit(false);
+  });
+
+  // Arrastar (só desktop, mouse ou caneta): começa depois de 6 px.
+  let drag = null;
+  let suppressClick = false;
+  mural.addEventListener('pointerdown', (e) => {
+    if (isMobile() || e.button !== 0 || e.pointerType === 'touch') return;
+    const body = e.target.closest('.note-body');
+    if (!body) return;
+    const el = body.closest('.note');
+    const note = byId(+el.dataset.id);
+    drag = { el, note, sx: e.clientX, sy: e.clientY, ox: note.x, oy: note.y, active: false, pid: e.pointerId };
+    suppressClick = false;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) <= 6) return;
+      drag.active = true;
+      bringToFront(drag.note);
+      drag.el.style.zIndex = 2000;
+      drag.el.dataset.dragging = '';
+      document.body.style.userSelect = 'none';
+    }
+    const rem = REM();
+    const maxX = mural.clientWidth / rem - 14 - 0.5;
+    const maxY = Math.max(mural.clientHeight / rem, 40) - 14 - 0.5;
+    drag.note.x = Math.min(Math.max(0.5, drag.ox + dx / rem), maxX);
+    drag.note.y = Math.min(Math.max(0.5, drag.oy + dy / rem), maxY + 6);
+    drag.el.style.setProperty('--x', drag.note.x + 'rem');
+    drag.el.style.setProperty('--y', drag.note.y + 'rem');
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    if (drag.active) {
+      suppressClick = true;
+      delete drag.el.dataset.dragging;
+      drag.el.style.zIndex = drag.note.z;
+      document.body.style.userSelect = '';
+      ensureHeight(drag.note);
+      setTimeout(() => { suppressClick = false; }, 0);
+    }
+    drag = null;
+  });
+
+
+  // Redimensionar: alça no canto (mouse) ou setas com foco na alça. Tamanhos em rem.
+  const muralWidthRem = () => mural.clientWidth / REM();
+  function clampSize(note, w, h) {
+    const maxW = Math.min(MAX_W, muralWidthRem() - note.x - 0.5);
+    return { w: Math.round(Math.min(Math.max(MIN_W, w), Math.max(MIN_W, maxW)) * 2) / 2, h: Math.round(Math.min(Math.max(MIN_H, h), MAX_H) * 2) / 2 };
+  }
+  function applySize(note, w, h) {
+    // Se crescer além da borda direita, o recado recua em vez de sair do mural.
+    if (note.x + w > muralWidthRem() - 0.5) note.x = Math.max(0.5, muralWidthRem() - 0.5 - w);
+    const c = clampSize(note, w, h);
+    note.w = c.w; note.h = c.h;
+    const el = noteEl(note.id);
+    if (el) {
+      el.style.setProperty('--w', note.w + 'rem'); el.style.setProperty('--h', note.h + 'rem');
+      el.style.setProperty('--x', note.x + 'rem');
+    }
+    ensureHeight(note);
+  }
+  let resize = null;
+  mural.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest('.note-resize');
+    if (!handle || e.button !== 0 || isMobile()) return;
+    e.preventDefault(); e.stopPropagation();
+    const note = byId(+handle.closest('.note').dataset.id);
+    if (editingId) finishEdit(false);
+    if (menuId) { menuId = null; render(); }
+    bringToFront(note);
+    const live = noteEl(note.id);
+    live.style.zIndex = 2000;
+    live.dataset.resizing = '';
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'nwse-resize';
+    resize = { el: live, note, sx: e.clientX, sy: e.clientY, ow: note.w, oh: note.h, pid: e.pointerId };
+  }, true);
+  window.addEventListener('pointermove', (e) => {
+    if (!resize || e.pointerId !== resize.pid) return;
+    const rem = REM();
+    const c = clampSize(resize.note, resize.ow + (e.clientX - resize.sx) / rem, resize.oh + (e.clientY - resize.sy) / rem);
+    resize.note.w = c.w; resize.note.h = c.h;
+    resize.el.style.setProperty('--w', c.w + 'rem'); resize.el.style.setProperty('--h', c.h + 'rem');
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!resize || e.pointerId !== resize.pid) return;
+    delete resize.el.dataset.resizing;
+    resize.el.style.zIndex = resize.note.z;
+    document.body.style.userSelect = ''; document.body.style.cursor = '';
+    ensureHeight(resize.note);
+    announce(`Recado com ${resize.note.w} por ${resize.note.h}`);
+    resize = null;
+  });
+  mural.addEventListener('keydown', (e) => {
+    const handle = e.target.closest('.note-resize');
+    if (!handle) return;
+    const d = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 4 : 1;
+    const note = byId(+handle.closest('.note').dataset.id);
+    bringToFront(note); handle.closest('.note').style.zIndex = note.z;
+    applySize(note, note.w + d[0] * step, note.h + d[1] * step);
+    announce(`Recado com ${note.w} por ${note.h}`);
+  });
+  document.getElementById('new-note').addEventListener('click', newNote);
+
+  // Tema
+  const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+  const themeBtn = document.getElementById('theme-button');
+  function syncTheme() {
+    const dark = root.dataset.theme === 'dark';
+    document.getElementById('theme-icon').innerHTML = dark ? MOON : SUN;
+    themeBtn.setAttribute('aria-label', 'Tema: ' + (dark ? 'Escuro' : 'Claro') + '. Mudar para ' + (dark ? 'claro' : 'escuro'));
+  }
+  themeBtn.addEventListener('click', () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; syncTheme(); });
+
+  // Variante (fora do app)
+  document.querySelectorAll('[data-set-variant]').forEach((b) => b.addEventListener('click', () => {
+    root.dataset.variant = b.dataset.setVariant;
+    document.querySelectorAll('[data-set-variant]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    render();
+  }));
+
+  // Gaveta do celular
+  const sidebar = document.getElementById('sidebar');
+  const toggle = document.getElementById('menu-toggle');
+  const backdrop = document.getElementById('backdrop');
+  function syncDrawer() { sidebar.inert = isMobile() && sidebar.dataset.open !== 'true'; }
+  function openDrawer() { sidebar.dataset.open = 'true'; backdrop.hidden = false; toggle.setAttribute('aria-expanded', 'true'); syncDrawer(); sidebar.querySelector('a').focus(); }
+  function closeDrawer() { sidebar.dataset.open = 'false'; backdrop.hidden = true; toggle.setAttribute('aria-expanded', 'false'); syncDrawer(); toggle.focus(); }
+  toggle.addEventListener('click', () => (sidebar.dataset.open === 'true' ? closeDrawer() : openDrawer()));
+  backdrop.addEventListener('click', closeDrawer);
+  sidebar.addEventListener('click', (e) => { if (e.target.closest('a')) { e.preventDefault(); if (sidebar.dataset.open === 'true') closeDrawer(); } });
+  mobileQuery.addEventListener('change', () => { if (!isMobile()) { sidebar.dataset.open = 'false'; backdrop.hidden = true; } syncDrawer(); render(); });
+
+  // Estado inicial por parâmetros (para as capturas): ?tema=claro&variante=a
+  const params = new URLSearchParams(location.search);
+  if (params.get('tema') === 'claro') root.dataset.theme = 'light';
+  if (params.get('variante')) {
+    root.dataset.variant = params.get('variante');
+    document.querySelectorAll('[data-set-variant]').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.setVariant === root.dataset.variant)));
+  }
+  syncTheme(); syncDrawer(); render();
+  if (params.get('editar')) startEdit(+params.get('editar'));
+  if (params.get('menu')) { menuId = +params.get('menu'); render(); }
+})();
+</script>
+</body>
+</html>

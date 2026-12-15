@@ -1,0 +1,212 @@
+@reference "tailwindcss/theme.css";
+
+/* Cabeçalho: título e dica à esquerda; as ações entram à direita (spec 03). */
+.mural-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.mural-header .app-page-title {
+  margin-bottom: 0;
+}
+
+.mural-hint {
+  margin: 0.15rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+/* Painel: superfície sem borda, com pontos de fundo; cresce até o recado mais baixo (`--mural-h`, calculado na tela). */
+.mural {
+  position: relative;
+  min-height: var(--mural-h, 40rem);
+  margin-top: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  background-image: radial-gradient(var(--color-mural-dot) 1px, transparent 1.4px);
+  background-size: 1.5rem 1.5rem;
+  background-position: 0.75rem 0.75rem;
+}
+
+.mural-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-6);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.mural-empty p {
+  margin: 0;
+}
+
+.mural-empty .mural-empty-title {
+  margin-bottom: var(--space-1);
+  color: var(--color-ink);
+  font-size: 1.15rem;
+  font-weight: var(--weight-strong);
+}
+
+.mural-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.mural-error p {
+  margin: 0;
+}
+
+/* O recado: papel solto em rem, levemente inclinado, com sombra suave; as cores vêm dos tokens `--color-note-*`. */
+.note {
+  position: absolute;
+  left: var(--note-x);
+  top: var(--note-y);
+  width: var(--note-w);
+  height: var(--note-h);
+  display: flex;
+  flex-direction: column;
+  border-radius: 3px;
+  background: var(--note-bg);
+  color: var(--color-note-ink);
+  box-shadow: var(--shadow-note);
+  transform: rotate(var(--note-rot, 0deg));
+  transition: transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
+  /* O papel não corta nada (a barra de edição e o menu ⋯ saem dele); quem corta o texto na borda é o `.note-body`. */
+}
+
+.note[data-color="amarelo"] { --note-bg: var(--color-note-amarelo); }
+.note[data-color="rosa"] { --note-bg: var(--color-note-rosa); }
+.note[data-color="menta"] { --note-bg: var(--color-note-menta); }
+.note[data-color="ceu"] { --note-bg: var(--color-note-ceu); }
+.note[data-color="pessego"] { --note-bg: var(--color-note-pessego); }
+
+/* Faixa de cola: o próprio papel com 7% do texto, sem borda. */
+.note::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1.9rem;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--color-note-ink) 7%, transparent);
+  pointer-events: none;
+}
+
+.note-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  /* Botão que abre a edição: o texto começa no topo, à esquerda, como num parágrafo. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 2.3rem 1.1rem 1.1rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* O texto que não cabe é cortado na borda do papel: nada rola dentro dele nem o alarga. */
+  overflow: clip;
+  cursor: text;
+}
+
+/* Em edição: sem inclinação e com a sombra maior (a camada sobe pelo `z-index` inline). */
+.note[data-editing] {
+  transform: none;
+  box-shadow: var(--shadow-note-lift);
+}
+
+.note-editing {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.note-text {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 2.3rem 1.1rem 1.1rem;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.4;
+  caret-color: currentColor;
+  resize: none;
+}
+
+.note-text::placeholder {
+  color: color-mix(in srgb, var(--color-note-ink) 72%, transparent);
+  opacity: 1;
+}
+
+/* O foco no texto (ou no campo) contorna o papel inteiro, fora dele, com o anel de foco do app. */
+.note .note-body:focus-visible,
+.note .note-text:focus-visible {
+  outline: none;
+}
+
+.note:has(.note-body:focus-visible),
+.note:has(.note-text:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* ⋯ "Ações do recado": no canto da faixa de cola, na cor do texto do papel. */
+.note .note-menu {
+  position: absolute;
+  top: 0;
+  right: 0.2rem;
+  z-index: 2;
+}
+
+.note-menu .menu-button {
+  width: 2.2rem;
+  min-height: 1.9rem;
+  height: 1.9rem;
+  justify-content: center;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--color-note-ink);
+  font-size: var(--type-body);
+}
+
+.note-menu .menu-button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-note-ink) 14%, transparent);
+}
+
+.note-menu .menu-button:focus-visible {
+  outline: 2px solid var(--color-note-ink);
+  outline-offset: 0;
+}
+
+.note-menu .menu-chevron {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .note-menu .menu-button:hover {
+    background: color-mix(in srgb, var(--color-note-ink) 14%, transparent);
+  }
+}

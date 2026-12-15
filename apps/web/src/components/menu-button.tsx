@@ -9,7 +9,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
  * O painel vem logo depois do botão no HTML, então o Tab entra nele na ordem visual.
  * Fecha com Esc (o foco volta ao botão) e com um toque/clique fora.
  */
-export function MenuButton({ label, accessibleLabel, className, floating, children }: {
+export function MenuButton({ label, accessibleLabel, className, floating, onOpenChange, children }: {
   label: ReactNode;
   /** Nome acessível quando o texto visível não basta (ex.: quantos filtros estão ativos). */
   accessibleLabel?: string;
@@ -19,6 +19,8 @@ export function MenuButton({ label, accessibleLabel, className, floating, childr
    * para botões dentro de uma faixa que rola (o quadro), onde o painel absoluto seria cortado. Sem isto, nada muda.
    */
   floating?: boolean;
+  /** Avisa quando o painel abre ou fecha (ex.: o recado do mural sobe por cima dos outros enquanto o menu está aberto). */
+  onOpenChange?: (open: boolean) => void;
   /** O painel; a função recebe `close`, que fecha o painel e devolve o foco ao botão (para itens que agem e saem). */
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
@@ -32,6 +34,10 @@ export function MenuButton({ label, accessibleLabel, className, floating, childr
     setOpen(false);
     buttonRef.current?.focus();
   };
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
 
   useLayoutEffect(() => {
     if (!open || !floating) return;
