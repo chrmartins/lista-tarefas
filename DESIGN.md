@@ -218,6 +218,9 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês na largura toda e, abaixo, os dois menus.
   Por quê: quem navega por teclado ou leitor de tela segue o HTML; se a tela mostra outra ordem, o foco "pula". A revisão tirou o `display: contents` que reordenava a barra no celular.
   <!-- dono (regra da tarefa) + revisão 2026-12 -->
+- **Lista do Dia compacta: título da tarefa em `1.125rem` (≈ 14,4 px; o e2e de acessibilidade exige ao menos 14 px), respiro vertical da linha `0.55rem` (≈ 7 px), gap entre título e selo `0.25rem`, altura mínima `3rem`. A caixa de seleção continua com 24 px.**
+  Por quê: com 16 px e 11 px de respiro a lista ocupava espaço demais; a caixa mantém o tamanho para não perder alvo de clique.
+  <!-- dono, 2026-12-15: "compacte um pouquinho mais essa lista e diminua um pouquinho a fonte das tarefas" -->
 - **A linha da tarefa é uma grade `caixa | título | ações` (`grid-template-columns: auto minmax(0, 1fr) auto`). O título fica sempre na coluna flexível; selo de atraso e painel de detalhes ficam embaixo, a partir da coluna do título.** Na Semana (coluna estreita) as ações descem para baixo do título.
   Por quê: com `flex-wrap`, um título longo ia para uma linha sozinho, separado da caixa e das ações; na Semana, o título ficava com ~20 px e quebrava letra por letra. No HTML, as ações vêm logo depois do título e antes do selo de atraso, para a ordem do HTML ser a visual.
   <!-- revisão 2026-12 -->
