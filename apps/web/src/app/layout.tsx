@@ -10,7 +10,7 @@ import { Providers } from './providers';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Lista de tarefas',
+  title: 'Fluxo',
 };
 
 // Tela inteira no celular (o conteúdo se afasta do entalhe com env(safe-area-inset-*))

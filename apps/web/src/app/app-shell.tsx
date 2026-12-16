@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ApiStatus } from '@/domains/health';
 import { Button } from '@/components/ui/button';
 import { ThemeMenu } from '@/components/theme-menu';
+import { LogoFluxo } from '@/components/logo-fluxo';
 
 const ITEMS = [
   { href: '/tarefas', label: 'Tarefas' },
@@ -78,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <path d="M4 5h16M4 12h16M4 19h16" />
           </svg>
         </Button>
-        <h1 className="app-title">Lista de tarefas</h1>
+        <h1 className="app-title"><LogoFluxo className="app-logo" /></h1>
         <ApiStatus />
         <ThemeMenu />
       </header>

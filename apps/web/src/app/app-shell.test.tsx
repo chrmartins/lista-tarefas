@@ -17,7 +17,7 @@ afterEach(() => {
 describe('AppShell', () => {
   it('CA-3: mostra o título em h1 e o status da API no cabeçalho', async () => {
     render(<AppShell><p>conteúdo</p></AppShell>);
-    expect(screen.getByRole('heading', { level: 1, name: 'Lista de tarefas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeInTheDocument();
     expect(await screen.findByRole('status')).toHaveTextContent('API: ok');
     expect(screen.getByText('conteúdo')).toBeInTheDocument();
   });

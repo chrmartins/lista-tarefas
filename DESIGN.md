@@ -54,9 +54,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Layout do app
 
-- **O `h1` "Lista de tarefas" fica no cabeçalho de todas as páginas; o título de cada página (Tarefas, Kanban, Mural) é um `h2` dentro da área central.**
+- **O `h1` do cabeçalho é a marca "Fluxo" (nome acessível "Fluxo") e aparece em todas as páginas; o título de cada página (Tarefas, Kanban, Mural) é um `h2` dentro da área central.**
   Por quê: o cabeçalho é a identidade do app e existe uma vez só; cada rota se anuncia por um `h2`.
-  <!-- TESTE-16 -->
+  <!-- TESTE-16; nome Fluxo: dono, 2026-12-15 -->
+- **Marca Fluxo (proposta B, "raias em movimento"): três raias arredondadas escalonadas, a última em lilás, e o nome desenhado em traços (`components/logo-fluxo.tsx`, SVG em linha). Raias e nome em `currentColor` (`--color-ink`: #e2dde7 no escuro, #292531 no claro); a raia lilás usa `--color-brand-accent` (#b79cf0) nos dois temas. Altura de ~24 px no cabeçalho (`1.9rem`; `1.6rem` no celular). Favicon: o símbolo sobre um quadrado #292531 de cantos arredondados (`app/icon.svg`). Os SVGs da marca ficam em `docs/marca/`. A aba se chama "Fluxo".**
+  Por quê: o dono escolheu a B entre três propostas: é a mais nítida a 16 px e lembra as raias do Kanban e os blocos da agenda. O lilás no claro tem 1,7:1, por isso é só enfeite: o nome e as duas primeiras raias carregam a leitura (11,2:1 no claro e 13,6:1 no escuro).
+  <!-- dono, 2026-12-15 -->
 - **Barra lateral de 14rem à esquerda (`nav` "Principal" com Tarefas, Kanban e Mural, nessa ordem), do fim do cabeçalho ao fim da janela (`position: sticky` com `top: var(--app-header-h)`, altura = janela − cabeçalho, fundo `--color-backdrop` igual ao da página, separada do conteúdo por `border-right: 1px solid var(--color-separator)` (`#45404F` no escuro), sem cantos arredondados; o cabeçalho também é `position: sticky` (`top: 0`, fundo `--color-backdrop`, `border-bottom: 1px solid var(--color-separator)`, `z-index` acima do conteúdo e abaixo do fundo escurecido e da gaveta do celular) e tem altura fixa `--app-header-h` (4,5rem) para a conta fechar, sem faixa vazia ao rolar); a página atual leva `aria-current="page"` e o mesmo bloco selecionado do dia aberto da agenda. A área central mantém a largura máxima de 94rem.**
   Por quê: o marcador reaproveita o "item ativo" que o app já usa; `aria-current` dá a mesma informação ao leitor de tela. A barra em bloco pesava ao lado do fundo `#17151C`; com o mesmo fundo, uma linha fina da paleta basta para separar cabeçalho, barra e conteúdo.
   <!-- TESTE-16 -->

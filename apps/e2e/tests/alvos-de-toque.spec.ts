@@ -48,7 +48,7 @@ test.describe('toque', () => {
         expect(c.height, 'altura').toBeGreaterThanOrEqual(44);
         expect((await botao.innerText()).trim(), 'sem texto visível').toBe('');
         await expect(botao.locator('svg')).toHaveCount(1);
-        const titulo = await caixa(page.getByRole('heading', { level: 1, name: 'Lista de tarefas' }), 'título');
+        const titulo = await caixa(page.getByRole('heading', { level: 1, name: 'Fluxo' }), 'título');
         const folga = titulo.x - (c.x + c.width);
         expect(folga, `o título começa ${folga} px depois do botão`).toBeGreaterThanOrEqual(0);
         expect(folga, `o título começa ${folga} px depois do botão`).toBeLessThanOrEqual(16);
