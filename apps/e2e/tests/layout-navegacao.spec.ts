@@ -89,7 +89,7 @@ test.describe('desktop (1280 px)', () => {
     expect(await noTopo(page, 900, 10)).toMatchObject({ noCabecalho: true });
   });
 
-  test('CA-14: o título "Lista de tarefas" e o texto dos itens da barra começam no mesmo x', async ({ page }) => {
+  test('CA-14: a marca "Fluxo" no título e o texto dos itens da barra começam no mesmo x', async ({ page }) => {
     await page.goto('/tarefas');
     await expect(menu(page)).toBeVisible();
     const xTexto = (alvo: import('@playwright/test').Locator) =>
@@ -98,7 +98,7 @@ test.describe('desktop (1280 px)', () => {
         faixa.selectNodeContents(el);
         return faixa.getBoundingClientRect().x;
       });
-    const titulo = await xTexto(page.getByRole('heading', { level: 1, name: 'Lista de tarefas' }));
+    const titulo = await xTexto(page.getByRole('heading', { level: 1, name: 'Fluxo' }));
     const item = await xTexto(menu(page).getByRole('link', { name: 'Tarefas' }));
     expect(Math.abs(titulo - item), `título em ${titulo}, item em ${item}`).toBeLessThanOrEqual(1);
   });

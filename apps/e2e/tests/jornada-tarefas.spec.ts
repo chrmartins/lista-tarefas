@@ -23,7 +23,7 @@ test.describe('jornada da lista de tarefas', () => {
 
     await test.step('abre a aplicação', async () => {
       await page.goto('/');
-      await expect(page.getByRole('heading', { name: 'Lista de tarefas' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Fluxo' })).toBeVisible();
       await expect(page.getByText('API: ok')).toBeVisible();
     });
 

@@ -59,6 +59,8 @@
      (7,8:1 na página, 6,4:1 na superfície, 4,3:1 no hover); na contagem das raias, sobre o #45404f, um passo mais
      claro, #bfa6f2 (4,7:1), porque o #b79cf0 ficaria em 4,3:1, abaixo de 4,5:1 para texto. */
   --color-focus: #b79cf0;
+  /* Raia lilás da marca Fluxo: só enfeite, igual nos dois temas. */
+  --color-brand-accent: #b79cf0;
   --color-today: #b79cf0;
   --color-link: #b79cf0;
   --color-lane-count: #bfa6f2;
@@ -144,6 +146,7 @@
   /* No claro o lilás vivo some nos fundos claros (1,1 a 1,7:1): foco, hoje e links seguem no #292531; o lilás fica
      só na contagem das raias, sobre o cabeçalho escuro #292531 (6,4:1). */
   --color-focus: #292531;
+  --color-brand-accent: #b79cf0;
   --color-today: #292531;
   --color-link: #292531;
   --color-lane-count: #b79cf0;
@@ -252,6 +255,8 @@ input:focus-visible {
 }
 
 .app-title {
+  display: flex;
+  align-items: center;
   flex: 1 1 auto;
   max-width: 100%;
   margin: 0;
@@ -261,6 +266,14 @@ input:focus-visible {
   letter-spacing: -0.035em;
   line-height: 1.08;
   overflow-wrap: anywhere;
+}
+
+/* Marca no cabeçalho: ≈ 24 px de altura (≈ 20 px no celular), largura proporcional. */
+.app-logo {
+  display: block;
+  width: auto;
+  height: 1.9rem;
+  flex: 0 0 auto;
 }
 
 .app-menu-toggle {
@@ -379,6 +392,10 @@ input:focus-visible {
 
   .app-title {
     font-size: 1.25rem;
+  }
+
+  .app-logo {
+    height: 1.6rem;
   }
 
   .app-body {

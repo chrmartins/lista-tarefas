@@ -10,7 +10,7 @@ test.describe('Jornada: kanban', () => {
       await page.goto('/');
       await expect(page).toHaveURL(/\/tarefas$/);
       await expect(page.getByRole('textbox', { name: 'Nova tarefa' })).toBeVisible();
-      await expect(page.getByRole('heading', { level: 1, name: 'Lista de tarefas' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeVisible();
       await expect(page.getByRole('banner').getByRole('status')).toHaveText('API: ok');
       await expect(tarefas).toHaveAttribute('aria-current', 'page');
     });
@@ -20,7 +20,7 @@ test.describe('Jornada: kanban', () => {
       await kanban.click();
       await expect(page).toHaveURL(/\/kanban$/);
       await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeVisible();
-      await expect(page.getByRole('heading', { level: 1, name: 'Lista de tarefas' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeVisible();
       await expect(menu).toBeVisible();
       await expect(kanban).toHaveAttribute('aria-current', 'page');
       await expect(tarefas).not.toHaveAttribute('aria-current');

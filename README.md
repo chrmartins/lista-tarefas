@@ -1,4 +1,4 @@
-# Lista de tarefas
+# Fluxo
 
 Monorepo com Turborepo e workspaces do pnpm:
 
@@ -45,7 +45,7 @@ curl localhost:3000/api/health
 # {"status":"ok"}  (repassado pela api)
 ```
 
-- **Página inicial:** mostra o título "Lista de tarefas" e o status da api, lido de `GET /api/health` no navegador: "API: ok" ou "API: indisponível" (com a api parada a página continua funcionando).
+- **Página inicial:** mostra a marca "Fluxo" (símbolo e nome, `h1` com nome acessível "Fluxo") e o status da api, lido de `GET /api/health` no navegador: "API: ok" ou "API: indisponível" (com a api parada a página continua funcionando).
 - **Trocar a porta da api:** defina `API_PORT`, por exemplo `API_PORT=4001 pnpm dev`: a api sobe nessa porta e o rewrite do web aponta para ela. O `turbo.json` repassa `API_PORT` só para as tasks `dev` e `build` do web. O rewrite é resolvido na hora do build, então o `next build` também precisa da variável.
 - **Testes:** Vitest + Testing Library (jsdom), em `apps/web/src/**/*.test.tsx`. Rode com `pnpm --filter @lista-tarefas/web test`.
 - **Typecheck:** roda `next typegen` antes do `tsc --noEmit` para gerar os tipos das rotas (o `next-env.d.ts` não é versionado).
