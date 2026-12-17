@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
 
 // O que só o navegador prova: o painel dos menus ⋯ do quadro aparece inteiro, sem ser cortado pela faixa que rola.
 
@@ -30,18 +31,27 @@ for (const largura of [1280, 375]) {
     test.use({ viewport: { width: largura, height: largura === 1280 ? 800 : 812 } });
 
     test(`CA-10: o menu do último cartão da última raia aparece inteiro (${largura} px)`, async ({ page, request }) => {
-      const quadro = (await (await request.get('/api/kanban')).json()) as { lanes: Array<{ id: number; name: string }> };
+      const projeto = await criarProjeto(request);
+      const quadro = await quadroDe(request, projeto.id);
       const ultima = quadro.lanes.at(-1)!;
       const titulo = `Menu ${Date.now()}`;
       await request.post(`/api/kanban/lanes/${ultima.id}/cards`, { data: { title: titulo } });
-      await page.goto('/kanban');
+      await page.goto(quadroUrl(projeto));
       const cartao = page.getByRole('region', { name: ultima.name }).getByRole('listitem').filter({ hasText: titulo });
       await ultimoItemInteiro(page, cartao.getByRole('button', { name: 'Ações do cartão' }), 'Descer');
     });
 
+    test(`CA-5: o menu do projeto aparece inteiro (${largura} px)`, async ({ page, request }) => {
+      const projeto = await criarProjeto(request);
+      await page.goto(quadroUrl(projeto));
+      await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
+      await ultimoItemInteiro(page, page.getByRole('button', { name: 'Ações do projeto' }), 'Renomear');
+    });
+
     test(`CA-10: o menu da raia aparece inteiro (${largura} px)`, async ({ page, request }) => {
-      const quadro = (await (await request.get('/api/kanban')).json()) as { lanes: Array<{ name: string }> };
-      await page.goto('/kanban');
+      const projeto = await criarProjeto(request);
+      const quadro = await quadroDe(request, projeto.id);
+      await page.goto(quadroUrl(projeto));
       const regiao = page.getByRole('region', { name: quadro.lanes.at(-1)!.name });
       await ultimoItemInteiro(page, regiao.getByRole('button', { name: 'Ações da raia' }), 'Apagar raia');
     });

@@ -1,60 +1,50 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { KanbanBoard as Board } from '@lista-tarefas/contracts';
+import type { KanbanBoard as Board, KanbanProject } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { CardDragChip } from '../arrastar/card-drag-chip';
 import { useCardDrag } from '../arrastar/use-card-drag';
 import { CardDialog } from '../cartao/card-dialog';
 import { useCardFlow } from '../cartao/use-card-flow';
 import { useBoard } from '../dados/use-board';
 import { LOAD_ERROR } from '../dados/kanban-api';
+import { useFocoNoTitulo } from '../projetos/foco-titulo';
+import { ProjetoCabecalho } from '../projetos/projeto-cabecalho';
+import { ProjetoNaoEncontrado } from '../projetos/projeto-nao-encontrado';
+import { useProjects } from '../projetos/use-projects';
 import { NewLaneForm } from '../raia/new-lane-form';
 import { useLaneFlow } from '../raia/use-lane-flow';
+import { BoardError, BoardLoading } from './board-states';
 import { KanbanHeader } from './kanban-header';
 import { KanbanToolbar } from './kanban-toolbar';
 import { Lane } from './lane';
 
-/** O quadro: carregando, erro com nova tentativa, ou a barra de ações e as raias lado a lado. */
-export function KanbanBoard() {
-  const { board, status, reload, createLane } = useBoard();
+/** O quadro de um projeto: carregando, erro com nova tentativa, projeto que não existe, ou a barra de ações e as raias lado a lado. */
+export function KanbanBoard({ boardId }: { boardId: number }) {
+  const { board, status, reload, createLane } = useBoard(boardId);
+  const { projects } = useProjects();
+  // Excluir tira o projeto da lista na hora; o quadro guarda o último que viu para o cabeçalho não piscar até a resposta do servidor.
+  const known = useRef<KanbanProject>(undefined);
+  const project = projects?.find((item) => item.id === boardId) ?? known.current;
+  known.current = project;
+  const name = project?.name;
 
-  if (status === 'loading') {
-    return (
-      <>
-        <KanbanHeader />
-        <div className="loading-area">
-          <p role="status" aria-label="Carregando o quadro" className="loading-label">Carregando o quadro…</p>
-          <div className="kanban-board" aria-hidden="true">
-            {[0, 1, 2].map((i) => <div key={i} data-slot="lane-skeleton" className="kanban-lane kanban-lane-skeleton" />)}
-          </div>
-        </div>
-      </>
-    );
-  }
-  if (status === 'error' || !board) {
-    return (
-      <>
-        <KanbanHeader />
-        <Alert role="alert" className="load-error kanban-error">
-          <p>{LOAD_ERROR}</p>
-          <Button variant="filter" onClick={reload}>Tentar de novo</Button>
-        </Alert>
-      </>
-    );
-  }
-  return <Lanes board={board} createLane={createLane} />;
+  if (status === 'not-found') return <ProjetoNaoEncontrado />;
+  if (status === 'loading') return <BoardLoading name={name} />;
+  if (status === 'error' || !board) return <BoardError message={LOAD_ERROR} onRetry={reload} name={name} />;
+  return <Lanes boardId={boardId} project={project} board={board} createLane={createLane} />;
 }
 
 /** O quadro carregado: cabeçalho com a barra, o campo de nova raia, as raias, o diálogo de cartão e as mensagens de erro. */
-function Lanes({ board, createLane }: { board: Board; createLane: ReturnType<typeof useBoard>['createLane'] }) {
-  const flow = useCardFlow(board);
-  const laneFlow = useLaneFlow(board);
+function Lanes({ boardId, project, board, createLane }: { boardId: number; project?: KanbanProject; board: Board; createLane: ReturnType<typeof useBoard>['createLane'] }) {
+  const flow = useCardFlow(boardId, board);
+  const laneFlow = useLaneFlow(boardId, board);
   const { drag, announcement, chipRef, onPointerDown } = useCardDrag({ onDrop: ({ cardId, laneId, position }) => flow.drop(cardId, laneId, position) });
   const [laneOpen, setLaneOpen] = useState(false);
   const laneButton = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  useFocoNoTitulo(boardId);
 
   // Ao fechar o campo (Esc, "Cancelar" ou depois de criar) o foco volta ao botão da barra, que fica sempre no DOM.
   useEffect(() => {
@@ -62,11 +52,11 @@ function Lanes({ board, createLane }: { board: Board; createLane: ReturnType<typ
     wasOpen.current = laneOpen;
   }, [laneOpen]);
 
+  const toolbar = <KanbanToolbar lanes={board.lanes} laneOpen={laneOpen} laneButton={laneButton} onNewLane={() => setLaneOpen(true)} onNewCard={flow.openNew} />;
+
   return (
     <>
-      <KanbanHeader>
-        <KanbanToolbar lanes={board.lanes} laneOpen={laneOpen} laneButton={laneButton} onNewLane={() => setLaneOpen(true)} onNewCard={flow.openNew} />
-      </KanbanHeader>
+      {project ? <ProjetoCabecalho project={project}>{toolbar}</ProjetoCabecalho> : <KanbanHeader>{toolbar}</KanbanHeader>}
       <NewLaneForm open={laneOpen} onOpenChange={setLaneOpen} onCreate={createLane} />
       <p role="status" className="sr-only">{announcement || flow.announcement}</p>
       <p aria-live="polite" className="sr-only">{laneFlow.announcement}</p>

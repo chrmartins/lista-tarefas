@@ -1,18 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import type { KanbanBoard } from '@lista-tarefas/contracts';
-import { CREATE_LANE_ERROR, fetchBoard, postLane, RejectedError } from './kanban-api';
-
-export const BOARD_KEY = ['kanban', 'board'] as const;
+import { CREATE_LANE_ERROR, fetchBoard, postLane, ProjectNotFoundError, RejectedError } from './kanban-api';
+import { boardKey, refreshProjects } from './query-keys';
 
 export type CreateLaneResult = { ok: true } | { ok: false; message: string };
 
 /** O quadro (uma consulta só) e a criação otimista de raia, com a raia temporária desfeita se o servidor recusar. */
-export function useBoard() {
+export function useBoard(boardId: number) {
   const client = useQueryClient();
+  const key = boardKey(boardId);
   const query = useQuery({
-    queryKey: BOARD_KEY,
-    queryFn: ({ signal }) => fetchBoard(signal),
+    queryKey: key,
+    queryFn: ({ signal }) => fetchBoard(boardId, signal),
     staleTime: Infinity,
   });
   const sending = useRef(false);
@@ -23,15 +23,16 @@ export function useBoard() {
     sending.current = true;
     const id = --tempId.current;
     try {
-      await client.cancelQueries({ queryKey: BOARD_KEY });
-      client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && { lanes: [...board.lanes, { id, name, cards: [] }] });
-      const created = await postLane(name);
-      client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && {
+      await client.cancelQueries({ queryKey: key });
+      client.setQueryData<KanbanBoard>(key, (board) => board && { lanes: [...board.lanes, { id, name, cards: [] }] });
+      const created = await postLane(boardId, name);
+      client.setQueryData<KanbanBoard>(key, (board) => board && {
         lanes: board.lanes.map((lane) => (lane.id === id ? { ...lane, id: created.id, name: created.name } : lane)),
       });
+      refreshProjects(client);
       return { ok: true };
     } catch (error) {
-      client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && { lanes: board.lanes.filter((lane) => lane.id !== id) });
+      client.setQueryData<KanbanBoard>(key, (board) => board && { lanes: board.lanes.filter((lane) => lane.id !== id) });
       return { ok: false, message: error instanceof RejectedError ? error.message : CREATE_LANE_ERROR };
     } finally {
       sending.current = false;
@@ -40,7 +41,7 @@ export function useBoard() {
 
   return {
     board: query.data,
-    status: query.isError ? 'error' as const : query.isSuccess ? 'ready' as const : 'loading' as const,
+    status: query.error instanceof ProjectNotFoundError ? 'not-found' as const : query.isError ? 'error' as const : query.isSuccess ? 'ready' as const : 'loading' as const,
     reload: () => void query.refetch(),
     createLane,
   };

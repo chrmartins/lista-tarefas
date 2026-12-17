@@ -17,7 +17,7 @@ afterEach(() => {
 
 it('CA-1: mostra as raias na ordem, cada uma como região com a quantidade e os cartões na ordem', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(padrao))));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const regioes = await screen.findAllByRole('region');
   expect(regioes.map((regiao) => regiao.getAttribute('aria-labelledby') && document.getElementById(regiao.getAttribute('aria-labelledby')!)?.textContent))
     .toEqual(['A fazer', 'Fazendo', 'Feito']);
@@ -30,17 +30,20 @@ it('CA-1: mostra as raias na ordem, cada uma como região com a quantidade e os 
 
 it('CA-2: com a resposta pendente mostra o carregando e nenhuma raia', () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   expect(screen.getByRole('status')).toBeInTheDocument();
   expect(screen.queryAllByRole('region')).toHaveLength(0);
 });
 
 it('CA-3: erro ao carregar mostra o alerta e "Tentar de novo" traz o quadro e tira o erro', async () => {
-  const fetchMock = vi.fn()
-    .mockResolvedValueOnce(new Response('{}', { status: 500 }))
-    .mockResolvedValue(Response.json(padrao));
+  let cargas = 0;
+  const fetchMock = vi.fn((url: string) => {
+    if (url === '/api/kanban/boards') return Promise.resolve(Response.json([]));
+    cargas += 1;
+    return Promise.resolve(cargas === 1 ? new Response('{}', { status: 500 }) : Response.json(padrao));
+  });
   vi.stubGlobal('fetch', fetchMock);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o quadro.');
   expect(screen.queryAllByRole('region')).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
@@ -50,7 +53,7 @@ it('CA-3: erro ao carregar mostra o alerta e "Tentar de novo" traz o quadro e ti
 
 it('CA-4: raia sem cartões mostra "Nenhum cartão" e a contagem 0', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(padrao))));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const feito = await screen.findByRole('region', { name: 'Feito' });
   expect(within(feito).getByText('Nenhum cartão')).toBeInTheDocument();
   expect(within(feito).queryAllByRole('listitem')).toHaveLength(0);
@@ -60,7 +63,7 @@ it('CA-4: raia sem cartões mostra "Nenhum cartão" e a contagem 0', async () =>
 
 it('CA-11: as raias são regiões nomeadas, os cartões são itens de lista e a contagem está na descrição', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(padrao))));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const aFazer = await screen.findByRole('region', { name: 'A fazer' });
   expect(within(aFazer).getByRole('list')).toBeInTheDocument();
   expect(within(aFazer).getAllByRole('listitem')).toHaveLength(2);
@@ -70,7 +73,7 @@ it('CA-11: as raias são regiões nomeadas, os cartões são itens de lista e a 
 
 it('CA-14: carregando mostra três blocos com a forma de raia, nenhuma linha de esqueleto da lista e o texto para leitor de tela', () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
-  const { container } = render(<KanbanBoard />);
+  const { container } = render(<KanbanBoard boardId={1} />);
   expect(container.querySelectorAll('[data-slot="lane-skeleton"]')).toHaveLength(3);
   expect(container.querySelectorAll('.skeleton-row')).toHaveLength(0);
   expect(screen.getByRole('status')).toHaveTextContent('Carregando o quadro…');

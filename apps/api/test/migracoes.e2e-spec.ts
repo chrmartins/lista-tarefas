@@ -228,4 +228,51 @@ describe('migrações (TESTE-8)', () => {
       await admin.end();
     }
   }, 60_000);
+
+  it('CA-10: aplicar a migração board_project transforma o quadro em "Meu quadro" sem perder raias e cartões e o migrate diff é vazio', async () => {
+    const name6 = `lista_tarefas_migracoes_projeto_${Date.now()}_test`;
+    const url6 = withDatabase(testDatabaseUrl('test'), name6);
+    await ensureDatabase(url6);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_board_project'));
+      expect(last, 'migração *_board_project').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url6 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        const board = (await old.query(`INSERT INTO "Board" DEFAULT VALUES RETURNING "id"`)).rows[0] as { id: number };
+        const lane = (await old.query(`INSERT INTO "Lane" ("boardId", "name", "position") VALUES ($1, 'A fazer', 0) RETURNING "id"`, [board.id])).rows[0] as { id: number };
+        await old.query(`INSERT INTO "Card" ("laneId", "title", "position") VALUES ($1, 'Cartão', 0)`, [lane.id]);
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        const boards = (await old.query(`SELECT "id", "name", "createdAt" FROM "Board"`)).rows as { id: number; name: string; createdAt: Date | null }[];
+        expect(boards).toHaveLength(1);
+        expect(boards[0]!.name).toBe('Meu quadro');
+        expect(boards[0]!.createdAt).not.toBeNull();
+        expect((await old.query(`SELECT "name", "boardId" FROM "Lane"`)).rows).toEqual([{ name: 'A fazer', boardId: board.id }]);
+        expect((await old.query(`SELECT "title", "laneId" FROM "Card"`)).rows).toEqual([{ title: 'Cartão', laneId: lane.id }]);
+        const nameDefault = (await old.query(
+          `SELECT column_default FROM information_schema.columns WHERE table_name = 'Board' AND column_name = 'name'`,
+        )).rows[0] as { column_default: string | null };
+        expect(nameDefault.column_default).toBeNull();
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url6 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url6);
+      const admin = new pg.Client({ connectionString: withDatabase(url6, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name6)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
 });

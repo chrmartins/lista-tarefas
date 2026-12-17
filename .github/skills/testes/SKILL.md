@@ -37,6 +37,9 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - Toque simulado por CDP (`page.context().newCDPSession(page)` + `Input.dispatchTouchEvent`, em `apps/e2e/tests/layout-navegacao.spec.ts`): ao assumir a rolagem o navegador manda `pointercancel`. Por isso o e2e de "andou mais de 6 px" não prova sozinho que o hook cancela o arrasto; essa prova é do teste de componente. O toque real em aparelho não foi medido.
 - jsdom não tem `ResizeObserver`: uma medida de largura lida só por ele fica `null` nos testes. Leia a caixa na hora do gesto (`getBoundingClientRect` num helper como `domains/mural/lib/medidas.ts`) e simule essa caixa no teste (`muralDe800px()` em `domains/mural/tests/gestos-api.ts`).
 - Em e2e de "cabe na janela", `scrollIntoViewIfNeeded` rola a página de lado se o elemento passa da borda direita, e a caixa medida depois parece caber: confira também `window.scrollX === 0` (`apps/e2e/tests/layout-mural.spec.ts`).
+- `useRouter` de `next/navigation` lança fora do Next ("expected app router to be mounted"). `apps/web/vitest.setup.ts` já mocka o módulo com `push`/`replace`; o teste que confere `push` mocka de novo no próprio arquivo, com a função de navegação numa variável (ex.: `domains/kanban/tests/projetos-criar.test.tsx`).
+- Foco no título depois de navegar: o cabeçalho remonta do carregando para o carregado. Espere o destino montar (`findBy`/`waitFor`) antes de conferir o foco, senão o teste lê o elemento velho.
+- Asserção de URL com `\d+` prova que é um id, não qual: para provar o projeto, confira também o título ou o nome do item.
 - Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
 
 ## Referências e exemplo

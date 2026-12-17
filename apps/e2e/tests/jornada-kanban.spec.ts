@@ -1,10 +1,16 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { criarCartao, criarProjeto, quadroDe } from './projetos.js';
 
 test.describe('Jornada: kanban', () => {
   test('CA-1: raiz leva a /tarefas; CA-2: menu lateral leva a /kanban e de volta; CA-5: sem recarregar', async ({ page, request }) => {
     const menu = page.getByRole('navigation', { name: 'Principal' });
     const tarefas = menu.getByRole('link', { name: 'Tarefas' });
-    const kanban = menu.getByRole('link', { name: 'Kanban' });
+    const kanban = menu.getByRole('link', { name: 'Kanban', exact: true });
+    // Os projetos existem antes de abrir a página: a lista da barra lateral é lida uma vez, sem sondar o servidor.
+    const projeto = await criarProjeto(request, 'Reforma');
+    const outro = await criarProjeto(request, 'Viagem');
+    const cartaoDoOutro = `Passagem ${Date.now()}`;
+    await criarCartao(request, outro.id, 'A fazer', cartaoDoOutro);
 
     await test.step('abre a raiz e cai em /tarefas', async () => {
       await page.goto('/');
@@ -15,11 +21,13 @@ test.describe('Jornada: kanban', () => {
       await expect(tarefas).toHaveAttribute('aria-current', 'page');
     });
 
+    const link = (nome: string) => menu.getByRole('link', { name: nome });
+
     await test.step('vai a /kanban pelo menu lateral e a /tarefas de volta', async () => {
       await page.evaluate(() => { (window as unknown as { marcador: string }).marcador = 'vivo'; });
       await kanban.click();
-      await expect(page).toHaveURL(/\/kanban$/);
-      await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeVisible();
+      // `/kanban` abre o primeiro projeto.
+      await expect(page).toHaveURL(/\/kanban\/\d+$/);
       await expect(page.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeVisible();
       await expect(menu).toBeVisible();
       await expect(kanban).toHaveAttribute('aria-current', 'page');
@@ -34,12 +42,20 @@ test.describe('Jornada: kanban', () => {
       await expect(kanban).not.toHaveAttribute('aria-current');
     });
 
-    await test.step('recarrega em /kanban e mantém o endereço e o item marcado', async () => {
-      await kanban.click();
-      await expect(page).toHaveURL(/\/kanban$/);
+    await test.step('abre o projeto pela barra lateral: o nome vira o título, "Kanban" fica embaixo e recarregar volta ao mesmo projeto', async () => {
+      await page.goto('/tarefas');
+      // Fora do Kanban a lista de projetos fica recolhida: a seta "Projetos" a abre.
+      await menu.getByRole('button', { name: 'Projetos' }).click();
+      await link(projeto.name).click();
+      await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
+      await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
+      await expect(page.getByRole('main').getByText('Kanban', { exact: true })).toBeVisible();
+      await expect(kanban).toHaveAttribute('aria-current', 'page');
+      await expect(link(projeto.name)).toHaveAttribute('aria-current', 'page');
+      await expect(link(outro.name)).not.toHaveAttribute('aria-current');
       await page.reload();
-      await expect(page).toHaveURL(/\/kanban$/);
-      await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
+      await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
       await expect(kanban).toHaveAttribute('aria-current', 'page');
     });
 
@@ -52,6 +68,21 @@ test.describe('Jornada: kanban', () => {
       expect(caixas[0]!.x).toBeLessThan(caixas[1]!.x);
       expect(caixas[1]!.x).toBeLessThan(caixas[2]!.x);
       expect(Math.abs(caixas[0]!.y - caixas[1]!.y)).toBeLessThanOrEqual(1);
+    });
+
+    await test.step('troca de projeto pela barra lateral: cada quadro mostra os próprios cartões, o número na lista confere e recarregar fica no mesmo projeto', async () => {
+      await expect(link(outro.name)).toHaveText(/1$/);
+      await link(outro.name).click();
+      await expect(page).toHaveURL(new RegExp(`/kanban/${outro.id}$`));
+      await expect(page.getByRole('heading', { level: 2, name: outro.name })).toBeVisible();
+      await expect(page.getByRole('button', { name: cartaoDoOutro })).toBeVisible();
+      await page.reload();
+      await expect(page).toHaveURL(new RegExp(`/kanban/${outro.id}$`));
+      await expect(page.getByRole('button', { name: cartaoDoOutro })).toBeVisible();
+      await link(projeto.name).click();
+      await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
+      await expect(page.getByRole('button', { name: cartaoDoOutro })).toHaveCount(0);
     });
 
     const titulo = `Cartão ${Date.now()}`;
@@ -191,7 +222,7 @@ test.describe('Jornada: kanban', () => {
     });
 
     await test.step('arrasta cartões com o mouse: entre dois cartões de Fazendo, reordena, mostra o espaço de queda e devolve ao soltar fora', async () => {
-      const quadro = (await (await request.get('/api/kanban')).json()) as { lanes: Array<{ id: number; name: string }> };
+      const quadro = await quadroDe(request, projeto.id);
       const raiaId = (nomeDaRaia: string) => quadro.lanes.find((raia) => raia.name === nomeDaRaia)!.id;
       const criar = async (nomeDaRaia: string, titulo: string) => {
         const resposta = await request.post(`/api/kanban/lanes/${raiaId(nomeDaRaia)}/cards`, { data: { title: titulo } });
@@ -341,7 +372,7 @@ test.describe('Jornada: kanban', () => {
       await expect(page.getByRole('region', { name: renomeada })).toHaveCount(0);
       const feito = page.getByRole('region', { name: 'Feito' });
       await expect(feito.getByRole('listitem').last()).toContainText(cartaoDaRaia);
-      await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeFocused();
+      await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeFocused();
       await page.reload();
       await expect(page.getByRole('region', { name: 'Feito' }).getByRole('button', { name: cartaoDaRaia })).toBeVisible();
       await expect(page.getByRole('region', { name: renomeada })).toHaveCount(0);
@@ -462,7 +493,8 @@ test.describe('Jornada: kanban', () => {
     });
   });
 
-  test('CA-13: o erro do Kanban, aberto direto, tem a mesma cor, borda e fundo do erro da agenda', async ({ page }) => {
+  test('CA-13: o erro do Kanban, aberto direto, tem a mesma cor, borda e fundo do erro da agenda', async ({ page, request }) => {
+    const projeto = await criarProjeto(request);
     const estilo = (el: Element) => {
       const c = getComputedStyle(el);
       return { color: c.color, borderTopColor: c.borderTopColor, borderTopWidth: c.borderTopWidth, backgroundColor: c.backgroundColor };
@@ -479,11 +511,227 @@ test.describe('Jornada: kanban', () => {
     });
     const esperado = await page.locator('p.todo-error', { hasText: 'sonda' }).evaluate(estilo);
 
-    await page.goto('/kanban');
+    await page.goto(`/kanban/${projeto.id}`);
     await page.getByRole('button', { name: /Nova raia/ }).click();
     await page.getByRole('textbox', { name: 'Nome da nova raia' }).press('Enter');
     const erro = page.getByRole('alert').filter({ hasText: /nome/i });
     await expect(erro).toBeVisible();
     expect(await erro.evaluate(estilo)).toEqual(esperado);
+  });
+
+  test('CA-1, CA-2, CA-3, CA-5, CA-6, CA-8, CA-9: cria, renomeia e exclui projetos pela barra lateral', async ({ page, request }) => {
+    const sufixo = Date.now();
+    const nomeA = `Obra ${sufixo}`;
+    const nomeB = `Mudança ${sufixo}`;
+    const renomeado = `Casa ${sufixo}`;
+    const menu = page.getByRole('navigation', { name: 'Principal' });
+    const novoProjeto = menu.getByRole('button', { name: '+ Novo projeto' });
+    const campo = menu.getByRole('textbox', { name: 'Nome do projeto' });
+    const link = (nome: string) => menu.locator('a.project-link', { hasText: nome });
+    const titulo = (nome: string) => page.getByRole('heading', { level: 2, name: nome });
+    const menuDoProjeto = page.getByRole('button', { name: 'Ações do projeto' });
+    const idAberto = () => Number(new URL(page.url()).pathname.split('/').pop());
+    const ids: number[] = [];
+
+    async function criar(nome: string) {
+      await novoProjeto.click();
+      await expect(campo).toBeFocused();
+      await campo.pressSequentially(nome, { delay: 60 });
+      await campo.press('Enter');
+      await expect(titulo(nome)).toBeFocused();
+      await expect(campo).toBeHidden();
+      await expect(link(nome)).toHaveAttribute('aria-current', 'page');
+      ids.push(idAberto());
+    }
+
+    async function criarCartao(nome: string) {
+      await page.getByRole('button', { name: 'Novo cartão' }).click();
+      const dialogo = page.getByRole('dialog');
+      await dialogo.getByRole('textbox', { name: 'Título' }).pressSequentially(nome, { delay: 30 });
+      await dialogo.getByRole('button', { name: 'Salvar' }).click();
+      await expect(dialogo).toBeHidden();
+      await expect(page.getByRole('button', { name: nome })).toBeVisible();
+    }
+
+    try {
+      await test.step('"+ Novo projeto" vira o campo com foco; Esc fecha e o foco volta ao botão; vazio mostra o erro', async () => {
+        await page.goto('/tarefas');
+        await menu.getByRole('button', { name: 'Projetos' }).click();
+        await novoProjeto.click();
+        await expect(campo).toBeFocused();
+        await campo.pressSequentially('rascunho', { delay: 30 });
+        await campo.press('Escape');
+        await expect(campo).toBeHidden();
+        await expect(novoProjeto).toBeFocused();
+        await novoProjeto.click();
+        await campo.press('Enter');
+        await expect(page.getByRole('alert').filter({ hasText: 'Dê um nome ao projeto' })).toBeVisible();
+        await campo.press('Escape');
+      });
+
+      await test.step('cria o primeiro projeto: o quadro abre com as três raias, o título recebe o foco e a lista o seleciona', async () => {
+        await criar(nomeA);
+        await expect(page).toHaveURL(new RegExp(`/kanban/${ids[0]}$`));
+        for (const raia of ['A fazer', 'Fazendo', 'Feito']) await expect(page.getByRole('region', { name: raia })).toBeVisible();
+      });
+
+      await test.step('nome repetido (outra caixa) é recusado pelo servidor e não cria', async () => {
+        await novoProjeto.click();
+        await campo.pressSequentially(nomeA.toUpperCase(), { delay: 30 });
+        await campo.press('Enter');
+        await expect(page.getByRole('alert').filter({ hasText: 'Já existe um projeto com esse nome' })).toBeVisible();
+        await expect(link(nomeA)).toHaveCount(1);
+        await campo.press('Escape');
+      });
+
+      await test.step('cria o segundo projeto e um cartão em cada um', async () => {
+        await criar(nomeB);
+        const cartaoB = `Cartão B ${sufixo}`;
+        await criarCartao(cartaoB);
+        await link(nomeA).click();
+        await expect(titulo(nomeA)).toBeVisible();
+        await criarCartao(`Cartão A ${sufixo}`);
+        await expect(page.getByRole('button', { name: cartaoB })).toHaveCount(0);
+        await expect(link(nomeB)).toHaveText(/1$/);
+      });
+
+      await test.step('o ⋯ do projeto e a lixeira estão à vista sem hover; o menu tem Renomear; Esc fecha e o foco volta ao ⋯', async () => {
+        await page.mouse.move(0, 0);
+        await expect(menuDoProjeto).toBeVisible();
+        await expect(page.locator('.project-delete-button')).toBeVisible();
+        await menuDoProjeto.click();
+        const itens = page.locator('.kanban-menu-items').getByRole('button');
+        await expect(itens).toHaveText(['Renomear']);
+        await page.keyboard.press('Escape');
+        await expect(itens).toHaveCount(0);
+        await expect(menuDoProjeto).toBeFocused();
+      });
+
+      await test.step('renomeia pelo título: o nome muda no título e na lista, o foco volta ao ⋯ e continua depois de recarregar', async () => {
+        await menuDoProjeto.click();
+        await page.getByRole('button', { name: 'Renomear' }).click();
+        const entrada = page.getByRole('textbox', { name: 'Nome do projeto' });
+        await expect(entrada).toBeFocused();
+        await entrada.fill('');
+        await entrada.pressSequentially(renomeado, { delay: 60 });
+        await entrada.press('Enter');
+        await expect(entrada).toBeHidden();
+        await expect(titulo(renomeado)).toBeVisible();
+        await expect(link(renomeado)).toBeVisible();
+        await expect(link(nomeA)).toHaveCount(0);
+        await expect(menuDoProjeto).toBeFocused();
+        await page.reload();
+        await expect(titulo(renomeado)).toBeVisible();
+        await expect(link(renomeado)).toHaveAttribute('aria-current', 'page');
+      });
+
+      await test.step('exclui o segundo projeto: o modal diz o que some, Esc cancela e confirmar leva ao projeto anterior com o foco no título', async () => {
+        const lixeira = page.locator('.project-delete-button');
+        await link(nomeB).click();
+        await expect(titulo(nomeB)).toBeVisible();
+        await lixeira.click();
+        const aviso = page.getByRole('alertdialog');
+        await expect(aviso).toContainText(`Excluir o projeto “${nomeB}”?`);
+        await expect(aviso).toContainText('Somem junto 3 raias e 1 cartão. Isso não pode ser desfeito.');
+        await expect(aviso.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(aviso).toBeHidden();
+        await expect(lixeira).toBeFocused();
+        await expect(link(nomeB)).toHaveCount(1);
+        await lixeira.click();
+        await aviso.getByRole('button', { name: 'Excluir projeto' }).click();
+        await expect(page).toHaveURL(new RegExp(`/kanban/${ids[0]}$`));
+        await expect(titulo(renomeado)).toBeFocused();
+        await expect(link(nomeB)).toHaveCount(0);
+        await page.goto(`/kanban/${ids[1]}`);
+        await expect(page.getByRole('heading', { name: 'Projeto não encontrado' })).toBeVisible();
+      });
+    } finally {
+      for (const id of ids) await request.delete(`/api/kanban/boards/${id}`);
+    }
+  });
+
+  test('CA-10, CA-12: excluir o último projeto leva ao estado vazio e "Novo projeto" cria de novo', async ({ page }) => {
+    // A lista do e2e é compartilhada: o servidor de projetos é simulado, para poder esvaziá-la sem apagar os dados de outros testes.
+    const lista = [{ id: 9001, name: 'Único', laneCount: 3, cardCount: 0 }];
+    const quadro = { lanes: ['A fazer', 'Fazendo', 'Feito'].map((name, i) => ({ id: 9100 + i, name, cards: [] })) };
+    await page.route(/\/api\/kanban\/boards(\/\d+)?$/, async (rota) => {
+      const pedido = rota.request();
+      const id = Number(/boards\/(\d+)$/.exec(pedido.url())?.[1] ?? 0);
+      if (pedido.method() === 'POST') {
+        const nome = (pedido.postDataJSON() as { name: string }).name;
+        lista.push({ id: 9002, name: nome, laneCount: 3, cardCount: 0 });
+        return rota.fulfill({ status: 201, json: lista.at(-1) });
+      }
+      if (pedido.method() === 'DELETE') {
+        lista.splice(lista.findIndex((item) => item.id === id), 1);
+        return rota.fulfill({ status: 204 });
+      }
+      return rota.fulfill({ json: id ? quadro : lista });
+    });
+    await page.goto('/kanban/9001');
+    await expect(page.getByRole('heading', { level: 2, name: 'Único' })).toBeVisible();
+
+    await test.step('exclui o único projeto: o estado vazio aparece, sem a barra do quadro', async () => {
+      await page.locator('.project-delete-button').click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir projeto' }).click();
+      await expect(page).toHaveURL(/\/kanban$/);
+      await expect(page.getByText('Crie seu primeiro projeto')).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Ações do quadro' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /Nova raia/ })).toHaveCount(0);
+      await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeFocused();
+    });
+
+    await test.step('"Novo projeto" abre o campo da barra com o foco e cria o projeto', async () => {
+      await page.getByRole('button', { name: 'Novo projeto', exact: true }).click();
+      const campo = page.getByRole('navigation', { name: 'Principal' }).getByRole('textbox', { name: 'Nome do projeto' });
+      await expect(campo).toBeFocused();
+      await campo.pressSequentially('Recomeço', { delay: 60 });
+      await campo.press('Enter');
+      await expect(page).toHaveURL(/\/kanban\/9002$/);
+      await expect(page.getByRole('heading', { level: 2, name: 'Recomeço' })).toBeFocused();
+      await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
+    });
+  });
+
+  test.describe('celular (375 px)', () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+
+    test('CA-3, CA-5: cria pela gaveta, que fecha e abre o quadro novo, com o ⋯ à vista e de 44 px', async ({ page, request }) => {
+      const nome = `Celular ${Date.now()}`;
+      let id = 0;
+      try {
+        await page.goto('/tarefas');
+        const botaoMenu = page.getByRole('button', { name: 'Abrir menu' });
+        await botaoMenu.click();
+        await expect(botaoMenu).toHaveAttribute('aria-expanded', 'true');
+        await page.getByRole('button', { name: 'Projetos' }).click();
+        await page.getByRole('button', { name: '+ Novo projeto' }).click();
+        const campo = page.getByRole('textbox', { name: 'Nome do projeto' });
+        await expect(campo).toBeFocused();
+        await campo.pressSequentially(nome, { delay: 60 });
+        await campo.press('Enter');
+        await expect(page.getByRole('heading', { level: 2, name: nome })).toBeFocused();
+        await expect(botaoMenu).toHaveAttribute('aria-expanded', 'false');
+        id = Number(new URL(page.url()).pathname.split('/').pop());
+        await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
+        const menuDoProjeto = page.getByRole('button', { name: 'Ações do projeto' });
+        await expect(menuDoProjeto).toBeVisible();
+        const caixa = (await menuDoProjeto.boundingBox())!;
+        expect(caixa.width).toBeGreaterThanOrEqual(44);
+        expect(caixa.height).toBeGreaterThanOrEqual(44);
+      } finally {
+        if (id) await request.delete(`/api/kanban/boards/${id}`);
+      }
+    });
+
+    test('CA-12: no estado vazio, "Novo projeto" abre a gaveta com o campo focado', async ({ page }) => {
+      await page.route(/\/api\/kanban\/boards$/, (rota) => rota.fulfill({ json: [] }));
+      await page.goto('/kanban');
+      await expect(page.getByText('Crie seu primeiro projeto')).toBeVisible();
+      await page.getByRole('button', { name: 'Novo projeto', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('textbox', { name: 'Nome do projeto' })).toBeFocused();
+    });
   });
 });

@@ -16,7 +16,7 @@ const recusas: Array<[string, () => Promise<Response>, string]> = [
   ['rede', () => Promise.reject(new TypeError('Failed to fetch')), 'Tente novamente.'],
 ];
 
-const gets = (api: ReturnType<typeof servidorDeRaias>) => api.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'GET').length;
+const gets = (api: ReturnType<typeof servidorDeRaias>) => api.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === 'GET' && url === '/api/kanban/boards/1').length;
 /** Falha só a escrita de raia (PATCH/POST move/DELETE de raia), com a recusa dada. */
 const recusarRaia = (recusa: () => Promise<Response>) => (method: string, url: string) => (method !== 'GET' && url.includes('/lanes/') ? recusa() : undefined);
 
@@ -58,7 +58,7 @@ const verbos: Array<[string, string, () => Promise<void>, () => void, string]> =
 for (const [verbo, , fazer, conferirOriginal, base] of verbos) {
   it.each(recusas)(`CA-7: ${verbo} recusado por %s volta ao estado de antes e mostra o alerta`, async (status, recusa, mensagem) => {
     const api = servidorDeRaias(quadroDeRaias(), recusarRaia(recusa));
-    render(<KanbanBoard />);
+    render(<KanbanBoard boardId={1} />);
     await fazer();
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent(base);
@@ -72,7 +72,7 @@ for (const [verbo, , fazer, conferirOriginal, base] of verbos) {
 
 it('CA-7: depois do erro de renomear só o nome antigo existe no quadro', async () => {
   servidorDeRaias(quadroDeRaias(), recusarRaia(recusas[0]![1]));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Fazendo', 'Renomear');
   fireEvent.change(screen.getByRole('textbox', { name: 'Nome da raia' }), { target: { value: 'Novo nome' } });
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -86,7 +86,7 @@ it('CA-8: dois movimentos seguidos saem na ordem e a tela termina na ordem do ú
   const api = servidorDeRaias(quadroDeRaias(), (method, url) => (
     method === 'POST' && url.endsWith('/move') ? new Promise<Response>((resolve) => { respostas.push(resolve); }) : undefined
   ));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Mover para a direita');
   await esperarRaias(['Fazendo', 'A fazer', 'Feito']);
   fireEvent.click(menuDaRaia('A fazer'));
@@ -112,7 +112,7 @@ it('CA-8: se o primeiro movimento falha com a segunda já na fila e a segunda pa
     board.lanes = [board.lanes[1]!, board.lanes[2]!, board.lanes[0]!];
     return Promise.resolve(Response.json(board));
   });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Mover para a direita');
   await esperarRaias(['Fazendo', 'A fazer', 'Feito']);
   fireEvent.click(menuDaRaia('A fazer'));

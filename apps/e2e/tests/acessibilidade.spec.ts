@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import type { Todo } from '@lista-tarefas/contracts';
 import { abrirMenu } from './menus.js';
+import { criarProjeto, quadroUrl } from './projetos.js';
 
 // Acessibilidade e layout que só o navegador consegue provar (CA-3, CA-10, CA-11 e CA-12 do TESTE-2).
 const item = (id: number, title: string, done = false): Todo => ({
@@ -782,8 +783,8 @@ test.describe('lista do Dia sem fundo próprio', () => {
 });
 
 test.describe('diálogo do cartão', () => {
-  test('CA-10: Tab e Shift+Tab nunca saem do diálogo e o quadro atrás fica inerte', async ({ page }) => {
-    await page.goto('/kanban');
+  test('CA-10: Tab e Shift+Tab nunca saem do diálogo e o quadro atrás fica inerte', async ({ page, request }) => {
+    await page.goto(quadroUrl(await criarProjeto(request)));
     const novo = page.getByRole('button', { name: 'Novo cartão' });
     await expect(novo).toBeVisible();
     const centro = (await novo.boundingBox())!;

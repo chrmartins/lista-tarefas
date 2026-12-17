@@ -16,7 +16,7 @@ const recusas: Array<[string, () => Promise<Response>, string]> = [
 
 it.each(recusas)('CA-8: criar com %s desfaz o cartão e mostra o alerta com o título', async (_caso, recusa, mensagem) => {
   mockApi(undefined, (method) => (method === 'POST' ? recusa() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Fazendo');
   digitar(campoTitulo(), 'Quarto');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -29,7 +29,7 @@ it.each(recusas)('CA-8: criar com %s desfaz o cartão e mostra o alerta com o t�
 
 it.each(recusas)('CA-8: editar com %s devolve título e descrição de antes e mostra o alerta', async (_caso, recusa, mensagem) => {
   mockApi(undefined, (method) => (method === 'PATCH' ? recusa() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Segundo');
   digitar(campoTitulo(), 'Segundo editado');
   digitar(campoDescricao(), '');
@@ -45,7 +45,7 @@ it.each(recusas)('CA-8: editar com %s devolve título e descrição de antes e m
 
 it.each(recusas)('CA-8: excluir com %s põe o cartão de volta no lugar e mostra o alerta', async (_caso, recusa, mensagem) => {
   mockApi(undefined, (method) => (method === 'DELETE' ? recusa() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Primeiro');
   fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   fireEvent.click(screen.getAllByRole('button', { name: 'Excluir' })[0]);

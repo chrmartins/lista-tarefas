@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { KanbanBoard, KanbanLane } from '@lista-tarefas/contracts';
 import { patchLane, postMoveLane, RejectedError, removeLane } from './kanban-api';
-import { BOARD_KEY } from './use-board';
+import { boardKey, refreshProjects } from './query-keys';
 import { writeQueueOf } from '@/lib/write-queue';
 
 export type LaneResult = { ok: true } | { ok: false; message: string };
@@ -26,12 +26,13 @@ export function moveLaneIn(lanes: KanbanLane[], laneId: number, position: number
  * (a mesma dos cartões). Se o servidor recusar, só o que esta ação mexeu volta; se havia outras escritas na fila ou o
  * erro foi 404, o quadro é buscado de novo quando a fila esvazia, para a tela nunca divergir do servidor.
  */
-export function useLaneActions() {
+export function useLaneActions(boardId: number) {
   const client = useQueryClient();
+  const boardQueryKey = boardKey(boardId);
   const queue = writeQueueOf(client);
   const edit = (change: (lanes: KanbanLane[]) => KanbanLane[]) =>
-    client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && { lanes: change(board.lanes) });
-  const lanesNow = () => client.getQueryData<KanbanBoard>(BOARD_KEY)?.lanes ?? [];
+    client.setQueryData<KanbanBoard>(boardQueryKey, (board) => board && { lanes: change(board.lanes) });
+  const lanesNow = () => client.getQueryData<KanbanBoard>(boardQueryKey)?.lanes ?? [];
 
   async function write(verb: string, name: string, request: () => Promise<void>, revert: () => void): Promise<LaneResult> {
     try {
@@ -44,13 +45,13 @@ export function useLaneActions() {
     } finally {
       if (queue.idle && queue.needsRefetch) {
         queue.needsRefetch = false;
-        void client.invalidateQueries({ queryKey: BOARD_KEY });
+        void client.invalidateQueries({ queryKey: boardQueryKey });
       }
     }
   }
 
   async function renameLane(id: number, name: string): Promise<LaneResult> {
-    await client.cancelQueries({ queryKey: BOARD_KEY });
+    await client.cancelQueries({ queryKey: boardQueryKey });
     const before = lanesNow().find((lane) => lane.id === id)?.name;
     if (before === undefined || before === name) return { ok: true };
     const rename = (from: string, to: string) => edit((lanes) => lanes.map((lane) => (lane.id === id && lane.name === from ? { ...lane, name: to } : lane)));
@@ -59,7 +60,7 @@ export function useLaneActions() {
   }
 
   async function moveLane(id: number, position: number): Promise<LaneResult> {
-    await client.cancelQueries({ queryKey: BOARD_KEY });
+    await client.cancelQueries({ queryKey: boardQueryKey });
     const lanes = lanesNow();
     const from = lanes.findIndex((lane) => lane.id === id);
     if (from < 0 || from === position) return { ok: true };
@@ -69,7 +70,7 @@ export function useLaneActions() {
 
   /** Apagar (com os cartões levados ao fim de `moveCardsTo`). A raia some do cache antes do pedido: um segundo pedido para a mesma raia não acha o que apagar. */
   async function deleteLane(id: number, moveCardsTo?: number): Promise<LaneResult> {
-    await client.cancelQueries({ queryKey: BOARD_KEY });
+    await client.cancelQueries({ queryKey: boardQueryKey });
     const lanes = lanesNow();
     const index = lanes.findIndex((lane) => lane.id === id);
     const lane = lanes[index];
@@ -78,11 +79,13 @@ export function useLaneActions() {
     edit((current) => current
       .filter((found) => found.id !== id)
       .map((found) => (found.id === moveCardsTo ? { ...found, cards: [...found.cards, ...lane.cards] } : found)));
-    return write('apagar', lane.name, () => removeLane(id, moveCardsTo), () => edit((current) => {
+    const result = await write('apagar', lane.name, () => removeLane(id, moveCardsTo), () => edit((current) => {
       const restored = current.map((found) => (found.id === moveCardsTo ? { ...found, cards: found.cards.filter((card) => !movedIds.has(card.id)) } : found));
       restored.splice(Math.min(index, restored.length), 0, lane);
       return restored;
     }));
+    if (result.ok) refreshProjects(client);
+    return result;
   }
 
   return { renameLane, moveLane, deleteLane };

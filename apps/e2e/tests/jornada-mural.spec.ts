@@ -23,7 +23,7 @@ test.describe('Jornada: mural', () => {
     await test.step('abre as Tarefas e vai ao Mural pelo menu lateral, sem recarregar', async () => {
       await page.goto('/tarefas');
       await expect(page.getByText('API: ok')).toBeAttached();
-      await expect(menu.getByRole('link')).toHaveText(['Tarefas', 'Kanban', 'Mural']);
+      await expect(menu.getByRole('link', { name: /^(Tarefas|Kanban|Mural)$/ })).toHaveText(['Tarefas', 'Mural', 'Kanban']);
       await page.evaluate(() => { (window as unknown as { marcador: string }).marcador = 'vivo'; });
       await mural.click();
       await expect(page).toHaveURL(/\/mural$/);

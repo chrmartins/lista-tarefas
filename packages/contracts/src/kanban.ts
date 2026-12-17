@@ -2,9 +2,13 @@ import { z } from 'zod';
 
 export const MAX_LANES = 10;
 export const MAX_LANE_NAME_LENGTH = 50;
+export const MAX_PROJECT_NAME_LENGTH = 50;
 export const MAX_CARD_TITLE_LENGTH = 200;
 export const MAX_CARD_DESCRIPTION_LENGTH = 50000;
 
+export const INVALID_PROJECT_NAME_MESSAGE = 'name é obrigatório e deve ter de 1 a 50 caracteres';
+export const PROJECT_NAME_TAKEN_MESSAGE = 'Já existe um projeto com esse nome';
+export const PROJECT_NOT_FOUND_MESSAGE = 'Projeto não encontrado';
 export const INVALID_LANE_NAME_MESSAGE = 'name é obrigatório e deve ter de 1 a 50 caracteres';
 export const LANE_LIMIT_MESSAGE = 'o quadro aceita no máximo 10 raias';
 export const LAST_LANE_MESSAGE = 'o quadro precisa ter ao menos uma raia';
@@ -24,6 +28,10 @@ const hasNoNul = (value: string) => !value.includes('\u0000');
 const laneNameSchema = z.string().trim().min(1).max(MAX_LANE_NAME_LENGTH).refine(hasNoNul);
 const positiveIntSchema = z.coerce.number().int().positive();
 
+const projectNameSchema = z.string().trim().min(1).max(MAX_PROJECT_NAME_LENGTH).refine(hasNoNul);
+
+export const createProjectSchema = z.object({ name: projectNameSchema });
+export const renameProjectSchema = z.object({ name: projectNameSchema });
 export const createLaneSchema = z.object({ name: laneNameSchema });
 export const renameLaneSchema = z.object({ name: laneNameSchema });
 export const moveLaneSchema = z.object({ position: z.number().int().min(0) });
@@ -68,10 +76,20 @@ export interface KanbanLane {
   cards: KanbanCard[];
 }
 
+/** Um projeto (quadro) como a lista de projetos o mostra. */
+export interface KanbanProject {
+  id: number;
+  name: string;
+  laneCount: number;
+  cardCount: number;
+}
+
 export interface KanbanBoard {
   lanes: KanbanLane[];
 }
 
+export type CreateProjectInput = z.infer<typeof createProjectSchema>;
+export type RenameProjectInput = z.infer<typeof renameProjectSchema>;
 export type CreateLaneInput = z.infer<typeof createLaneSchema>;
 export type RenameLaneInput = z.infer<typeof renameLaneSchema>;
 export type MoveLaneInput = z.infer<typeof moveLaneSchema>;

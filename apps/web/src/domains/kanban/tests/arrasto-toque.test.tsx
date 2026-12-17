@@ -25,7 +25,7 @@ afterEach(() => {
 /** Carrega o quadro com o relógio real e só então liga o falso (setTimeout e quadros de animação), como manda o aprendizado do relógio. */
 async function abrir(board = quadro()) {
   const api = servidor(board);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'Date'] });
   return api;

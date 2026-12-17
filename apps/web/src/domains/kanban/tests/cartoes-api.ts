@@ -18,7 +18,7 @@ export const quadro = () => ({
 
 type Handler = (method: string, url: string, body: Record<string, unknown>) => Promise<Response> | undefined;
 
-/** Um servidor de mentira: GET devolve o quadro; POST/PATCH/DELETE de cartão respondem como a API, a não ser que o `handler` responda antes. */
+/** Um servidor de mentira: GET devolve o quadro (a lista de projetos, um só: "Reforma"); POST/PATCH/DELETE de cartão respondem como a API, a não ser que o `handler` responda antes. */
 export function mockApi(board: unknown = quadro(), handler: Handler = () => undefined) {
   let next = 100;
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
@@ -26,6 +26,7 @@ export function mockApi(board: unknown = quadro(), handler: Handler = () => unde
     const body = init?.body ? (JSON.parse(init.body as string) as Record<string, unknown>) : {};
     const custom = handler(method, url, body);
     if (custom) return custom;
+    if (method === 'GET' && url === '/api/kanban/boards') return Promise.resolve(Response.json([{ id: 1, name: 'Reforma', laneCount: 3, cardCount: 3 }]));
     if (method === 'GET') return Promise.resolve(Response.json(board));
     if (method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
     const laneId = Number(/lanes\/(\d+)\/cards/.exec(url)?.[1] ?? 0);

@@ -11,6 +11,8 @@ type Props = {
   /** `fullscreen`: quase a janela inteira (tela cheia no celular) e a página atrás não rola. Sem ela, nada muda. */
   variant?: 'default' | 'fullscreen';
   className?: string;
+  /** `alertdialog` para uma confirmação que interrompe (ex.: excluir); sem ela, o papel nativo `dialog`. */
+  role?: 'alertdialog';
   children: ReactNode;
 };
 
@@ -19,7 +21,7 @@ type Props = {
  * fecha com Esc. O componente existe só enquanto está aberto (quem usa o monta e desmonta).
  * O clique no fundo é o clique no próprio `<dialog>`; o miolo fica num `div` com o respiro.
  */
-function Dialog({ labelledBy, onRequestClose, variant = 'default', className, children }: Props) {
+function Dialog({ labelledBy, onRequestClose, variant = 'default', className, role, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const pressedOnBackdrop = useRef(false);
 
@@ -60,6 +62,7 @@ function Dialog({ labelledBy, onRequestClose, variant = 'default', className, ch
     <dialog
       ref={ref}
       data-slot="dialog"
+      role={role}
       aria-modal="true"
       aria-labelledby={labelledBy}
       className={cn('ui-dialog', variant === 'fullscreen' && 'ui-dialog-fullscreen', className)}

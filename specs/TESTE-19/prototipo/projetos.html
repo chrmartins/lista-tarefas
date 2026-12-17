@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Protótipo: projetos no Kanban</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--surface-1:#17151C;--surface-2:#292531;--bg-neutral:#292531;--border:#45404F;--border-strong:#716879;--text-primary:#E2DDE7;--text-secondary:#AAA2B3;--text-muted:#AAA2B3;--text-danger:#F0A3A3;--bg-danger:#3A2228;--border-danger:#8A3B46;--fill-ghost-hover:#292531;--fill-ghost-selected:#45404F;--radius:6px}
+body{margin:24px;background:var(--surface-1);color:var(--text-primary);font-family:system-ui,sans-serif}
+button,input{font:inherit;color:inherit;background:transparent;border:1px solid var(--border-strong);border-radius:var(--radius);padding:4px 10px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.w{display:grid;grid-template-columns:200px minmax(0,1fr);border:1px solid var(--border);border-radius:12px;overflow:hidden;font-size:14px;min-height:480px;max-width:1000px}
+.side{border-right:1px solid var(--border);padding:10px 8px}
+.nav{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius);color:var(--text-secondary)}
+.proj{display:flex;align-items:center;gap:6px;padding:5px 8px 5px 26px;border-radius:var(--radius);cursor:pointer;color:var(--text-secondary)}
+.proj:hover{background:var(--fill-ghost-hover)}
+.proj.on{background:var(--fill-ghost-selected);color:var(--text-primary)}
+.cnt{margin-left:auto;font-size:12px;color:var(--text-muted)}
+.lane{flex:1 1 0;min-width:140px;background:var(--bg-neutral);border-radius:6px;padding:8px}
+.card{background:var(--surface-1);border-radius:6px;padding:6px 8px;margin-top:6px}
+.menu{position:absolute;right:0;top:30px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--radius);padding:4px;min-width:170px;z-index:2}
+.mi{display:block;width:100%;text-align:left;border:0;padding:6px 8px}
+.mi:hover{background:var(--fill-ghost-selected)}
+.ghost{border:0;color:var(--text-secondary);padding:4px 8px}
+</style>
+</head>
+<body>
+<h1 class="sr-only">Protótipo do Kanban com projetos</h1>
+<div class="w">
+  <div class="side">
+    <div class="nav"><i class="ti ti-checklist"></i>Tarefas</div>
+    <div class="nav" style="color:var(--text-primary)"><i class="ti ti-layout-kanban"></i>Kanban</div>
+    <div id="plist"></div>
+    <div id="newwrap" style="padding:4px 0 4px 18px"></div>
+    <div class="nav"><i class="ti ti-note"></i>Mural</div>
+  </div>
+  <div style="padding:14px 16px" id="main"></div>
+</div>
+<script>
+let P=[{id:1,n:'Fluxo (app)',lanes:[['A fazer',['Tela de projetos','Exportar CSV']],['Fazendo',['Arrasto no toque']],['Feito',['Marca Fluxo','Agenda sem salto']]]},
+{id:2,n:'Reforma da casa',lanes:[['A fazer',['Orçar piso','Pintor']],['Fazendo',['Elétrica']],['Feito',[]]]},
+{id:3,n:'Viagem',lanes:[['A fazer',['Passagens']],['Fazendo',[]],['Feito',[]]]}];
+let cur=1,menu=false,confirmDel=false,renaming=false,adding=false,err='';
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nCards=p=>p.lanes.reduce((a,l)=>a+l[1].length,0);
+function side(){
+ $('#plist').innerHTML=P.map(p=>`<div class="proj ${p.id===cur?'on':''}" onclick="go(${p.id})">${esc(p.n)}<span class="cnt">${nCards(p)}</span></div>`).join('');
+ $('#newwrap').innerHTML=adding?`<input id="np" placeholder="Nome do projeto" maxlength="50" style="width:100%" onkeydown="if(event.key==='Enter')addP();if(event.key==='Escape'){adding=false;err='';side()}"><div style="font-size:12px;color:var(--text-danger)">${err}</div>`
+ :`<button class="ghost" onclick="adding=true;side();document.getElementById('np').focus()"><i class="ti ti-plus"></i> Novo projeto</button>`;
+}
+function main(){
+ const p=P.find(x=>x.id===cur);
+ if(!p){$('#main').innerHTML=`<div style="text-align:center;padding:110px 20px"><p style="margin:8px 0 2px;font-weight:500">Crie seu primeiro projeto</p><p style="margin:0 0 12px;color:var(--text-secondary)">Cada projeto tem o próprio quadro.</p><button onclick="adding=true;side();document.getElementById('np').focus()">Novo projeto</button></div>`;return}
+ const title=renaming?`<input id="rn" value="${esc(p.n)}" maxlength="50" style="font-size:18px;width:240px" onkeydown="if(event.key==='Enter')ren();if(event.key==='Escape'){renaming=false;main()}"> <button onclick="ren()">Salvar</button> <button class="ghost" onclick="renaming=false;main()">Cancelar</button>`
+ :`<span style="font-size:20px;font-weight:600">${esc(p.n)}</span>
+   <span style="position:relative"><button class="ghost" aria-label="Ações do projeto" onclick="menu=!menu;main()"><i class="ti ti-dots"></i></button>
+   ${menu?`<div class="menu"><button class="mi" onclick="menu=false;renaming=true;main();document.getElementById('rn').select()">Renomear</button><button class="mi" style="color:var(--text-danger)" onclick="menu=false;confirmDel=true;main()">Excluir projeto</button></div>`:''}</span>`;
+ const conf=confirmDel?`<div role="alertdialog" style="border:1px solid var(--border-danger);background:var(--bg-danger);border-radius:var(--radius);padding:10px 12px;margin:10px 0">
+   <div style="color:var(--text-danger);font-weight:600">Excluir o projeto “${esc(p.n)}”?</div>
+   <div style="color:var(--text-secondary);margin:2px 0 8px">Somem junto ${p.lanes.length} raias e ${nCards(p)} cartões. Isso não pode ser desfeito.</div>
+   <button onclick="confirmDel=false;main()">Cancelar</button> <button style="color:var(--text-danger);border-color:var(--border-danger)" onclick="del()">Excluir projeto</button></div>`:'';
+ $('#main').innerHTML=`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${title}<span style="margin-left:auto"></span><button class="ghost">+ Nova raia</button><button class="ghost">+ Novo cartão</button></div>
+ <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Kanban</div>${conf}
+ <div style="display:flex;gap:8px;margin-top:12px">${p.lanes.map(l=>`<div class="lane"><div style="display:flex;justify-content:space-between;font-weight:600">${l[0]}<span class="cnt">${l[1].length}</span></div>${l[1].map(c=>`<div class="card">${c}</div>`).join('')}</div>`).join('')}</div>`;
+}
+function go(id){cur=id;menu=confirmDel=renaming=false;render()}
+function addP(){const v=$('#np').value.trim();if(!v){err='Dê um nome ao projeto';side();$('#np').focus();return}
+ if(P.some(p=>p.n.toLowerCase()===v.toLowerCase())){err='Já existe um projeto com esse nome';side();$('#np').value=v;$('#np').focus();return}
+ const id=Date.now();P.push({id,n:v,lanes:[['A fazer',[]],['Fazendo',[]],['Feito',[]]]});adding=false;err='';go(id)}
+function ren(){const v=$('#rn').value.trim();if(!v)return;P.find(x=>x.id===cur).n=v;renaming=false;render()}
+function del(){const i=P.findIndex(x=>x.id===cur);P.splice(i,1);confirmDel=false;cur=P.length?P[Math.max(0,i-1)].id:null;render()}
+function render(){side();main()}
+render();
+</script>
+</body>
+</html>

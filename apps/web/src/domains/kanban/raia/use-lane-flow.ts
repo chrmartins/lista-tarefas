@@ -13,8 +13,8 @@ const PAGE_TITLE = '.app-page-title';
  * fechar a anterior. O foco volta ao ⋯ da raia (e depois de mover o acompanha, mesmo se o elemento for recriado);
  * depois de apagar vai ao título da página.
  */
-export function useLaneFlow(board: KanbanBoard) {
-  const actions = useLaneActions();
+export function useLaneFlow(boardId: number, board: KanbanBoard) {
+  const actions = useLaneActions(boardId);
   const [mode, setMode] = useState<Mode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');

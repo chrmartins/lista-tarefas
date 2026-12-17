@@ -26,9 +26,12 @@ model Todo {
   @@index([plannedDate])
 }
 
+/// Cada Board é um projeto do Kanban.
 model Board {
-  id    Int    @id @default(autoincrement())
-  lanes Lane[]
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(50)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  lanes     Lane[]
 }
 
 model Lane {

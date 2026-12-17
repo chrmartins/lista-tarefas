@@ -1,7 +1,8 @@
-import type { CreateCardInput, KanbanBoard, KanbanCard, KanbanCardSummary, KanbanLane, UpdateCardInput } from '@lista-tarefas/contracts';
+import type { CreateCardInput, KanbanBoard, KanbanCard, KanbanCardSummary, KanbanLane, KanbanProject, UpdateCardInput } from '@lista-tarefas/contracts';
 
 export const KANBAN_URL = '/api/kanban';
 export const LOAD_ERROR = 'Não foi possível carregar o quadro.';
+export const PROJECTS_LOAD_ERROR = 'Não foi possível carregar os projetos.';
 export const CREATE_LANE_ERROR = 'Não foi possível criar a raia. Tente novamente.';
 
 /** A recusa do servidor (4xx) com o texto dele; o resto (rede, 5xx) usa a mensagem genérica. */
@@ -25,14 +26,34 @@ function isLane(value: unknown): value is KanbanLane {
     && 'cards' in value && Array.isArray(value.cards) && value.cards.every(isCard);
 }
 
-export async function fetchBoard(signal: AbortSignal): Promise<KanbanBoard> {
-  const response = await fetch(KANBAN_URL, { signal, cache: 'no-store' });
+/** O servidor não conhece o projeto (404): a tela mostra "Projeto não encontrado" em vez do erro de carga. */
+export class ProjectNotFoundError extends Error {}
+
+export async function fetchBoard(boardId: number, signal: AbortSignal): Promise<KanbanBoard> {
+  const response = await fetch(`${KANBAN_URL}/boards/${boardId}`, { signal, cache: 'no-store' });
+  if (response.status === 404) throw new ProjectNotFoundError(LOAD_ERROR);
   if (!response.ok) throw new Error(LOAD_ERROR);
   const body: unknown = await response.json();
   if (typeof body !== 'object' || body === null || !('lanes' in body) || !Array.isArray(body.lanes) || !body.lanes.every(isLane)) {
     throw new Error(LOAD_ERROR);
   }
   return { lanes: body.lanes };
+}
+
+function isProject(value: unknown): value is KanbanProject {
+  return typeof value === 'object' && value !== null
+    && 'id' in value && typeof value.id === 'number'
+    && 'name' in value && typeof value.name === 'string'
+    && 'cardCount' in value && typeof value.cardCount === 'number';
+}
+
+/** Os projetos na ordem de criação, com a contagem de cartões de cada um. */
+export async function fetchProjects(signal: AbortSignal): Promise<KanbanProject[]> {
+  const response = await fetch(`${KANBAN_URL}/boards`, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error(PROJECTS_LOAD_ERROR);
+  const body: unknown = await response.json();
+  if (!Array.isArray(body) || !body.every(isProject)) throw new Error(PROJECTS_LOAD_ERROR);
+  return body;
 }
 
 async function readMessage(response: Response, fallback: string): Promise<string> {
@@ -55,8 +76,8 @@ async function failure(response: Response, fallback: string): Promise<Error> {
 }
 
 /** Cria a raia no fim do quadro e devolve a que o servidor guardou. */
-export async function postLane(name: string): Promise<{ id: number; name: string }> {
-  const response = await fetch(`${KANBAN_URL}/lanes`, {
+export async function postLane(boardId: number, name: string): Promise<{ id: number; name: string }> {
+  const response = await fetch(`${KANBAN_URL}/boards/${boardId}/lanes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -137,4 +158,32 @@ export async function removeLane(id: number, moveCardsTo?: number): Promise<void
   const query = moveCardsTo === undefined ? '' : `?moveCardsTo=${moveCardsTo}`;
   const response = await fetch(`${KANBAN_URL}/lanes/${id}${query}`, { method: 'DELETE' });
   if (!response.ok) throw await failure(response, LANE_ERROR);
+}
+
+export const CREATE_PROJECT_ERROR = 'Não foi possível criar o projeto. Tente novamente.';
+export const RENAME_PROJECT_ERROR = 'Não foi possível renomear o projeto. Tente novamente.';
+export const DELETE_PROJECT_ERROR = 'Não foi possível excluir o projeto. Tente novamente.';
+
+async function sendProject(url: string, method: 'POST' | 'PATCH', name: string, fallback: string): Promise<KanbanProject> {
+  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  if (!response.ok) throw await failure(response, fallback);
+  const body: unknown = await response.json();
+  if (!isProject(body)) throw new Error(fallback);
+  return body;
+}
+
+/** Cria o projeto (o servidor guarda as raias A fazer, Fazendo e Feito) e devolve o que ele guardou. */
+export function postProject(name: string): Promise<KanbanProject> {
+  return sendProject(`${KANBAN_URL}/boards`, 'POST', name, CREATE_PROJECT_ERROR);
+}
+
+/** Renomeia o projeto (o servidor apara e recusa nome vazio ou repetido). */
+export function patchProject(id: number, name: string): Promise<KanbanProject> {
+  return sendProject(`${KANBAN_URL}/boards/${id}`, 'PATCH', name, RENAME_PROJECT_ERROR);
+}
+
+/** Exclui o projeto com as raias e os cartões. */
+export async function removeProject(id: number): Promise<void> {
+  const response = await fetch(`${KANBAN_URL}/boards/${id}`, { method: 'DELETE' });
+  if (!response.ok) throw await failure(response, DELETE_PROJECT_ERROR);
 }
