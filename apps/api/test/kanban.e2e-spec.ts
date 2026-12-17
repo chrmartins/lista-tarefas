@@ -12,6 +12,7 @@ const NAME_ERROR = { statusCode: 400, message: 'name é obrigatório e deve ter 
 describe('/api/kanban (quadro e raias)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let boardId: number;
 
   beforeEach(async () => {
     await resetKanban();
@@ -20,6 +21,7 @@ describe('/api/kanban (quadro e raias)', () => {
     configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
+    boardId = ((await request(app.getHttpServer()).post('/api/kanban/boards').send({ name: 'Projeto' }).expect(201)).body as { id: number }).id;
   });
 
   afterEach(async () => {
@@ -27,10 +29,10 @@ describe('/api/kanban (quadro e raias)', () => {
   });
 
   const server = () => app.getHttpServer();
-  const board = async () => (await request(server()).get('/api/kanban').expect(200)).body as KanbanBoard;
+  const board = async () => (await request(server()).get(`/api/kanban/boards/${boardId}`).expect(200)).body as KanbanBoard;
   const names = async () => (await board()).lanes.map((lane) => lane.name);
   const ids = async () => (await board()).lanes.map((lane) => lane.id);
-  const createLane = async (name: string) => (await request(server()).post('/api/kanban/lanes').send({ name }).expect(201)).body as { id: number; name: string };
+  const createLane = async (name: string) => (await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).send({ name }).expect(201)).body as { id: number; name: string };
   /** Posições gravadas no banco, na ordem das raias. */
   const positions = async () => (await prisma.lane.findMany({ orderBy: { position: 'asc' }, select: { position: true } })).map((lane) => lane.position);
   const denseFrom = (count: number) => Array.from({ length: count }, (_, index) => index);
@@ -57,7 +59,7 @@ describe('/api/kanban (quadro e raias)', () => {
 
   it('CA-2: cria a raia no fim com o nome aparado, 201 e id', async () => {
     await board();
-    const response = await request(server()).post('/api/kanban/lanes').send({ name: '  Revisão  ' }).expect(201);
+    const response = await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).send({ name: '  Revisão  ' }).expect(201);
     expect(response.body).toEqual({ id: expect.any(Number), name: 'Revisão' });
     const lanes = (await board()).lanes;
     expect(lanes.at(-1)).toMatchObject({ id: response.body.id, name: 'Revisão', cards: [] });
@@ -68,17 +70,17 @@ describe('/api/kanban (quadro e raias)', () => {
   it('CA-3: recusa nome vazio, só espaços, com 51 caracteres, não texto, com NUL ou sem corpo, e não cria nada', async () => {
     await board();
     for (const body of [{ name: '' }, { name: '   ' }, { name: 'a'.repeat(51) }, { name: 7 }, { name: 'a\u0000b' }, {}]) {
-      await request(server()).post('/api/kanban/lanes').send(body).expect(400).expect(NAME_ERROR);
+      await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).send(body).expect(400).expect(NAME_ERROR);
     }
-    await request(server()).post('/api/kanban/lanes').expect(400).expect(NAME_ERROR);
+    await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).expect(400).expect(NAME_ERROR);
     expect(await names()).toEqual(['A fazer', 'Fazendo', 'Feito']);
-    await request(server()).post('/api/kanban/lanes').send({ name: 'a'.repeat(50) }).expect(201);
+    await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).send({ name: 'a'.repeat(50) }).expect(201);
   });
 
   it('CA-4: com 10 raias, a 11ª dá 409 e o quadro continua com 10', async () => {
     await board();
     for (let n = 4; n <= 10; n += 1) await createLane(`Raia ${n}`);
-    await request(server()).post('/api/kanban/lanes').send({ name: 'Demais' })
+    await request(server()).post(`/api/kanban/boards/${boardId}/lanes`).send({ name: 'Demais' })
       .expect(409).expect({ statusCode: 409, message: 'o quadro aceita no máximo 10 raias', error: 'Conflict' });
     expect((await board()).lanes).toHaveLength(10);
     expect(await prisma.lane.count()).toBe(10);

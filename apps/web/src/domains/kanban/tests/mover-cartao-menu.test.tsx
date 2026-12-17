@@ -41,7 +41,7 @@ it('CA-1: "Mover para Feito" põe o cartão no fim de Feito na hora, muda as con
   const board = quadro();
   board.lanes[2]!.cards.push(card(4, 'Quarto'));
   const api = servidor(board);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Mover para Feito');
   await waitFor(() => expect(titulosDa('Feito')).toEqual(['Quarto', 'Primeiro']));
   expect(titulosDa('A fazer')).toEqual(['Segundo']);
@@ -54,7 +54,7 @@ it('CA-2: "Subir" e "Descer" trocam o cartão com o vizinho e enviam a posição
   const board = quadro();
   board.lanes[0]!.cards.push(card(5, 'Quinto'));
   const api = servidor(board);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Segundo', 'Subir');
   await waitFor(() => expect(titulosDa('A fazer')).toEqual(['Segundo', 'Primeiro', 'Quinto']));
   await waitFor(() => expect(writes(api).at(-1)).toEqual({ method: 'POST', url: '/api/kanban/cards/2/move', body: { laneId: 1, position: 0 } }));
@@ -73,7 +73,7 @@ it('CA-2: "Subir" e "Descer" trocam o cartão com o vizinho e enviam a posição
 
 it('CA-3: o menu não lista a raia atual em "Mover para"', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirMenu('Primeiro');
   expect(item('Mover para Fazendo')).toBeVisible();
   expect(item('Mover para Feito')).toBeVisible();
@@ -82,7 +82,7 @@ it('CA-3: o menu não lista a raia atual em "Mover para"', async () => {
 
 it('CA-3: com uma raia só, o menu não oferece "Mover para"', async () => {
   servidor({ lanes: [{ id: 1, name: 'Única', cards: [card(1, 'Sozinho')] }] });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'Única' });
   fireEvent.click(menuDe('Sozinho'));
   expect(item('Subir')).toBeVisible();
@@ -91,7 +91,7 @@ it('CA-3: com uma raia só, o menu não oferece "Mover para"', async () => {
 
 it('CA-4: depois de mover para outra raia o foco está no ⋯ do cartão movido e o status diz o destino', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Mover para Feito');
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Cartão movido para Feito'));
   expect(menuDe('Primeiro')).toHaveFocus();
@@ -100,7 +100,7 @@ it('CA-4: depois de mover para outra raia o foco está no ⋯ do cartão movido 
 
 it('CA-4: depois de "Subir" o foco fica no ⋯ do cartão, o menu fecha e o status diz "para cima"', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Segundo', 'Subir');
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Cartão movido para cima'));
   expect(menuDe('Segundo')).toHaveFocus();
@@ -115,7 +115,7 @@ const recusas: Array<[string, () => Promise<Response>, string]> = [
 
 it.each(recusas)('CA-5: mover com %s devolve o cartão e mostra o alerta', async (caso, recusa, mensagem) => {
   const api = servidor(quadro(), (method, url) => (method === 'POST' && url.endsWith('/move') ? recusa() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Mover para Feito');
   const alerta = await screen.findByRole('alert');
   expect(alerta).toHaveTextContent('Não foi possível mover o cartão “Primeiro”.');
@@ -123,7 +123,7 @@ it.each(recusas)('CA-5: mover com %s devolve o cartão e mostra o alerta', async
   expect(titulosDa('A fazer')).toEqual(['Primeiro', 'Segundo']);
   expect(titulosDa('Feito')).toEqual([]);
   expect(raia('A fazer')).toHaveAccessibleDescription('2 cartões');
-  const buscas = () => api.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'GET').length;
+  const buscas = () => api.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === 'GET' && url === '/api/kanban/boards/1').length;
   // Em qualquer falha o quadro é buscado de novo quando a fila esvazia.
   await waitFor(() => expect(buscas()).toBe(2));
 });
@@ -145,7 +145,7 @@ it('CA-6: dois "Descer" seguidos saem em ordem, um depois do outro, e a tela ter
       });
     });
   });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Descer');
   await waitFor(() => expect(titulosDa('A fazer')).toEqual(['Segundo', 'Primeiro', 'Quinto']));
   await mover('Primeiro', 'Descer');
@@ -168,7 +168,7 @@ it('CA-7: o primeiro movimento falha e o segundo é de outro cartão: só o prim
     solta = () => resolve(Response.json({ message: 'recusado' }, { status: 400 }));
   });
   servidor(board, (method, url) => (method === 'POST' && url.endsWith('/cards/1/move') ? primeira : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Mover para Feito');
   await mover('Terceiro', 'Mover para A fazer');
   await waitFor(() => expect(titulosDa('A fazer')).toEqual(['Segundo', 'Terceiro']));
@@ -188,7 +188,7 @@ it('CA-9: o primeiro movimento do cartão falha (500) e o segundo passa: a tela 
   });
   const api = servidor(board, (method, url, body) =>
     method === 'POST' && url.endsWith('/cards/1/move') && body.laneId === 3 ? primeira : undefined);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await mover('Primeiro', 'Mover para Feito');
   await mover('Primeiro', 'Mover para Fazendo');
   await waitFor(() => expect(titulosDa('Fazendo')).toEqual(['Terceiro', 'Primeiro']));

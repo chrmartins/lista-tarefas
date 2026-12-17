@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
 
 // O que só o navegador prova no layout: barra lateral no desktop e gaveta no celular.
 
@@ -164,13 +165,28 @@ test.describe('celular (375 px)', () => {
     await expect(botao(page)).toBeFocused();
   });
 
-  test('CA-9: escolher "Kanban" na gaveta fecha e abre /kanban', async ({ page }) => {
+  test('CA-9: escolher "Kanban" na gaveta fecha e abre /kanban', async ({ page, request }) => {
+    await criarProjeto(request);
     await botao(page).click();
-    await menu(page).getByRole('link', { name: 'Kanban' }).click();
-    await expect(page).toHaveURL(/\/kanban$/);
-    await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeVisible();
+    await menu(page).getByRole('link', { name: 'Kanban', exact: true }).click();
+    // `/kanban` abre o primeiro projeto.
+    await expect(page).toHaveURL(/\/kanban\/\d+$/);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toBeVisible();
     await expect(menu(page)).toBeHidden();
     await expect(botao(page)).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('CA-5: escolher um projeto na gaveta abre /kanban/<id>, fecha a gaveta e devolve o foco ao botão do menu', async ({ page, request }) => {
+    const projeto = await criarProjeto(request, 'Gaveta');
+    await page.reload();
+    await botao(page).click();
+    await menu(page).getByRole('button', { name: 'Projetos' }).click();
+    await menu(page).getByRole('link', { name: projeto.name }).click();
+    await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
+    await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
+    await expect(menu(page)).toBeHidden();
+    await expect(botao(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(botao(page)).toBeFocused();
   });
 
   test('CA-10: com a gaveta fechada, o Tab nunca para num link da barra', async ({ page }) => {
@@ -198,8 +214,8 @@ test.describe('celular (375 px)', () => {
 test.describe('quadro no celular (375 px)', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
-  test('CA-5: o quadro rola na horizontal, raia a raia, e a página não rola de lado', async ({ page }) => {
-    await page.goto('/kanban');
+  test('CA-5: o quadro rola na horizontal, raia a raia, e a página não rola de lado', async ({ page, request }) => {
+    await page.goto(quadroUrl(await criarProjeto(request)));
     await expect(page.getByRole('region', { name: 'Feito' })).toBeVisible();
     const quadro = page.locator('.kanban-board');
     const medidas = () => quadro.evaluate((el) => ({
@@ -241,14 +257,15 @@ test.describe('arrastar cartão no celular (375 px, toque por CDP)', () => {
 
   // O toque é simulado pelo protocolo do navegador (`Input.dispatchTouchEvent`); em aparelho de verdade ninguém conferiu.
   async function comCartao(page: import('@playwright/test').Page, request: import('@playwright/test').APIRequestContext, usar: (cartao: { titulo: string; id: number }) => Promise<void>) {
-    const quadro = (await (await request.get('/api/kanban')).json()) as { lanes: Array<{ id: number; name: string }> };
+    const projeto = await criarProjeto(request);
+    const quadro = await quadroDe(request, projeto.id);
     const titulo = `Toque ${Date.now()}`;
     const aFazer = quadro.lanes.find((raia) => raia.name === 'A fazer')!;
     const id = ((await (await request.post(`/api/kanban/lanes/${aFazer.id}/cards`, { data: { title: titulo } })).json()) as { id: number }).id;
     const moves: string[] = [];
     page.on('request', (pedido) => { if (pedido.method() === 'POST' && pedido.url().endsWith('/move')) moves.push(pedido.url()); });
     try {
-      await page.goto('/kanban');
+      await page.goto(quadroUrl(projeto));
       await expect(page.getByRole('button', { name: titulo })).toBeVisible();
       await page.evaluate(() => { (window as unknown as { moves: number }).moves = 0; });
       await usar({ titulo, id });
@@ -342,14 +359,15 @@ test.describe('arrastar cartão no celular (375 px, toque por CDP)', () => {
 test.describe('esqueleto do quadro (1280 px)', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('CA-14: carregando, os três blocos têm a largura e a altura mínima de uma raia real', async ({ page }) => {
+  test('CA-14: carregando, os três blocos têm a largura e a altura mínima de uma raia real', async ({ page, request }) => {
+    const projeto = await criarProjeto(request);
     let liberar: () => void = () => {};
     const segurar = new Promise<void>((resolve) => { liberar = resolve; });
-    await page.route('**/api/kanban', async (route) => {
+    await page.route(`**/api/kanban/boards/${projeto.id}`, async (route) => {
       await segurar;
       await route.fallback();
     });
-    await page.goto('/kanban');
+    await page.goto(quadroUrl(projeto));
     const blocos = page.locator('[data-slot="lane-skeleton"]');
     await expect(blocos).toHaveCount(3);
     const esqueleto = await blocos.evaluateAll((els) => els.map((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height })));
@@ -369,11 +387,12 @@ test.describe('cartão com título de 200 letras (375 px)', () => {
   test.use({ viewport: { width: 375, height: 800 } });
 
   test('CA-11: o título longo sem espaços quebra dentro da raia, sem estourar a largura nem ser cortado', async ({ page, request }) => {
-    const quadro = (await (await request.get('/api/kanban')).json()) as { lanes: Array<{ id: number }> };
+    const projeto = await criarProjeto(request);
+    const quadro = await quadroDe(request, projeto.id);
     const longo = `${Date.now()}`.padEnd(200, 'a');
     await request.post(`/api/kanban/lanes/${quadro.lanes[0].id}/cards`, { data: { title: longo } });
 
-    await page.goto('/kanban');
+    await page.goto(quadroUrl(projeto));
     const titulo = page.locator('.kanban-card-title', { hasText: longo });
     await expect(titulo).toBeVisible();
     const raia = (await page.locator('section.kanban-lane').filter({ has: titulo }).boundingBox())!;
@@ -393,10 +412,11 @@ test.describe('menu e confirmação da raia (375 px, toque)', () => {
 
   test('CA-11: o menu da raia e a confirmação de apagar cabem na largura da tela e os botões têm ao menos 32 px', async ({ page, request }) => {
     const nome = `Raia toque ${Date.now()}`;
-    const criada = (await (await request.post('/api/kanban/lanes', { data: { name: nome } })).json()) as { id: number };
+    const projeto = await criarProjeto(request);
+    const criada = (await (await request.post(`/api/kanban/boards/${projeto.id}/lanes`, { data: { name: nome } })).json()) as { id: number };
     const cartao = (await (await request.post(`/api/kanban/lanes/${criada.id}/cards`, { data: { title: `Cartão ${nome}` } })).json()) as { id: number };
     try {
-      await page.goto('/kanban');
+      await page.goto(quadroUrl(projeto));
       const raia = page.getByRole('region', { name: nome });
       await raia.scrollIntoViewIfNeeded();
       const dentroDaTela = async (alvo: import('@playwright/test').Locator, descricao: string) => {
@@ -439,11 +459,12 @@ test.describe('menu e confirmação da raia (375 px, toque)', () => {
 test.describe('barra do quadro (1280 px)', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('CA-14: a barra fica à direita do título, na mesma linha, com "Nova raia" à esquerda de "Novo cartão"', async ({ page }) => {
-    await page.goto('/kanban');
+  test('CA-14: a barra fica à direita do título, na mesma linha, com "Nova raia" à esquerda de "Novo cartão"', async ({ page, request }) => {
+    const projeto = await criarProjeto(request);
+    await page.goto(quadroUrl(projeto));
     const barra = page.getByRole('group', { name: 'Ações do quadro' });
     await expect(barra).toBeVisible();
-    const titulo = (await page.getByRole('heading', { level: 2, name: 'Kanban' }).boundingBox())!;
+    const titulo = (await page.getByRole('heading', { level: 2, name: projeto.name }).boundingBox())!;
     const caixa = (await barra.boundingBox())!;
     const raia = (await barra.getByRole('button', { name: /Nova raia/ }).boundingBox())!;
     const cartao = (await barra.getByRole('button', { name: 'Novo cartão' }).boundingBox())!;
@@ -457,11 +478,12 @@ test.describe('barra do quadro (1280 px)', () => {
 test.describe('barra do quadro (375 px, toque)', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true });
 
-  test('CA-17: a barra desce para baixo do título, os dois botões ficam lado a lado e medem ao menos 44 px', async ({ page }) => {
-    await page.goto('/kanban');
+  test('CA-17: a barra desce para baixo do título, os dois botões ficam lado a lado e medem ao menos 44 px', async ({ page, request }) => {
+    const projeto = await criarProjeto(request);
+    await page.goto(quadroUrl(projeto));
     const barra = page.getByRole('group', { name: 'Ações do quadro' });
     await expect(barra).toBeVisible();
-    const titulo = (await page.getByRole('heading', { level: 2, name: 'Kanban' }).boundingBox())!;
+    const titulo = (await page.getByRole('heading', { level: 2, name: projeto.name }).boundingBox())!;
     const caixa = (await barra.boundingBox())!;
     expect(caixa.y).toBeGreaterThanOrEqual(titulo.y + titulo.height);
     const raia = (await barra.getByRole('button', { name: /Nova raia/ }).boundingBox())!;

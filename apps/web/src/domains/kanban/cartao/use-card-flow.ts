@@ -14,9 +14,9 @@ type Target = { kind: 'new' } | { kind: 'edit'; cardId: number };
  * a raia otimista é recriada ao confirmar e levaria o diálogo junto. O foco volta pelo `data-*` do botão de origem
  * (e não por uma referência ao elemento, que pode ter sido recriado); sem ele (cartão excluído), vai ao "Novo cartão" da barra.
  */
-export function useCardFlow(board: KanbanBoard) {
-  const actions = useCardActions();
-  const { moveCard } = useCardMove();
+export function useCardFlow(boardId: number, board: KanbanBoard) {
+  const actions = useCardActions(boardId);
+  const { moveCard } = useCardMove(boardId);
   const [announcement, setAnnouncement] = useState('');
   const focusMenuOf = useRef<number | null>(null);
   const [target, setTarget] = useState<Target | null>(null);

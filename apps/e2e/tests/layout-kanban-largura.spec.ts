@@ -8,7 +8,7 @@ function quadro(total: number) {
 }
 
 async function simular(page: Page, total: number, segurar?: Promise<void>) {
-  await page.route('**/api/kanban', async (route) => {
+  await page.route('**/api/kanban/boards/1', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     if (segurar) await segurar;
     await route.fulfill({ json: quadro(total) });
@@ -26,7 +26,7 @@ test.describe('raias esticadas (1280 px)', () => {
 
   test('CA-15: com 3 raias, dividem a largura por igual e a última termina na borda direita do "+ Novo cartão"', async ({ page }) => {
     await simular(page, 3);
-    await page.goto('/kanban');
+    await page.goto('/kanban/1');
     await expect(page.getByRole('region')).toHaveCount(3);
     const raias = await larguras(page, '.kanban-lane');
     expect(raias).toHaveLength(3);
@@ -38,7 +38,7 @@ test.describe('raias esticadas (1280 px)', () => {
 
   test('CA-15: com 10 raias, cada uma tem 20rem e o quadro rola na horizontal, não a página', async ({ page }) => {
     await simular(page, 10);
-    await page.goto('/kanban');
+    await page.goto('/kanban/1');
     await expect(page.getByRole('region')).toHaveCount(10);
     const raias = await larguras(page, '.kanban-lane');
     for (const raia of raias) expect(Math.abs(raia.w - (await vinteRem(page)))).toBeLessThanOrEqual(1);
@@ -54,7 +54,7 @@ test.describe('raias esticadas (1280 px)', () => {
   test('CA-15: carregando, os três blocos do esqueleto esticam como as raias', async ({ page }) => {
     let liberar: () => void = () => {};
     await simular(page, 3, new Promise<void>((resolve) => { liberar = resolve; }));
-    await page.goto('/kanban');
+    await page.goto('/kanban/1');
     const blocos = page.locator('[data-slot="lane-skeleton"]');
     await expect(blocos).toHaveCount(3);
     const esqueleto = await larguras(page, '[data-slot="lane-skeleton"]');
@@ -71,7 +71,7 @@ test.describe('raias no celular (375 px)', () => {
 
   test('CA-15: a 375 px a raia tem min(20rem, 85vw) e o quadro encaixa no início de cada raia', async ({ page }) => {
     await simular(page, 3);
-    await page.goto('/kanban');
+    await page.goto('/kanban/1');
     await expect(page.getByRole('region')).toHaveCount(3);
     const raias = await larguras(page, '.kanban-lane');
     for (const raia of raias) expect(Math.abs(raia.w - Math.min(await vinteRem(page), 375 * 0.85))).toBeLessThanOrEqual(1);

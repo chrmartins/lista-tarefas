@@ -15,7 +15,7 @@ const digitar = (valor: string) => fireEvent.change(campo(), { target: { value: 
 it('CA-1: Salvar renomeia na hora (aparado), envia o PATCH, fecha o campo e o foco volta ao ⋯ da raia', async () => {
   let responder: (response: Response) => void = () => {};
   const api = servidorDeRaias(quadroDeRaias(), (method) => (method === 'PATCH' ? new Promise<Response>((resolve) => { responder = resolve; }) : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Fazendo', 'Renomear');
   expect(campo()).toHaveValue('Fazendo');
   expect(campo()).toHaveFocus();
@@ -33,7 +33,7 @@ it('CA-1: Salvar renomeia na hora (aparado), envia o PATCH, fecha o campo e o fo
 
 it('CA-1: Enter no campo salva', async () => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Feito', 'Renomear');
   digitar('Concluído');
   fireEvent.submit(campo().closest('form')!);
@@ -46,7 +46,7 @@ it.each([
   ['Esc', () => fireEvent.keyDown(campo(), { key: 'Escape' })],
 ])('CA-1: %s fecha o campo sem mudar o nome nem enviar nada, e o foco volta ao ⋯', async (_caminho, fechar) => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Fazendo', 'Renomear');
   digitar('Outro nome');
   fechar();
@@ -58,7 +58,7 @@ it.each([
 
 it.each([['vazio', ''], ['só espaços', '    ']])('CA-2: nome %s mostra o erro e não envia nada', async (_caso, valor) => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Fazendo', 'Renomear');
   digitar(valor);
   fireEvent.submit(campo().closest('form')!);
@@ -70,7 +70,7 @@ it.each([['vazio', ''], ['só espaços', '    ']])('CA-2: nome %s mostra o erro 
 
 it('CA-2: o campo aceita no máximo 50 caracteres', async () => {
   servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Fazendo', 'Renomear');
   expect(campo()).toHaveAttribute('maxLength', '50');
 });
@@ -79,7 +79,7 @@ it('CA-3: "Mover para a direita" na primeira troca com a vizinha na hora, envia 
   let responder: (response: Response) => void = () => {};
   const board = quadroDeRaias();
   const api = servidorDeRaias(board, (method, url) => (method === 'POST' && url.endsWith('/move') ? new Promise<Response>((resolve) => { responder = resolve; }) : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Mover para a direita');
   await esperarRaias(['Fazendo', 'A fazer', 'Feito']);
   await waitFor(() => expect(writes(api)).toEqual([{ method: 'POST', url: '/api/kanban/lanes/1/move', body: { position: 1 } }]));
@@ -91,7 +91,7 @@ it('CA-3: "Mover para a direita" na primeira troca com a vizinha na hora, envia 
 
 it('CA-3: "Mover para a esquerda" na última troca com a vizinha e envia a posição', async () => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Feito', 'Mover para a esquerda');
   await esperarRaias(['A fazer', 'Feito', 'Fazendo']);
   await waitFor(() => expect(writes(api)).toEqual([{ method: 'POST', url: '/api/kanban/lanes/3/move', body: { position: 1 } }]));
@@ -100,7 +100,7 @@ it('CA-3: "Mover para a esquerda" na última troca com a vizinha e envia a posi�
 
 it('CA-3: "esquerda" está desabilitado na primeira e "direita" na última', async () => {
   servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDaRaia('A fazer'));
   expect(itemDoMenu('Mover para a esquerda')).toBeDisabled();
@@ -113,7 +113,7 @@ it('CA-3: "esquerda" está desabilitado na primeira e "direita" na última', asy
 
 it('CA-4: raia sem cartões: "Apagar a raia …?" com o foco em Cancelar; Apagar remove a raia e envia o DELETE', async () => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Feito', 'Apagar raia');
   const confirmacao = screen.getByRole('alertdialog', { name: 'Apagar a raia “Feito”?' });
   expect(within(confirmacao).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
@@ -129,7 +129,7 @@ it.each([
   ['Esc', () => fireEvent.keyDown(screen.getByRole('button', { name: 'Cancelar' }), { key: 'Escape' })],
 ])('CA-4: %s fecha a confirmação sem apagar e o foco volta ao ⋯ da raia', async (_caminho, fechar) => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Feito', 'Apagar raia');
   fechar();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -140,7 +140,7 @@ it.each([
 
 it('CA-5: com 3 cartões a confirmação diz quantos são e oferece só as outras raias; "Mover e apagar" leva os cartões ao fim, na ordem', async () => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Apagar raia');
   const confirmacao = screen.getByRole('alertdialog');
   expect(confirmacao).toHaveTextContent('A raia “A fazer” tem 3 cartões');
@@ -159,7 +159,7 @@ it('CA-5: com 3 cartões a confirmação diz quantos são e oferece só as outra
 
 it('CA-5: escolher outro destino leva os cartões para ele', async () => {
   const api = servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Apagar raia');
   fireEvent.change(screen.getByRole('combobox', { name: 'Mover todos para' }), { target: { value: '3' } });
   fireEvent.click(screen.getByRole('button', { name: 'Mover e apagar' }));
@@ -170,7 +170,7 @@ it('CA-5: escolher outro destino leva os cartões para ele', async () => {
 
 it('CA-6: com uma raia só, "Apagar raia" fica desabilitado e o motivo está à vista no menu', async () => {
   servidorDeRaias({ lanes: [{ id: 1, name: 'Única', cards: [] }] });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'Única' });
   fireEvent.click(menuDaRaia('Única'));
   const apagar = itemDoMenu('Apagar raia');
@@ -181,7 +181,7 @@ it('CA-6: com uma raia só, "Apagar raia" fica desabilitado e o motivo está à 
 
 it('CA-6: com mais de uma raia o motivo não aparece e "Apagar raia" está habilitado', async () => {
   servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDaRaia('A fazer'));
   expect(itemDoMenu('Apagar raia')).toBeEnabled();
@@ -193,7 +193,7 @@ it.each([
   ['Mover e apagar', 'A fazer', 'Mover e apagar'],
 ])('CA-9: dois cliques seguidos em "%s" enviam um DELETE só', async (_caso, raiaApagada, botao) => {
   const api = servidorDeRaias(quadroDeRaias(), (method) => (method === 'DELETE' ? new Promise<Response>(() => {}) : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher(raiaApagada, 'Apagar raia');
   const confirmar = screen.getByRole('button', { name: botao });
   act(() => {
@@ -206,7 +206,7 @@ it.each([
 
 it('CA-10: abrir "Apagar raia" em outra raia fecha a primeira confirmação: só uma fica aberta', async () => {
   servidorDeRaias(quadroDeRaias());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await escolher('Feito', 'Apagar raia');
   expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
   fireEvent.click(menuDaRaia('Fazendo'));

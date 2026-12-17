@@ -6,11 +6,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const carta = (id: number, laneId: number, title: string) => ({ id, laneId, title, createdAt: '2026-01-01T00:00:00.000Z' });
 
 async function quadro(page: Page, lanes: Array<{ id: number; name: string; cards: ReturnType<typeof carta>[] }>) {
-  await page.route((url) => url.pathname === '/api/kanban', (route) => {
+  await page.route((url) => url.pathname === '/api/kanban/boards/1', (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ lanes }) });
   });
-  await page.goto('/kanban');
+  await page.goto('/kanban/1');
 }
 
 async function medir(item: Locator) {

@@ -1,19 +1,41 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import type { KanbanBoard, KanbanCardSummary } from '@lista-tarefas/contracts';
+import type { KanbanBoard, KanbanCardSummary, KanbanProject } from '@lista-tarefas/contracts';
 import { KanbanService, type LaneSummary } from './kanban.service.js';
+import { ProjetosService } from './projetos.service.js';
 
 @Controller('kanban')
 export class KanbanController {
-  constructor(private readonly kanban: KanbanService) {}
+  constructor(private readonly kanban: KanbanService, private readonly projetos: ProjetosService) {}
 
-  @Get()
-  getBoard(): Promise<KanbanBoard> {
-    return this.kanban.getBoard();
+  @Get('boards')
+  listProjects(): Promise<KanbanProject[]> {
+    return this.projetos.listProjects();
   }
 
-  @Post('lanes')
-  createLane(@Body() body: unknown): Promise<LaneSummary> {
-    return this.kanban.createLane(body);
+  @Post('boards')
+  createProject(@Body() body: unknown): Promise<KanbanProject> {
+    return this.projetos.createProject(body);
+  }
+
+  @Get('boards/:id')
+  getBoardOf(@Param('id') id: string): Promise<KanbanBoard> {
+    return this.kanban.getBoardOf(id);
+  }
+
+  @Patch('boards/:id')
+  renameProject(@Param('id') id: string, @Body() body: unknown): Promise<KanbanProject> {
+    return this.projetos.renameProject(id, body);
+  }
+
+  @Delete('boards/:id')
+  @HttpCode(204)
+  deleteProject(@Param('id') id: string): Promise<void> {
+    return this.projetos.deleteProject(id);
+  }
+
+  @Post('boards/:boardId/lanes')
+  createLaneIn(@Param('boardId') boardId: string, @Body() body: unknown): Promise<LaneSummary> {
+    return this.kanban.createLaneIn(boardId, body);
   }
 
   @Patch('lanes/:id')

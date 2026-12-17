@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCardSchema, createLaneSchema, renameLaneSchema, moveLaneSchema, updateCardSchema } from './kanban.js';
+import { createCardSchema, createLaneSchema, createProjectSchema, renameProjectSchema, renameLaneSchema, moveLaneSchema, updateCardSchema } from './kanban.js';
 
 describe('esquemas de raia', () => {
   it('CA-3: aceita nome de 1 a 50 caracteres e apara as pontas', () => {
@@ -47,6 +47,18 @@ describe('esquemas de cartão', () => {
     expect(updateCardSchema.parse({ title: ' y ' })).toEqual({ title: 'y' });
     for (const body of [{}, { laneId: 1 }, { title: 'x', position: 0 }, { title: 'x', laneId: 2 }]) {
       expect(updateCardSchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+});
+
+describe('esquemas de projeto', () => {
+  it('CA-3: nome de 1 a 50 caracteres, aparado; recusa vazio, só espaços, 51, NUL e não texto', () => {
+    expect(createProjectSchema.parse({ name: '  Viagem  ' })).toEqual({ name: 'Viagem' });
+    expect(renameProjectSchema.parse({ name: ' x ' })).toEqual({ name: 'x' });
+    expect(createProjectSchema.safeParse({ name: 'a'.repeat(50) }).success).toBe(true);
+    for (const name of ['', '   ', 'a'.repeat(51), 'a\u0000b', 5, undefined]) {
+      expect(createProjectSchema.safeParse({ name }).success, JSON.stringify(name)).toBe(false);
+      expect(renameProjectSchema.safeParse({ name }).success, JSON.stringify(name)).toBe(false);
     }
   });
 });

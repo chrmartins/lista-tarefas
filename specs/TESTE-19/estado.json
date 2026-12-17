@@ -1,0 +1,27 @@
+{
+  "card": "TESTE-19",
+  "base": "620931f2d09d506592d8e8cc758ffab04b2f8fac",
+  "specs": [
+    "01-api-e-dados",
+    "02-lista-rotas-e-cabecalho",
+    "03-criar-renomear-excluir"
+  ],
+  "spec": "03-criar-renomear-excluir",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test (rode pnpm db:up antes)",
+      "e2e": "pnpm test:e2e (aceite: pnpm test:acceptance)"
+    },
+    "portas": "3000/3001 do dev do usuário (não matar); Playwright 3100/3101; SEMPRE POSTGRES_PORT=5433 (a 5432 é de outro projeto)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-16T04:14:20Z"
+}

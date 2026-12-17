@@ -33,6 +33,9 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 - Filho de flex com `flex-basis` (`.kanban-lane`, `flex: 1 1 0` com `min-width: min(20rem, 85vw)`) alarga a faixa se o texto não quebra: dê `min-width: 0` ou `overflow-wrap: anywhere` ao filho (`.kanban-lane-name`). O e2e compara a largura de cada raia com a das outras.
 - `overflow: clip` não cria contêiner de rolagem: num item flex o `min-height: auto` continua valendo o conteúdo, e o item cresce até o texto cortado. Dê `min-height: 0` explícito ao filho (`.note-body` em `domains/mural/mural.css`); com `overflow: hidden` o navegador já zera sozinho.
 - Coluna sem altura própria (a raia tem só a altura do conteúdo): `elementFromPoint` abaixo do último cartão acerta o quadro, não a raia. `laneAt` (`apps/web/src/domains/kanban/arrastar/drop-position.ts`) cai para a raia pela altura do quadro (`.kanban-board`).
+- Rota dinâmica (`app/kanban/[id]/page.tsx`): a página é `async` de servidor, faz `const { id } = await params` e entrega o id a um componente cliente. Com `use(params)` na própria página cliente, o Next recarrega a página inteira ao clicar num link para ela (perde o estado).
+- Redirecionamento que depende da API (`/kanban` leva ao primeiro projeto) é feito no cliente, com `router.replace` depois que a consulta chega: o servidor do Next não enxerga a API no build, e enquanto espera mostra o carregando da tela de destino.
+- Lista de itens em outra área da tela (a lista de projetos na barra lateral) que muda a página: o foco pedido ao destino (título, campo) fica numa variável de módulo e é cumprido quando o destino monta, não no clique.
 - A divisão do CSS (global, componente, domínio) e a ordem dos imports estão no `AGENTS.md`. Confira a cascata no `next build`: em `next dev` a ordem pode diferir.
 
 ## Referências e exemplo

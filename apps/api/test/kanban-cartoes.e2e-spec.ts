@@ -13,6 +13,7 @@ const DESCRIPTION_ERROR = { statusCode: 400, message: 'description deve ser text
 describe('/api/kanban (cartões)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let boardId: number;
 
   beforeEach(async () => {
     await resetKanban();
@@ -21,6 +22,7 @@ describe('/api/kanban (cartões)', () => {
     configureApp(app);
     await app.init();
     prisma = app.get(PrismaService);
+    boardId = ((await request(app.getHttpServer()).post('/api/kanban/boards').send({ name: 'Projeto' }).expect(201)).body as { id: number }).id;
   });
 
   afterEach(async () => {
@@ -28,7 +30,7 @@ describe('/api/kanban (cartões)', () => {
   });
 
   const server = () => app.getHttpServer();
-  const board = async () => (await request(server()).get('/api/kanban').expect(200)).body as KanbanBoard;
+  const board = async () => (await request(server()).get(`/api/kanban/boards/${boardId}`).expect(200)).body as KanbanBoard;
   const lanes = async () => (await board()).lanes;
   const titlesOf = async (laneId: number) => (await lanes()).find((lane) => lane.id === laneId)!.cards.map((card) => card.title);
   const addCard = async (laneId: number, title: string) =>

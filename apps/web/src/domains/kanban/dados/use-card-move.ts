@@ -3,7 +3,7 @@ import type { KanbanBoard } from '@lista-tarefas/contracts';
 import { locateCard, moveInLanes } from './board-order';
 import { postMove } from './kanban-api';
 import { failed, type CardResult } from './use-card-actions';
-import { BOARD_KEY } from './use-board';
+import { boardKey } from './query-keys';
 import { latestMoves, writeQueueOf } from '@/lib/write-queue';
 
 /**
@@ -12,16 +12,17 @@ import { latestMoves, writeQueueOf } from '@/lib/write-queue';
  * ser que haja outro movimento dele depois na fila (o "antes" já não vale). Em qualquer falha o quadro é buscado de
  * novo quando a fila esvazia.
  */
-export function useCardMove() {
+export function useCardMove(boardId: number) {
   const client = useQueryClient();
+  const boardQueryKey = boardKey(boardId);
   const queue = writeQueueOf(client);
   const latest = latestMoves(client);
   const edit = (change: (lanes: KanbanBoard['lanes']) => KanbanBoard['lanes']) =>
-    client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && { lanes: change(board.lanes) });
+    client.setQueryData<KanbanBoard>(boardQueryKey, (board) => board && { lanes: change(board.lanes) });
 
   async function moveCard(cardId: number, laneId: number, position: number): Promise<CardResult> {
-    await client.cancelQueries({ queryKey: BOARD_KEY });
-    const lanes = client.getQueryData<KanbanBoard>(BOARD_KEY)?.lanes ?? [];
+    await client.cancelQueries({ queryKey: boardQueryKey });
+    const lanes = client.getQueryData<KanbanBoard>(boardQueryKey)?.lanes ?? [];
     const before = locateCard(lanes, cardId);
     const card = lanes.flatMap((lane) => lane.cards).find((found) => found.id === cardId);
     if (!before || !card) return { ok: true };
@@ -41,7 +42,7 @@ export function useCardMove() {
       if (latest.get(cardId) === version) latest.delete(cardId);
       if (queue.idle && queue.needsRefetch) {
         queue.needsRefetch = false;
-        void client.invalidateQueries({ queryKey: BOARD_KEY });
+        void client.invalidateQueries({ queryKey: boardQueryKey });
       }
     }
   }

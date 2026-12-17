@@ -13,10 +13,10 @@ const pendente = () => new Promise<Response>(() => {});
 
 it('CA-14: a barra fica no cabeçalho, junto do título "Kanban", com "Nova raia" e depois "Novo cartão"', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
-  const titulo = screen.getByRole('heading', { level: 2, name: 'Kanban' });
-  expect(titulo.parentElement).toBe(barra().parentElement);
+  const titulo = await screen.findByRole('heading', { level: 2, name: 'Reforma' });
+  expect(titulo.parentElement?.parentElement).toBe(barra().parentElement);
   expect(within(barra()).getAllByRole('button').map((botao) => botao.textContent?.replace(/^\+\s*/, ''))).toEqual(['Nova raia', 'Novo cartão']);
   // O título vem antes da barra no HTML (a ordem de leitura e do Tab).
   expect(titulo.compareDocumentPosition(barra()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -24,7 +24,7 @@ it('CA-14: a barra fica no cabeçalho, junto do título "Kanban", com "Nova raia
 
 it('CA-14: nenhuma raia tem "Novo cartão" no pé e o quadro não termina com a coluna "Nova raia"', async () => {
   mockApi();
-  const { container } = render(<KanbanBoard />);
+  const { container } = render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   for (const regiao of screen.getAllByRole('region')) {
     expect(within(regiao).queryByRole('button', { name: 'Novo cartão' })).not.toBeInTheDocument();
@@ -36,7 +36,7 @@ it('CA-14: nenhuma raia tem "Novo cartão" no pé e o quadro não termina com a 
 
 it('CA-15: "Novo cartão" abre o diálogo com o campo "Raia": as raias na ordem do quadro, a primeira escolhida', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(botaoNovo());
   const campo = screen.getByRole('combobox', { name: 'Raia' });
@@ -46,7 +46,7 @@ it('CA-15: "Novo cartão" abre o diálogo com o campo "Raia": as raias na ordem 
 
 it('CA-15: sem mexer no campo, "Salvar" cria no fim da primeira raia', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'POST' ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(botaoNovo());
   digitar(campoTitulo(), 'Na primeira');
@@ -57,7 +57,7 @@ it('CA-15: sem mexer no campo, "Salvar" cria no fim da primeira raia', async () 
 
 it('CA-15: escolher uma raia que não é a primeira cria o cartão no fim dela, e só nela', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'POST' ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(botaoNovo());
   fireEvent.change(screen.getByRole('combobox', { name: 'Raia' }), { target: { value: '3' } });
@@ -71,14 +71,14 @@ it('CA-15: escolher uma raia que não é a primeira cria o cartão no fim dela, 
 
 it('CA-15: o diálogo de um cartão existente não tem o campo "Raia"', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Primeiro');
   expect(screen.queryByRole('combobox', { name: 'Raia' })).not.toBeInTheDocument();
 });
 
 it('CA-15: sem raias o botão fica desabilitado e "Crie uma raia primeiro" está na tela, ligado ao botão', async () => {
   mockApi({ lanes: [] });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const botao = await screen.findByRole('button', { name: 'Novo cartão' });
   expect(botao).toBeDisabled();
   expect(screen.getByText('Crie uma raia primeiro')).toBeVisible();
@@ -87,14 +87,14 @@ it('CA-15: sem raias o botão fica desabilitado e "Crie uma raia primeiro" está
 
 it('CA-15: com raias não há aviso "Crie uma raia primeiro" e o botão está habilitado', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   expect(await screen.findByRole('button', { name: 'Novo cartão' })).toBeEnabled();
   expect(screen.queryByText('Crie uma raia primeiro')).not.toBeInTheDocument();
 });
 
 it('CA-15: uma raia ainda não confirmada pelo servidor (id temporário) não é opção do campo "Raia"', async () => {
   mockApi(undefined, (method, url) => (method === 'POST' && url.endsWith('/lanes') ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(screen.getByRole('button', { name: /Nova raia/ }));
   const campo = screen.getByRole('textbox', { name: 'Nome da nova raia' });
@@ -107,7 +107,7 @@ it('CA-15: uma raia ainda não confirmada pelo servidor (id temporário) não é
 
 it('CA-16: "Nova raia" abre o campo logo abaixo da barra, fora da faixa das raias', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   fireEvent.click(await screen.findByRole('button', { name: /Nova raia/ }));
   const campo = screen.getByRole('textbox', { name: 'Nome da nova raia' });
   const cabecalho = barra().parentElement!;

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { criarProjeto, quadroUrl } from './projetos.js';
 
 // Tema claro: o que só o navegador prova (prefers-color-scheme, localStorage, o primeiro quadro pintado e o contraste real).
 
@@ -54,9 +55,11 @@ test('o menu de tema marca a opção escolhida e fecha com Esc devolvendo o foco
   await expect(botaoTema(page)).toBeFocused();
 });
 
-test('no claro, o quadro e o diálogo do cartão passam AA contra o fundo real', async ({ page }) => {
+test('no claro, o quadro e o diálogo do cartão passam AA contra o fundo real', async ({ page, request }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.route('**/api/kanban', (route) => route.fulfill({
+  const projeto = await criarProjeto(request, 'Claro');
+  await criarProjeto(request, 'Claro outro');
+  await page.route(`**/api/kanban/boards/${projeto.id}`, (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({
       lanes: [
@@ -65,29 +68,39 @@ test('no claro, o quadro e o diálogo do cartão passam AA contra o fundo real',
       ],
     }),
   }));
-  await page.goto('/kanban');
+  await page.goto(quadroUrl(projeto));
   await expect(page.getByRole('button', { name: /^Cartão claro/ })).toBeVisible();
   const razao = (seletor: string, propriedade: 'color' | 'borderTopColor' = 'color') => page.locator(seletor).first().evaluate((node, prop) => {
-    const canais = (cor: string) => cor.match(/[\d.]+/g)!.map(Number);
+    // `rgb(…)`/`rgba(…)` em 0–255; `color(srgb r g b / a)` (o que o color-mix devolve) em 0–1.
+    const canais = (cor: string) => {
+      const numeros = cor.replace(/^color\(srgb/, '').match(/[\d.]+/g)!.map(Number);
+      return cor.startsWith('color(') ? numeros.map((n, i) => (i < 3 ? n * 255 : n)) : numeros;
+    };
     const luz = (cor: string) => canais(cor).slice(0, 3).map((c) => {
       const s = c / 255;
       return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     }).reduce((soma, c, i) => soma + c * [0.2126, 0.7152, 0.0722][i], 0);
+    // O fundo que se vê: compõe os fundos semitransparentes (o véu da barra lateral) sobre o primeiro opaco abaixo deles.
     const solido = (el: Element | null) => {
+      const camadas: number[][] = [];
       let atual = el;
       while (atual) {
-        const cor = getComputedStyle(atual).backgroundColor;
-        if ((canais(cor)[3] ?? 1) > 0) return cor;
+        const [r = 0, g = 0, b = 0, a = 1] = canais(getComputedStyle(atual).backgroundColor);
+        if (a > 0) camadas.push([r, g, b, a]);
+        if (a >= 1) break;
         atual = atual.parentElement;
       }
-      return getComputedStyle(document.documentElement).backgroundColor;
+      if (!camadas.length || camadas.at(-1)![3]! < 1) camadas.push([...canais(getComputedStyle(document.documentElement).backgroundColor).slice(0, 3), 1]);
+      const [base, ...acima] = camadas.reverse();
+      const [r, g, b] = acima.reduce((cor, [cr, cg, cb, ca]) => [cr! * ca! + cor[0]! * (1 - ca!), cg! * ca! + cor[1]! * (1 - ca!), cb! * ca! + cor[2]! * (1 - ca!)], base!.slice(0, 3));
+      return `rgb(${r}, ${g}, ${b})`;
     };
     const [alto, baixo] = [luz(getComputedStyle(node)[prop]), luz(solido(prop === 'color' ? node : node.parentElement))].sort((a, b) => b - a);
     return (alto + 0.05) / (baixo + 0.05);
   }, propriedade);
 
   expect(await tema(page)).toBe('light');
-  for (const seletor of ['.kanban-lane-name', '.kanban-lane-count', '.kanban-lane-empty', '.kanban-card', '.app-nav-link[aria-current="page"]', '[data-status]']) {
+  for (const seletor of ['.kanban-lane-name', '.kanban-lane-count', '.kanban-lane-empty', '.kanban-card', '.app-nav-link[aria-current="page"]', '.project-link[aria-current="page"]', '.project-link:not([aria-current="page"])', '.project-link:not([aria-current="page"]) .project-link-count', '[data-status]']) {
     expect(await razao(seletor), seletor).toBeGreaterThanOrEqual(4.5);
   }
   expect(await razao('.kanban-card', 'borderTopColor'), 'borda do cartão').toBeGreaterThanOrEqual(3);

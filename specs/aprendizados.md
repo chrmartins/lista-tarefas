@@ -65,6 +65,12 @@
 - [TESTE-18 · implementar] O React devolve o foco ao elemento focado depois de mover um nó com chave no HTML (o `restoreSelection` do commit), então reordenar uma lista não tira o foco do ⋯ que acabou de fechar; um `insertBefore` feito à mão no Chromium tira (o foco vai ao `body`).
 - [TESTE-18 · implementar] Em e2e de "cabe na janela", `scrollIntoViewIfNeeded` rola a página de lado se o elemento passa da borda direita, e a caixa medida depois parece caber: confira também `window.scrollX === 0` (`layout-mural.spec.ts`).
 
+- [TESTE-19/01 · revisar] Os testes de "nada é criado sozinho" (CA-11) e de id inexistente (CA-7) foram provados só lendo o código: não viram falhar. Antes de marcar `provado` uma asserção de ausência ou de 404, rode-a sem a mudança.
+- [TESTE-19/02 · revisar] Nome de teste com aspas duplas (`"Meu quadro"`) na evidência é lido pelo `sdd-check` como dois testes: use aspas simples ou tire-as do nome.
+- [TESTE-19/03 · fechar] A jornada e2e de projetos simula o servidor de projetos com `page.route` para o estado vazio e a criação: a lista do banco e2e é compartilhada, e esvaziá-la apagaria dados de outros testes. Essas duas telas são provadas com servidor real só no componente.
+- [TESTE-19 · fechar] A lista de projetos é lida uma vez (sem polling): projeto criado ou excluído em outra aba só aparece ao recarregar. Não é bug, é o escopo do card; vale lembrar em revisões de "dados atualizados".
+- [TESTE-19 · fechar] `.vscode/` (configuração do editor) não está no `.gitignore` e aparece como não rastreado: fica fora dos commits de card, sem entrar no `.gitignore` sem pedido.
+
 ## Dívidas encontradas
 
 - [TESTE-4 · implementar] `apps/e2e/tests/jornada-tarefas.spec.ts` usa `.last()` para localizar tarefas criadas; preferir localizadores pelo título.
@@ -84,3 +90,6 @@
 - [TESTE-16/08 · revisar] (resolvida no TESTE-16/07, ajuste: `latestMoves` por cartão; sem reversão quando há movimento posterior, e o quadro é buscado de novo) apps/web/src/domains/kanban/dados/use-card-move.ts (linha 31): a falha do 1º movimento devolve o cartão à posição capturada antes dele, por cima do 2º movimento já otimista; o servidor fica com o 2º até recarregar (a fila já serializa os pedidos; falta reverter só o que o movimento mexeu, como `use-lane-actions.ts`).
 - [TESTE-16/07 · implementar] `.kanban-board` tem `overflow-x: auto`, então `overflow-y` vira auto e corta painéis absolutos; e2e que só rola até o item passa mesmo cortado: meça que o quadro não tem rolagem vertical e que `elementFromPoint` no centro do item é ele, sem rolar o item. Painel flutuante: `MenuButton floating`.
 - [TESTE-18 · implementar] `domains/mural/aviso/use-undo-notice.ts` repete o relógio do aviso das tarefas (`domains/todos/aviso/use-notice.ts`: 8 s, pausa por hover/foco, teto de 50 s); subir um hook único para `lib/` mexeria no domínio das tarefas, fora do card.
+- [TESTE-19 · implementar] Nesta máquina o Postgres do projeto está na 5433 (a 5432 é de outro projeto): rode testes com POSTGRES_PORT=5433; e o Prisma `mode: 'insensitive'` vira ILIKE, então nome com % ou _ vira curinga: use lower() em SQL cru.
+- [TESTE-19 · implementar] página cliente com `use(params)` em rota dinâmica faz o Next recarregar a página inteira ao clicar no link (navegação completa, perde estado): faça a página `async` de servidor com `await params` e entregue o id a um componente cliente.
+- [TESTE-19/03 · implementar] `useRouter` de next/navigation lança fora do Next ("expected app router to be mounted"): o `vitest.setup.ts` tem mock padrão; teste que confere `push` mocka o módulo no próprio arquivo. O foco no título depois de navegar precisa esperar o quadro novo montar (o cabeçalho remonta do carregando para o carregado): peça o foco por variável de módulo e cumpra no mount do destino.

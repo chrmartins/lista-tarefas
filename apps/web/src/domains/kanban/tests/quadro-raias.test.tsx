@@ -32,7 +32,7 @@ afterEach(() => {
 it('CA-6: um nome válido, aparado, aparece no fim na hora e vai ao servidor; o campo fecha', async () => {
   let responder: (response: Response) => void = () => {};
   const fetchMock = mockApi(tres, () => new Promise<Response>((resolve) => { responder = resolve; }));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: '  Revisão  ' } });
   fireEvent.submit(campo.closest('form')!);
@@ -47,7 +47,7 @@ it('CA-6: um nome válido, aparado, aparece no fim na hora e vai ao servidor; o 
 
 it('CA-6: Enter no campo cria a raia e Esc cancela sem enviar', async () => {
   const fetchMock = mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   let campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: 'Descartada' } });
   fireEvent.keyDown(campo, { key: 'Escape' });
@@ -63,7 +63,7 @@ it('CA-6: Enter no campo cria a raia e Esc cancela sem enviar', async () => {
 
 it.each([['vazio', ''], ['só espaços', '   ']])('CA-7: nome %s mostra o erro e não envia', async (_nome, valor) => {
   const fetchMock = mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: valor } });
   fireEvent.submit(campo.closest('form')!);
@@ -74,13 +74,13 @@ it.each([['vazio', ''], ['só espaços', '   ']])('CA-7: nome %s mostra o erro e
 
 it('CA-7: o campo não aceita mais de 50 caracteres', async () => {
   mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   expect(await abrirCampo()).toHaveAttribute('maxlength', '50');
 });
 
 it('CA-8: com 10 raias o botão fica desabilitado e o motivo está no texto da tela', async () => {
   mockApi(dez);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const botao = await screen.findByRole('button', { name: /Nova raia/ });
   expect(botao).toBeDisabled();
   expect(screen.getByText('Limite de 10 raias')).toBeVisible();
@@ -89,7 +89,7 @@ it('CA-8: com 10 raias o botão fica desabilitado e o motivo está no texto da t
 
 it('CA-8: com menos de 10 raias o botão está habilitado e sem aviso de limite', async () => {
   mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   expect(await screen.findByRole('button', { name: /Nova raia/ })).toBeEnabled();
   expect(screen.queryByText(/Limite de/)).not.toBeInTheDocument();
 });
@@ -100,7 +100,7 @@ it.each([
   ['falha de rede', () => Promise.reject(new TypeError('Failed to fetch')), 'Não foi possível criar a raia. Tente novamente.'],
 ])('CA-9: recusa por %s desfaz a raia, devolve o nome ao campo e mostra o alerta', async (_caso, post, mensagem) => {
   mockApi(tres, post);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: 'Revisão' } });
   fireEvent.submit(campo.closest('form')!);
@@ -112,7 +112,7 @@ it.each([
 
 it('CA-10: Enter duas vezes seguidas e clique duplo enviam uma requisição só', async () => {
   const fetchMock = mockApi(tres, () => new Promise<Response>(() => {}));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: 'Revisão' } });
   const form = campo.closest('form')!;
@@ -129,7 +129,7 @@ it('CA-10: Enter duas vezes seguidas e clique duplo enviam uma requisição só'
 
 it('CA-13: Esc fecha o campo e o foco volta ao botão "+ Nova raia"', async () => {
   mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.keyDown(campo, { key: 'Escape' });
   expect(screen.getByRole('button', { name: /Nova raia/ })).toHaveFocus();
@@ -137,7 +137,7 @@ it('CA-13: Esc fecha o campo e o foco volta ao botão "+ Nova raia"', async () =
 
 it('CA-13: "Cancelar" fecha o campo e o foco volta ao botão "+ Nova raia"', async () => {
   mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCampo();
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
   expect(screen.getByRole('button', { name: /Nova raia/ })).toHaveFocus();
@@ -145,7 +145,7 @@ it('CA-13: "Cancelar" fecha o campo e o foco volta ao botão "+ Nova raia"', asy
 
 it('CA-13: depois de criar a raia o foco volta ao botão "+ Nova raia"', async () => {
   mockApi(tres);
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const campo = await abrirCampo();
   fireEvent.change(campo, { target: { value: 'Revisão' } });
   fireEvent.submit(campo.closest('form')!);

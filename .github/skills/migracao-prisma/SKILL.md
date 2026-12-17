@@ -58,7 +58,14 @@ O teste prova algo só se falhar sem a migração: rode-o antes de escrever o
 - Ler o `.env` para copiar a URL: ela vem de `prisma.config.ts`
   (`DATABASE_URL`).
 - Coluna nova obrigatória sem padrão numa tabela com dados: a migração falha
-  nas linhas existentes. Use `NULL` permitido ou um `DEFAULT`.
+  nas linhas existentes. Use `NULL` permitido ou um `DEFAULT`. Se o schema não
+  deve ter o padrão (o Prisma não o representa como queremos), o `DEFAULT` só
+  preenche as linhas atuais: no mesmo `migration.sql`, `ALTER COLUMN … DROP
+  DEFAULT` depois do `ADD COLUMN` (ex.: `20261216000000_board_project`, que
+  transforma o quadro atual em "Meu quadro"). O `migrate diff` tem de sair vazio.
+- Card que troca uma rota por outra em duas specs (TESTE-19): a rota antiga
+  fica na primeira, para ela passar sozinha, e sai na segunda, quando a web já
+  usa a nova.
 - Migração que falha no meio fica marcada como falhada (P3009) no banco de
   teste, e o `migrate deploy` seguinte não roda. Apague só o banco de teste
   (`DROP DATABASE` de `lista_tarefas_test` ou `lista_tarefas_e2e`, nunca o de

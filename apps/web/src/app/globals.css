@@ -319,9 +319,83 @@ input:focus-visible {
   text-decoration: none;
 }
 
+/* Página atual e hover discretos, iguais aos da lista de projetos (pedido do dono: o bloco cheio era exagerado): um véu da
+   tinta sobre o fundo, que funciona nos dois temas; o hover é mais fraco que o atual. */
 .app-nav-link[aria-current="page"] {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+
+/* Com um projeto aberto, o bloco forte fica só no projeto; "Kanban" vira o cabeçalho da seção (texto, sem bloco):
+   dois blocos iguais empilhados não diziam onde a pessoa está. */
+.app-nav-group:has(.project-link[aria-current="page"]) .app-nav-link[aria-current="page"] {
+  color: var(--color-ink);
+  background: transparent;
+}
+
+/* Kanban com submenu de projetos, no padrão do Sidebar do shadcn/ui (SidebarMenuAction + SidebarMenuSub): o link e, à direita,
+   a seta que abre e fecha; o submenu fica recuado, com uma linha vertical à esquerda ligando os projetos ao Kanban. */
+.app-nav-group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.app-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.app-nav-row .app-nav-link {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.app-nav-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  background: transparent;
+}
+
+.app-nav-toggle svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+.app-nav-toggle[data-state="open"] svg {
+  transform: rotate(90deg);
+}
+
+.app-nav-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .app-nav-toggle:hover {
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  }
+}
+
+.app-nav-sub {
+  margin-left: 1.1rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--color-separator);
 }
 
 .app-nav-link:focus-visible {
@@ -331,8 +405,8 @@ input:focus-visible {
 
 @media (hover: hover) {
   .app-nav-link:not([aria-current="page"]):hover {
-    background: var(--color-surface-hover);
-    /* Sobre o hover o secundário (#aaa2b3 sobre #45404f no escuro) fica a 4,06:1; o texto todo vira --color-ink. */
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    /* Sobre o hover o texto todo vira --color-ink, como antes. */
     --color-muted: var(--color-ink);
     --color-faint: var(--color-ink);
     color: var(--color-ink);
@@ -430,6 +504,12 @@ input:focus-visible {
     align-items: center;
   }
 
+  /* 44 px em px: a raiz tem font-size 80%. */
+  .app-nav-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
   .app-backdrop {
     position: fixed;
     inset: 0;
@@ -457,7 +537,8 @@ input:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-sidebar {
+  .app-sidebar,
+  .app-nav-toggle svg {
     transition: none;
   }
 }

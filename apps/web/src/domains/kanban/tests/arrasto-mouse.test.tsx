@@ -31,14 +31,14 @@ function quadroComQuarto() {
 it('CA-1: soltar entre dois cartões de outra raia põe o cartão ali na hora, envia a posição e a ordem é a mesma ao recarregar', async () => {
   const board = quadroComQuarto();
   const api = servidor(board);
-  const { unmount } = render(<KanbanBoard />);
+  const { unmount } = render(<KanbanBoard boardId={1} />);
   await pronto();
   await arrastarEsoltar('Primeiro', xDaRaia(1), yEntre(1));
   expect(titulosDa('Fazendo')).toEqual(['Terceiro', 'Primeiro', 'Quarto']);
   expect(titulosDa('A fazer')).toEqual(['Segundo']);
   await waitFor(() => expect(writes(api)).toEqual([{ method: 'POST', url: '/api/kanban/cards/1/move', body: { laneId: 2, position: 1 } }]));
   unmount();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   expect(titulosDa('Fazendo')).toEqual(['Terceiro', 'Primeiro', 'Quarto']);
 });
@@ -47,7 +47,7 @@ it('CA-2: soltar mais abaixo ou mais acima na mesma raia reordena na hora e a or
   const board = quadro();
   board.lanes[0]!.cards.push(card(5, 'Quinto'));
   const api = servidor(board);
-  const { unmount } = render(<KanbanBoard />);
+  const { unmount } = render(<KanbanBoard boardId={1} />);
   await pronto();
   // Primeiro (topo) até o fim da raia.
   await arrastarEsoltar('Primeiro', xDaRaia(0), 400);
@@ -58,14 +58,14 @@ it('CA-2: soltar mais abaixo ou mais acima na mesma raia reordena na hora e a or
   expect(titulosDa('A fazer')).toEqual(['Quinto', 'Segundo', 'Primeiro']);
   await waitFor(() => expect(writes(api).at(-1)).toEqual({ method: 'POST', url: '/api/kanban/cards/5/move', body: { laneId: 1, position: 0 } }));
   unmount();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   expect(titulosDa('A fazer')).toEqual(['Quinto', 'Segundo', 'Primeiro']);
 });
 
 it('CA-3: durante o arrasto o original vira espaço tracejado, o destino mostra o espaço no ponto de queda, a raia fica destacada e a ficha acompanha o ponteiro', async () => {
   servidor(quadroComQuarto());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   const origem = linhaDe('Primeiro');
   descer(origem, 20, 20);
@@ -97,7 +97,7 @@ it('CA-3: sem movimento reduzido a ficha cria a animação de levantar; com movi
   const animate = vi.fn();
   Object.defineProperty(Element.prototype, 'animate', { configurable: true, writable: true, value: animate });
   servidor(quadro());
-  const { unmount } = render(<KanbanBoard />);
+  const { unmount } = render(<KanbanBoard boardId={1} />);
   await pronto();
   const arrastar = () => {
     descer(linhaDe('Primeiro'), 20, 20);
@@ -110,7 +110,7 @@ it('CA-3: sem movimento reduzido a ficha cria a animação de levantar; com movi
   unmount();
   animate.mockClear();
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   arrastar();
   expect(ficha()).toBeNull();
@@ -126,7 +126,7 @@ const caminhosDeDevolver: Caminho[] = [
 
 it.each(caminhosDeDevolver)('CA-4: %s devolve o cartão, não envia nada e não mostra erro', async (_nome, terminar) => {
   const api = servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   descer(linhaDe('Primeiro'), 20, 20);
   mover(40, 40);
@@ -139,13 +139,13 @@ it.each(caminhosDeDevolver)('CA-4: %s devolve o cartão, não envia nada e não 
   expect(titulosDa('Fazendo')).toEqual(['Terceiro']);
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(writes(api)).toEqual([]);
-  expect(api).toHaveBeenCalledTimes(1);
+  expect(api.mock.calls.filter(([url]) => url === '/api/kanban/boards/1')).toHaveLength(1);
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 it('CA-5: mover menos de 6 px e soltar é um clique e abre o diálogo; depois de um arrasto de verdade o clique residual não abre', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   const botao = () => within(linhaDe('Primeiro')).getByRole('button', { name: /^Primeiro/ });
   descer(linhaDe('Primeiro'), 20, 20);
@@ -167,7 +167,7 @@ it('CA-5: mover menos de 6 px e soltar é um clique e abre o diálogo; depois de
 
 it('CA-5: apertar o ⋯ ou um item do menu aberto não inicia arrasto', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   const menu = within(linhaDe('Primeiro')).getByRole('button', { name: 'Ações do cartão' });
   descer(menu, 20, 20);
@@ -184,7 +184,7 @@ it('CA-5: apertar o ⋯ ou um item do menu aberto não inicia arrasto', async ()
 
 it('CA-5: com o diálogo do cartão aberto nenhum cartão inicia arrasto', async () => {
   servidor(quadro());
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   fireEvent.click(within(linhaDe('Segundo')).getByRole('button', { name: /^Segundo/ }));
   expect(screen.getByRole('dialog')).toBeVisible();
@@ -204,7 +204,7 @@ const recusas: Array<[string, () => Promise<Response>, string]> = [
 
 it.each(recusas)('CA-8: soltar com %s devolve o cartão ao lugar de antes e mostra o alerta; em qualquer falha o quadro é buscado de novo', async (caso, recusa, mensagem) => {
   const api = servidor(quadro(), (method, url) => (method === 'POST' && url.endsWith('/move') ? recusa() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   await arrastarEsoltar('Primeiro', xDaRaia(2), 100);
   const alerta = await screen.findByRole('alert');
@@ -212,7 +212,7 @@ it.each(recusas)('CA-8: soltar com %s devolve o cartão ao lugar de antes e most
   expect(alerta).toHaveTextContent(mensagem);
   expect(titulosDa('A fazer')).toEqual(['Primeiro', 'Segundo']);
   expect(titulosDa('Feito')).toEqual([]);
-  const buscas = () => api.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === 'GET').length;
+  const buscas = () => api.mock.calls.filter(([url, init]) => (init?.method ?? 'GET') === 'GET' && url === '/api/kanban/boards/1').length;
   await waitFor(() => expect(buscas()).toBe(2));
 });
 
@@ -231,7 +231,7 @@ it('CA-9: dois arrastos rápidos do mesmo cartão saem em ordem, com as resposta
       });
     });
   });
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await pronto();
   await arrastarEsoltar('Primeiro', xDaRaia(2), 100);
   await waitFor(() => expect(titulosDa('Feito')).toEqual(['Primeiro']));

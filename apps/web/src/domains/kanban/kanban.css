@@ -76,7 +76,8 @@
   justify-content: space-between;
   gap: var(--space-2);
   width: 100%;
-  min-height: 2.75rem;
+  /* Pelo menos o dobro da altura de uma linha (pedido do dono: ~41 px pareciam tira, não cartão); 6.5rem = 83 px. */
+  min-height: 6.5rem;
   padding: var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
@@ -629,4 +630,226 @@ body[data-card-dragging="true"] * {
   .kanban-drag-chip-body {
     transform: none;
   }
+}
+
+/* Cabeçalho do quadro: o nome do projeto e, embaixo, "Kanban" pequeno (como a dica do Mural). */
+.kanban-heading .app-page-title {
+  margin-bottom: 0;
+}
+
+.kanban-section-hint {
+  margin: 0.15rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.kanban-not-found {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.kanban-not-found p {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.kanban-not-found-link {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+}
+
+.kanban-not-found-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Lista de projetos na barra lateral (dentro do submenu do Kanban, que dá o recuo e a linha à esquerda), o aberto com o bloco selecionado do item de página. */
+.project-list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.1rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--type-body);
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.project-link-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-link-count {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+/* Selecionado e hover discretos (pedido do dono: o bloco cheio de --color-primary era exagerado numa lista que pode ser longa):
+   um véu da tinta sobre o fundo, nos dois temas; o aberto ainda se distingue pelo véu mais forte e pelo peso. */
+.project-link[aria-current="page"] {
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+
+.project-link[aria-current="page"] .project-link-count {
+  color: inherit;
+}
+
+.project-link:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .project-link:not([aria-current="page"]):hover {
+    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    color: var(--color-ink);
+  }
+
+  .project-link:not([aria-current="page"]):hover .project-link-count {
+    color: var(--color-ink);
+  }
+}
+
+.project-list-note {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.project-list-note p {
+  margin: 0;
+}
+
+.project-list-retry,
+.project-new {
+  justify-content: flex-start;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+/* O texto do botão começa na mesma borda da mensagem de erro: o recuo interno (e a borda de 1 px) sai pela margem negativa. */
+.project-list-retry {
+  padding-inline: 0.75rem;
+  margin-inline-start: calc(-0.75rem - 1px);
+}
+
+.project-new {
+  min-height: 2.1rem;
+  margin-left: 0;
+  padding-inline: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .project-link,
+  .project-new,
+  .project-list-retry {
+    min-height: 2.75rem;
+  }
+}
+
+/* Projeto: o ⋯ ao lado do nome (alvo de 44 px também no toque), o campo de novo projeto na lista e a confirmação de excluir. */
+/* O nome e o ⋯ lado a lado; "Kanban" pequeno e o campo de renomear ocupam a linha toda. */
+.kanban-heading {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--space-1);
+}
+
+.kanban-heading > .kanban-section-hint,
+.kanban-heading > .kanban-rename {
+  grid-column: 1 / -1;
+}
+
+/* 44 px em px: a raiz da página tem font-size 80%, então 2.75rem seriam 35 px. */
+.project-actions .menu-button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  padding-inline: var(--space-2);
+  color: var(--color-muted);
+}
+
+/* Lixeira sempre à vista ao lado do ⋯: o dono não achava o "Excluir projeto" dentro do menu. Abre a mesma confirmação. */
+.project-actions {
+  display: flex;
+  align-items: center;
+}
+
+.project-delete-button {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-muted);
+}
+
+.project-delete-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.project-actions .menu-chevron {
+  display: none;
+}
+
+.project-new-form {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+}
+
+/* Campo do nome sem a borda clara: véu da tinta como fundo (o campo se vê pelo fundo e pelo placeholder) e o contorno de foco ao digitar. */
+.project-new-form input {
+  min-height: 2.75rem;
+  padding-block: 0.4rem;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  font-size: var(--type-body);
+}
+
+.kanban-empty-action {
+  margin-top: var(--space-3);
+}
+
+/* Modal de excluir projeto: painel e fundo do `.ui-dialog`; o título em vermelho marca a ação destrutiva, o texto segue em tinta. */
+.project-delete-title {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 1.25rem;
+  font-weight: var(--weight-medium);
+}
+
+.project-delete p {
+  margin: 0;
+}
+
+.project-delete .kanban-dialog-actions {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
 }

@@ -12,7 +12,7 @@ const pendente = () => new Promise<Response>(() => {});
 
 it('CA-1: "Novo cartão" abre um diálogo modal com nome, título e descrição em branco e o foco no título', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const dialogo = await abrirNovo('Feito');
   expect(dialogo).toHaveAttribute('aria-modal', 'true');
   expect(dialogo).toHaveAccessibleName('Novo cartão');
@@ -23,7 +23,7 @@ it('CA-1: "Novo cartão" abre um diálogo modal com nome, título e descrição 
 
 it('CA-2: Salvar cria o cartão na hora, no fim da raia certa, fecha o diálogo e devolve o foco ao botão da raia', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'POST' ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Fazendo');
   digitar(campoTitulo(), '  Quarto  ');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -38,7 +38,7 @@ it('CA-2: Salvar cria o cartão na hora, no fim da raia certa, fecha o diálogo 
 
 it.each([['vazio', ''], ['só espaços', '   ']])('CA-3: título %s mostra o erro e nada é enviado', async (_caso, valor) => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Feito');
   digitar(campoTitulo(), valor);
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -51,7 +51,7 @@ it.each([['vazio', ''], ['só espaços', '   ']])('CA-3: título %s mostra o err
 
 it('CA-3: o título aceita até 200 caracteres e a descrição até 50.000', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Feito');
   expect(campoTitulo()).toHaveAttribute('maxlength', '200');
   expect(campoDescricao()).toHaveAttribute('maxlength', '50000');
@@ -59,7 +59,7 @@ it('CA-3: o título aceita até 200 caracteres e a descrição até 50.000', asy
 
 it('CA-3: título e descrição vão aparados e a descrição vazia é enviada como ausente', async () => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Feito');
   digitar(campoTitulo(), '  Com texto  ');
   digitar(campoDescricao(), '  \n detalhe \n ');
@@ -77,7 +77,7 @@ it('CA-3: título e descrição vão aparados e a descrição vazia é enviada c
 
 it.each(caminhosDeFechar)('CA-4: sem digitar nada, %s fecha sem criar e o foco volta ao botão "Novo cartão"', async (_caminho, fechar) => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Fazendo');
   fechar();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -89,7 +89,7 @@ it.each(caminhosDeFechar)('CA-4: sem digitar nada, %s fecha sem criar e o foco v
 
 it.each(caminhosDeFechar)('CA-5: cartão novo com texto digitado, %s pergunta antes; "Continuar editando" mantém o texto e o foco no campo; "Descartar" fecha', async (_caminho, fechar) => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Fazendo');
   digitar(campoTitulo(), 'Rascunho');
   digitar(campoDescricao(), 'mais um pouco');
@@ -115,7 +115,7 @@ it.each(caminhosDeFechar)('CA-5: cartão novo com texto digitado, %s pergunta an
 
 it.each(caminhosDeFechar)('CA-5: cartão existente alterado, %s pergunta antes; "Continuar editando" mantém o texto; "Descartar" fecha sem salvar', async (_caminho, fechar) => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Primeiro');
   digitar(campoTitulo(), 'Primeiro editado');
   fechar();
@@ -135,7 +135,7 @@ it.each(caminhosDeFechar)('CA-5: cartão existente alterado, %s pergunta antes; 
 
 it('CA-5: cartão existente sem alteração fecha sem perguntar', async () => {
   mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Primeiro');
   digitar(campoTitulo(), 'Outro');
   digitar(campoTitulo(), 'Primeiro');
@@ -146,7 +146,7 @@ it('CA-5: cartão existente sem alteração fecha sem perguntar', async () => {
 
 it('CA-6: clicar no cartão abre o diálogo preenchido com o foco na descrição; editar e salvar muda o cartão na hora e devolve o foco a ele', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'PATCH' ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   const dialogo = await abrirCartao('Segundo');
   expect(dialogo).toHaveAccessibleName('Cartão');
   expect(campoTitulo()).toHaveValue('Segundo');
@@ -163,7 +163,7 @@ it('CA-6: clicar no cartão abre o diálogo preenchido com o foco na descrição
 
 it('CA-6: apagar a descrição envia descrição vazia e tirar a mudança não envia nada', async () => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Segundo');
   digitar(campoDescricao(), '');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -179,7 +179,7 @@ it('CA-6: apagar a descrição envia descrição vazia e tirar a mudança não e
 
 it('CA-7: "Excluir" pede confirmação com o foco em "Cancelar"; "Cancelar" e Esc fecham só a confirmação; "Excluir" apaga o cartão', async () => {
   const fetchMock = mockApi();
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirCartao('Primeiro');
   fireEvent.click(screen.getByRole('button', { name: 'Excluir cartão' }));
   let aviso = screen.getByRole('alertdialog');
@@ -209,7 +209,7 @@ it('CA-7: "Excluir" pede confirmação com o foco em "Cancelar"; "Cancelar" e Es
 
 it('CA-9: clique duplo e Enter duplo em "Salvar" enviam uma requisição só e criam um cartão só', async () => {
   const fetchMock = mockApi(undefined, (method) => (method === 'POST' ? pendente() : undefined));
-  render(<KanbanBoard />);
+  render(<KanbanBoard boardId={1} />);
   await abrirNovo('Feito');
   digitar(campoTitulo(), 'Único');
   const botao = screen.getByRole('button', { name: 'Salvar' });

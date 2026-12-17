@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import type { KanbanBoard, KanbanCard, KanbanLane } from '@lista-tarefas/contracts';
 import { patchCard, postCard, RejectedError, removeCard } from './kanban-api';
-import { BOARD_KEY } from './use-board';
+import { boardKey, refreshProjects } from './query-keys';
 
 export type CardValues = { title: string; description: string };
 export type CardResult = { ok: true } | { ok: false; message: string };
@@ -14,17 +14,18 @@ export function failed(verb: string, title: string, error: unknown): CardResult 
 }
 
 /** Criar, editar e excluir cartão de forma otimista; se o servidor recusar, o quadro volta ao que era. */
-export function useCardActions() {
+export function useCardActions(boardId: number) {
   const client = useQueryClient();
+  const boardQueryKey = boardKey(boardId);
   const tempId = useRef(0);
 
   async function edit(change: (lanes: KanbanLane[]) => KanbanLane[]) {
-    await client.cancelQueries({ queryKey: BOARD_KEY });
-    client.setQueryData<KanbanBoard>(BOARD_KEY, (board) => board && { lanes: change(board.lanes) });
+    await client.cancelQueries({ queryKey: boardQueryKey });
+    client.setQueryData<KanbanBoard>(boardQueryKey, (board) => board && { lanes: change(board.lanes) });
   }
   const mapCard = (lanes: KanbanLane[], id: number, map: (card: KanbanCard) => KanbanCard) =>
     lanes.map((lane) => ({ ...lane, cards: lane.cards.map((card) => (card.id === id ? map(card) : card)) }));
-  const findCard = (id: number) => client.getQueryData<KanbanBoard>(BOARD_KEY)?.lanes
+  const findCard = (id: number) => client.getQueryData<KanbanBoard>(boardQueryKey)?.lanes
     .flatMap((lane, laneIndex) => lane.cards.map((card, index) => ({ card, laneIndex, laneId: lane.id, index })))
     .find((found) => found.card.id === id);
 
@@ -35,6 +36,7 @@ export function useCardActions() {
       await edit((lanes) => lanes.map((lane) => (lane.id === laneId ? { ...lane, cards: [...lane.cards, temp] } : lane)));
       const created = await postCard(laneId, { title: values.title, ...(values.description ? { description: values.description } : {}) });
       await edit((lanes) => mapCard(lanes, id, (card) => ({ ...card, id: created.id, title: created.title, ...(created.description ? { description: created.description } : {}) })));
+      refreshProjects(client);
       return { ok: true };
     } catch (error) {
       await edit((lanes) => lanes.map((lane) => ({ ...lane, cards: lane.cards.filter((card) => card.id !== id) })));
@@ -75,6 +77,7 @@ export function useCardActions() {
     try {
       await edit((lanes) => lanes.map((lane) => ({ ...lane, cards: lane.cards.filter((card) => card.id !== id) })));
       await removeCard(id);
+      refreshProjects(client);
       return { ok: true };
     } catch (error) {
       await edit((lanes) => lanes.map((lane) => {
