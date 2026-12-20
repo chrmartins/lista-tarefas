@@ -41,6 +41,10 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - Foco no título depois de navegar: o cabeçalho remonta do carregando para o carregado. Espere o destino montar (`findBy`/`waitFor`) antes de conferir o foco, senão o teste lê o elemento velho.
 - Asserção de URL com `\d+` prova que é um id, não qual: para provar o projeto, confira também o título ou o nome do item.
 - Para contraste, foco e estados marcados em teste, siga a skill `acessibilidade`.
+- Rota com sessão (TESTE-20): no teste HTTP, `iniciarComSessao(app)` (`apps/api/test/support/auth.ts`) entra no lugar de `app.init()`. Limpar contas é `TRUNCATE "Session", "User" … CASCADE` (`scripts/test-db.mjs`): as tarefas apontam para a conta, e sem `CASCADE` o `TRUNCATE` falha.
+- E2E que precisa de conta: importe `test` de `apps/e2e/tests/conta.ts`, que cria conta nova para o teste. Sem isso o proxy manda para `/entrar`.
+- Formulário que foca campo com `setFocus` do react-hook-form: o foco vem num `setTimeout`, então espere com `waitFor` (`apps/web/src/domains/conta/formularios.test.tsx`).
+- Ao provar um teste com uma versão quebrada do web, apague `apps/web/.next` e `.turbo` depois: o Turbo restaura o cache por cima e sobram CSS da versão quebrada, com falhas de e2e em telas sem relação.
 
 ## Referências e exemplo
 

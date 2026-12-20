@@ -53,24 +53,24 @@ export function parseId(raw: string, message = INVALID_LANE_ID_MESSAGE): number 
 export class KanbanService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getBoardOf(rawId: string): Promise<KanbanBoard> {
+  async getBoardOf(userId: number, rawId: string): Promise<KanbanBoard> {
     const id = parseId(rawId);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      if (!(await tx.board.findUnique({ where: { id }, select: { id: true } }))) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
+      if (!(await tx.board.findFirst({ where: { id, userId }, select: { id: true } }))) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
       return this.readBoard(tx, id);
     });
   }
 
-  async createLaneIn(rawBoardId: string, body: unknown): Promise<LaneSummary> {
+  async createLaneIn(userId: number, rawBoardId: string, body: unknown): Promise<LaneSummary> {
     const boardId = parseId(rawBoardId);
     const parsed = createLaneSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(INVALID_LANE_NAME_MESSAGE);
     if (boardId > MAX_DATABASE_ID) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      if (!(await tx.board.findUnique({ where: { id: boardId }, select: { id: true } }))) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
+      if (!(await tx.board.findFirst({ where: { id: boardId, userId }, select: { id: true } }))) throw new NotFoundException(PROJECT_NOT_FOUND_MESSAGE);
       return this.addLane(tx, boardId, parsed.data.name);
     });
   }
@@ -82,27 +82,27 @@ export class KanbanService {
     return { id: lane.id, name: lane.name };
   }
 
-  async renameLane(rawId: string, body: unknown): Promise<LaneSummary> {
+  async renameLane(userId: number, rawId: string, body: unknown): Promise<LaneSummary> {
     const id = parseId(rawId);
     const parsed = renameLaneSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(INVALID_LANE_NAME_MESSAGE);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(LANE_NOT_FOUND);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const { count } = await tx.lane.updateMany({ where: { id }, data: { name: parsed.data.name } });
+      const { count } = await tx.lane.updateMany({ where: { id, board: { userId } }, data: { name: parsed.data.name } });
       if (count === 0) throw new NotFoundException(LANE_NOT_FOUND);
       return { id, name: parsed.data.name };
     });
   }
 
-  async moveLane(rawId: string, body: unknown): Promise<KanbanBoard> {
+  async moveLane(userId: number, rawId: string, body: unknown): Promise<KanbanBoard> {
     const id = parseId(rawId);
     const parsed = moveLaneSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(INVALID_LANE_POSITION_MESSAGE);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(LANE_NOT_FOUND);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const boardId = await this.boardOfLane(tx, id);
+      const boardId = await this.boardOfLane(tx, userId, id);
       const lanes = await tx.lane.findMany({ where: { boardId }, orderBy: { position: 'asc' }, select: { id: true } });
       const from = lanes.findIndex((lane) => lane.id === id);
       if (parsed.data.position > lanes.length - 1) throw new BadRequestException(INVALID_LANE_POSITION_MESSAGE);
@@ -114,7 +114,7 @@ export class KanbanService {
     });
   }
 
-  async deleteLane(rawId: string, query: unknown): Promise<void> {
+  async deleteLane(userId: number, rawId: string, query: unknown): Promise<void> {
     const id = parseId(rawId);
     const raw = (typeof query === 'object' && query !== null ? query : {}) as Record<string, unknown>;
     if (raw.moveCardsTo !== undefined && (typeof raw.moveCardsTo !== 'string' || !/^\d+$/.test(raw.moveCardsTo))) {
@@ -126,12 +126,12 @@ export class KanbanService {
     if (id > MAX_DATABASE_ID) throw new NotFoundException(LANE_NOT_FOUND);
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const boardId = await this.boardOfLane(tx, id);
+      const boardId = await this.boardOfLane(tx, userId, id);
       const lanes = await tx.lane.findMany({ where: { boardId }, orderBy: { position: 'asc' }, select: { id: true } });
       if (target !== undefined && target === id) throw new BadRequestException(INVALID_MOVE_CARDS_TO_MESSAGE);
       if (target !== undefined && !lanes.some((lane) => lane.id === target)) {
-        // Raia de outro projeto é recusada; raia que não existe continua 404.
-        if (target <= MAX_DATABASE_ID && (await tx.lane.findUnique({ where: { id: target }, select: { id: true } }))) {
+        // Raia de outro projeto da conta é recusada; a que não existe ou é de outra conta dá 404.
+        if (target <= MAX_DATABASE_ID && (await this.ownedLane(tx, userId, target))) {
           throw new BadRequestException(INVALID_MOVE_CARDS_TO_MESSAGE);
         }
         throw new NotFoundException(LANE_NOT_FOUND);
@@ -150,21 +150,21 @@ export class KanbanService {
     });
   }
 
-  async createCard(rawLaneId: string, body: unknown): Promise<KanbanCardSummary> {
+  async createCard(userId: number, rawLaneId: string, body: unknown): Promise<KanbanCardSummary> {
     const laneId = parseId(rawLaneId);
     const parsed = createCardSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(cardFieldMessage(parsed.error.issues[0]?.path[0]));
     if (laneId > MAX_DATABASE_ID) throw new NotFoundException(LANE_NOT_FOUND);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      if (!(await tx.lane.findUnique({ where: { id: laneId }, select: { id: true } }))) throw new NotFoundException(LANE_NOT_FOUND);
+      if (!(await this.ownedLane(tx, userId, laneId))) throw new NotFoundException(LANE_NOT_FOUND);
       const position = await tx.card.count({ where: { laneId } });
       const card = await tx.card.create({ data: { laneId, position, title: parsed.data.title, description: parsed.data.description ?? null } });
       return cardSummary(card);
     });
   }
 
-  async updateCard(rawId: string, body: unknown): Promise<KanbanCardSummary> {
+  async updateCard(userId: number, rawId: string, body: unknown): Promise<KanbanCardSummary> {
     const id = parseId(rawId);
     const parsed = updateCardSchema.safeParse(body);
     if (!parsed.success) {
@@ -175,7 +175,7 @@ export class KanbanService {
     const { title, description } = parsed.data;
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      if (!(await tx.card.findUnique({ where: { id }, select: { id: true } }))) throw new NotFoundException(CARD_NOT_FOUND);
+      if (!(await tx.card.findFirst({ where: { id, lane: { board: { userId } } }, select: { id: true } }))) throw new NotFoundException(CARD_NOT_FOUND);
       const card = await tx.card.update({
         where: { id },
         data: { ...(title !== undefined ? { title } : {}), ...(description !== undefined ? { description: description === '' ? null : description } : {}) },
@@ -184,19 +184,19 @@ export class KanbanService {
     });
   }
 
-  async deleteCard(rawId: string): Promise<void> {
+  async deleteCard(userId: number, rawId: string): Promise<void> {
     const id = parseId(rawId);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(CARD_NOT_FOUND);
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const card = await tx.card.findUnique({ where: { id }, select: { laneId: true } });
+      const card = await tx.card.findFirst({ where: { id, lane: { board: { userId } } }, select: { laneId: true } });
       if (!card) throw new NotFoundException(CARD_NOT_FOUND);
       await tx.card.delete({ where: { id } });
       await this.renumberCards(tx, card.laneId, await this.cardIds(tx, card.laneId));
     });
   }
 
-  async moveCard(rawId: string, body: unknown): Promise<KanbanCardSummary> {
+  async moveCard(userId: number, rawId: string, body: unknown): Promise<KanbanCardSummary> {
     const id = parseId(rawId);
     const parsed = moveCardSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(INVALID_CARD_MOVE_MESSAGE);
@@ -204,9 +204,9 @@ export class KanbanService {
     const { laneId, position } = parsed.data;
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const card = await tx.card.findUnique({ where: { id }, select: { laneId: true, lane: { select: { boardId: true } } } });
+      const card = await tx.card.findFirst({ where: { id, lane: { board: { userId } } }, select: { laneId: true, lane: { select: { boardId: true } } } });
       if (!card) throw new NotFoundException(CARD_NOT_FOUND);
-      const lane = laneId > MAX_DATABASE_ID ? null : await tx.lane.findUnique({ where: { id: laneId }, select: { boardId: true } });
+      const lane = laneId > MAX_DATABASE_ID ? null : await this.ownedLane(tx, userId, laneId);
       if (!lane) throw new NotFoundException(LANE_NOT_FOUND);
       if (lane.boardId !== card.lane.boardId) throw new BadRequestException(INVALID_CARD_MOVE_MESSAGE);
       const target = (await this.cardIds(tx, laneId)).filter((cardId) => cardId !== id);
@@ -223,8 +223,13 @@ export class KanbanService {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${BOARD_LOCK_KEY})`;
   }
 
-  private async boardOfLane(tx: Tx, laneId: number): Promise<number> {
-    const lane = await tx.lane.findUnique({ where: { id: laneId }, select: { boardId: true } });
+  /** A raia, só se o projeto dela for da conta: a de outra conta é como se não existisse. */
+  private ownedLane(tx: Tx, userId: number, laneId: number) {
+    return tx.lane.findFirst({ where: { id: laneId, board: { userId } }, select: { boardId: true } });
+  }
+
+  private async boardOfLane(tx: Tx, userId: number, laneId: number): Promise<number> {
+    const lane = await this.ownedLane(tx, userId, laneId);
     if (!lane) throw new NotFoundException(LANE_NOT_FOUND);
     return lane.boardId;
   }

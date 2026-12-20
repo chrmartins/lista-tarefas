@@ -103,6 +103,19 @@ export async function truncateNotes(url) {
   }
 }
 
+/** Esvazia contas e sessões e volta os ids para 1. */
+export async function truncateContas(url) {
+  assertTestDatabase(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    // CASCADE: as tarefas apontam para a conta.
+    await client.query('TRUNCATE "Session", "User" RESTART IDENTITY CASCADE');
+  } finally {
+    await client.end();
+  }
+}
+
 /** Prepara o banco: cria, migra e, no `e2e`, esvazia as tabelas. */
 export async function prepareTestDatabase(kind) {
   const url = testDatabaseUrl(kind);
@@ -112,6 +125,7 @@ export async function prepareTestDatabase(kind) {
     await truncateTodos(url);
     await truncateKanban(url);
     await truncateNotes(url);
+    await truncateContas(url);
   }
   return url;
 }

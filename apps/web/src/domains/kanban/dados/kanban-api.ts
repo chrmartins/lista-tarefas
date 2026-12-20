@@ -1,4 +1,5 @@
 import type { CreateCardInput, KanbanBoard, KanbanCard, KanbanCardSummary, KanbanLane, KanbanProject, UpdateCardInput } from '@lista-tarefas/contracts';
+import { apiFetch } from '@/lib/api-fetch';
 
 export const KANBAN_URL = '/api/kanban';
 export const LOAD_ERROR = 'Não foi possível carregar o quadro.';
@@ -30,7 +31,7 @@ function isLane(value: unknown): value is KanbanLane {
 export class ProjectNotFoundError extends Error {}
 
 export async function fetchBoard(boardId: number, signal: AbortSignal): Promise<KanbanBoard> {
-  const response = await fetch(`${KANBAN_URL}/boards/${boardId}`, { signal, cache: 'no-store' });
+  const response = await apiFetch(`${KANBAN_URL}/boards/${boardId}`, { signal, cache: 'no-store' });
   if (response.status === 404) throw new ProjectNotFoundError(LOAD_ERROR);
   if (!response.ok) throw new Error(LOAD_ERROR);
   const body: unknown = await response.json();
@@ -49,7 +50,7 @@ function isProject(value: unknown): value is KanbanProject {
 
 /** Os projetos na ordem de criação, com a contagem de cartões de cada um. */
 export async function fetchProjects(signal: AbortSignal): Promise<KanbanProject[]> {
-  const response = await fetch(`${KANBAN_URL}/boards`, { signal, cache: 'no-store' });
+  const response = await apiFetch(`${KANBAN_URL}/boards`, { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(PROJECTS_LOAD_ERROR);
   const body: unknown = await response.json();
   if (!Array.isArray(body) || !body.every(isProject)) throw new Error(PROJECTS_LOAD_ERROR);
@@ -77,7 +78,7 @@ async function failure(response: Response, fallback: string): Promise<Error> {
 
 /** Cria a raia no fim do quadro e devolve a que o servidor guardou. */
 export async function postLane(boardId: number, name: string): Promise<{ id: number; name: string }> {
-  const response = await fetch(`${KANBAN_URL}/boards/${boardId}/lanes`, {
+  const response = await apiFetch(`${KANBAN_URL}/boards/${boardId}/lanes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -99,7 +100,7 @@ function isSummary(value: unknown): value is KanbanCardSummary {
 }
 
 async function sendCard(url: string, method: 'POST' | 'PATCH', input: CreateCardInput | UpdateCardInput): Promise<KanbanCardSummary> {
-  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+  const response = await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
   if (!response.ok) throw await failure(response, CARD_ERROR);
   const body: unknown = await response.json();
   if (!isSummary(body)) throw new Error(CARD_ERROR);
@@ -117,13 +118,13 @@ export function patchCard(id: number, input: UpdateCardInput): Promise<KanbanCar
 }
 
 export async function removeCard(id: number): Promise<void> {
-  const response = await fetch(`${KANBAN_URL}/cards/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${KANBAN_URL}/cards/${id}`, { method: 'DELETE' });
   if (!response.ok) throw await failure(response, CARD_ERROR);
 }
 
 /** Move o cartão para a posição (índice depois de tirá-lo do lugar de antes) da raia. */
 export async function postMove(id: number, laneId: number, position: number): Promise<void> {
-  const response = await fetch(`${KANBAN_URL}/cards/${id}/move`, {
+  const response = await apiFetch(`${KANBAN_URL}/cards/${id}/move`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ laneId, position }),
@@ -135,7 +136,7 @@ const LANE_ERROR = 'Não foi possível salvar a raia.';
 
 /** Renomeia a raia (o servidor apara e valida o nome). */
 export async function patchLane(id: number, name: string): Promise<void> {
-  const response = await fetch(`${KANBAN_URL}/lanes/${id}`, {
+  const response = await apiFetch(`${KANBAN_URL}/lanes/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -145,7 +146,7 @@ export async function patchLane(id: number, name: string): Promise<void> {
 
 /** Põe a raia na posição (índice final) do quadro. */
 export async function postMoveLane(id: number, position: number): Promise<void> {
-  const response = await fetch(`${KANBAN_URL}/lanes/${id}/move`, {
+  const response = await apiFetch(`${KANBAN_URL}/lanes/${id}/move`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ position }),
@@ -156,7 +157,7 @@ export async function postMoveLane(id: number, position: number): Promise<void> 
 /** Apaga a raia; com cartões, `moveCardsTo` diz para onde eles vão (o servidor recusa sem isso). */
 export async function removeLane(id: number, moveCardsTo?: number): Promise<void> {
   const query = moveCardsTo === undefined ? '' : `?moveCardsTo=${moveCardsTo}`;
-  const response = await fetch(`${KANBAN_URL}/lanes/${id}${query}`, { method: 'DELETE' });
+  const response = await apiFetch(`${KANBAN_URL}/lanes/${id}${query}`, { method: 'DELETE' });
   if (!response.ok) throw await failure(response, LANE_ERROR);
 }
 
@@ -165,7 +166,7 @@ export const RENAME_PROJECT_ERROR = 'Não foi possível renomear o projeto. Tent
 export const DELETE_PROJECT_ERROR = 'Não foi possível excluir o projeto. Tente novamente.';
 
 async function sendProject(url: string, method: 'POST' | 'PATCH', name: string, fallback: string): Promise<KanbanProject> {
-  const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  const response = await apiFetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
   if (!response.ok) throw await failure(response, fallback);
   const body: unknown = await response.json();
   if (!isProject(body)) throw new Error(fallback);
@@ -184,6 +185,6 @@ export function patchProject(id: number, name: string): Promise<KanbanProject> {
 
 /** Exclui o projeto com as raias e os cartões. */
 export async function removeProject(id: number): Promise<void> {
-  const response = await fetch(`${KANBAN_URL}/boards/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${KANBAN_URL}/boards/${id}`, { method: 'DELETE' });
   if (!response.ok) throw await failure(response, DELETE_PROJECT_ERROR);
 }

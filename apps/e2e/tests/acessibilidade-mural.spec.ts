@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // Contraste do Mural nos dois temas, medido contra o fundo sólido real (razão, nunca a cor exata).
 

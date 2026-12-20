@@ -1,5 +1,6 @@
-import { ArgumentsHost, Catch, ServiceUnavailableException } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, Catch, ServiceUnavailableException } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
+import { hidesParserMessage, INVALID_BODY_MESSAGE } from '../auth/corpo-invalido.js';
 
 export const DATABASE_UNAVAILABLE_MESSAGE = 'Banco de dados indisponível';
 
@@ -29,6 +30,10 @@ export class DatabaseUnavailableFilter extends BaseExceptionFilter {
   override catch(exception: unknown, host: ArgumentsHost): void {
     if (isDatabaseConnectionError(exception)) {
       super.catch(new ServiceUnavailableException(DATABASE_UNAVAILABLE_MESSAGE), host);
+      return;
+    }
+    if (hidesParserMessage(exception, host)) {
+      super.catch(new BadRequestException(INVALID_BODY_MESSAGE), host);
       return;
     }
     super.catch(exception, host);

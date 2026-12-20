@@ -5,6 +5,7 @@ import type { KanbanBoard, KanbanCardSummary } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { iniciarComSessao } from './support/auth.js';
 import { resetKanban } from './support/db.js';
 
 const TITLE_ERROR = { statusCode: 400, message: 'title é obrigatório e deve ter de 1 a 200 caracteres', error: 'Bad Request' };
@@ -20,7 +21,7 @@ describe('/api/kanban (cartões)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await iniciarComSessao(app);
     prisma = app.get(PrismaService);
     boardId = ((await request(app.getHttpServer()).post('/api/kanban/boards').send({ name: 'Projeto' }).expect(201)).body as { id: number }).id;
   });

@@ -52,21 +52,21 @@ const ORDER = [{ position: 'asc' }, { id: 'asc' }] satisfies Prisma.NoteOrderByW
 export class NotesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(): Promise<Note[]> {
-    return (await this.prisma.note.findMany({ where: { deletedAt: null }, orderBy: ORDER })).map(toNote);
+  async findAll(userId: number): Promise<Note[]> {
+    return (await this.prisma.note.findMany({ where: { userId, deletedAt: null }, orderBy: ORDER })).map(toNote);
   }
 
-  async create(body: unknown): Promise<Note> {
+  async create(userId: number, body: unknown): Promise<Note> {
     const parsed = createNoteSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(fieldMessage(parsed.error.issues, INVALID_NOTE_UPDATE_MESSAGE));
     const { position, ...data } = parsed.data;
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const ids = await this.activeIds(tx);
+      const ids = await this.activeIds(tx, userId);
       const index = position ?? ids.length;
       if (index > ids.length) throw new BadRequestException(INVALID_NOTE_POSITION_MESSAGE);
       // Do service, não do relógio do banco (a VM do Docker pode divergir).
-      const row = await tx.note.create({ data: { ...data, z: (await this.maxZ(tx)) + 1, position: index, createdAt: new Date() } });
+      const row = await tx.note.create({ data: { ...data, userId, z: (await this.maxZ(tx, userId)) + 1, position: index, createdAt: new Date() } });
       ids.splice(index, 0, row.id);
       await this.renumber(tx, ids);
       await this.purgeExpired(tx);
@@ -74,7 +74,7 @@ export class NotesService {
     });
   }
 
-  async update(rawId: string, body: unknown): Promise<Note> {
+  async update(userId: number, rawId: string, body: unknown): Promise<Note> {
     const id = parseId(rawId);
     const parsed = updateNoteSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(fieldMessage(parsed.error.issues, INVALID_NOTE_UPDATE_MESSAGE));
@@ -83,11 +83,11 @@ export class NotesService {
     const raises = front === true || ['x', 'y', 'width', 'height'].some((key) => key in fields);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const current = await tx.note.findFirst({ where: { id, deletedAt: null }, select: { z: true } });
+      const current = await tx.note.findFirst({ where: { id, userId, deletedAt: null }, select: { z: true } });
       if (!current) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
       const data: Prisma.NoteUpdateInput = { ...fields };
       if (raises) {
-        const top = await this.maxZ(tx, id);
+        const top = await this.maxZ(tx, userId, id);
         if (current.z <= top) data.z = top + 1;
       }
       const row = await tx.note.update({ where: { id }, data });
@@ -96,14 +96,14 @@ export class NotesService {
     });
   }
 
-  async move(rawId: string, body: unknown): Promise<Note[]> {
+  async move(userId: number, rawId: string, body: unknown): Promise<Note[]> {
     const id = parseId(rawId);
     const parsed = moveNoteSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(INVALID_NOTE_POSITION_MESSAGE);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const ids = await this.activeIds(tx);
+      const ids = await this.activeIds(tx, userId);
       const from = ids.indexOf(id);
       if (from === -1) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
       if (parsed.data.position > ids.length - 1) throw new BadRequestException(INVALID_NOTE_POSITION_MESSAGE);
@@ -111,28 +111,28 @@ export class NotesService {
       ids.splice(parsed.data.position, 0, id);
       await this.renumber(tx, ids);
       await this.purgeExpired(tx);
-      return (await tx.note.findMany({ where: { deletedAt: null }, orderBy: ORDER })).map(toNote);
+      return (await tx.note.findMany({ where: { userId, deletedAt: null }, orderBy: ORDER })).map(toNote);
     });
   }
 
-  async remove(rawId: string): Promise<void> {
+  async remove(userId: number, rawId: string): Promise<void> {
     const id = parseId(rawId);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
     await this.prisma.$transaction(async (tx) => {
       await this.lock(tx);
-      const { count } = await tx.note.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
+      const { count } = await tx.note.updateMany({ where: { id, userId, deletedAt: null }, data: { deletedAt: new Date() } });
       if (count === 0) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
       await this.purgeExpired(tx);
     });
   }
 
-  async restore(rawId: string): Promise<Note> {
+  async restore(userId: number, rawId: string): Promise<Note> {
     const id = parseId(rawId);
     if (id > MAX_DATABASE_ID) throw new NotFoundException(NOTE_NOT_FOUND_MESSAGE);
     // O erro sai da transação como valor: lançar dentro dela desfaria a purga.
     const outcome = await this.prisma.$transaction(async (tx): Promise<NoteRow | 'missing' | 'active' | 'expired'> => {
       await this.lock(tx);
-      const row = await tx.note.findUnique({ where: { id } });
+      const row = await tx.note.findFirst({ where: { id, userId } });
       const limit = new Date(Date.now() - NOTE_RESTORE_WINDOW_MS);
       const result = !row ? 'missing' : row.deletedAt === null ? 'active' : row.deletedAt < limit ? 'expired'
         : await tx.note.update({ where: { id }, data: { deletedAt: null } });
@@ -150,14 +150,14 @@ export class NotesService {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${NOTES_LOCK_KEY})`;
   }
 
-  /** Maior camada entre todos os recados (excluídos inclusive, para o restaurado não empatar), fora `exceptId`. */
-  private async maxZ(tx: Tx, exceptId?: number): Promise<number> {
-    const { _max } = await tx.note.aggregate({ _max: { z: true }, ...(exceptId ? { where: { id: { not: exceptId } } } : {}) });
+  /** Maior camada entre os recados da conta (excluídos inclusive, para o restaurado não empatar), fora `exceptId`. */
+  private async maxZ(tx: Tx, userId: number, exceptId?: number): Promise<number> {
+    const { _max } = await tx.note.aggregate({ _max: { z: true }, where: { userId, ...(exceptId ? { id: { not: exceptId } } : {}) } });
     return _max.z ?? 0;
   }
 
-  private async activeIds(tx: Tx): Promise<number[]> {
-    return (await tx.note.findMany({ where: { deletedAt: null }, orderBy: ORDER, select: { id: true } })).map((row) => row.id);
+  private async activeIds(tx: Tx, userId: number): Promise<number[]> {
+    return (await tx.note.findMany({ where: { userId, deletedAt: null }, orderBy: ORDER, select: { id: true } })).map((row) => row.id);
   }
 
   /** Posições 0 a n-1 na ordem dada, só gravando o que mudou. */

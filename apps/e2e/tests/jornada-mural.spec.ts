@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 
 test.describe('Jornada: mural', () => {
   test('CA-1: menu lateral leva ao Mural sem recarregar; CA-5: os recados aparecem nos lugares salvos', async ({ page, request }) => {

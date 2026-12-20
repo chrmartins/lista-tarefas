@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
+import { test } from './conta.js';
 import type { Todo } from '@lista-tarefas/contracts';
 import { abrirMenu } from './menus.js';
 import { criarProjeto, quadroUrl } from './projetos.js';

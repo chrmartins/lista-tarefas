@@ -4,13 +4,14 @@ import request from 'supertest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { iniciarComSessao } from './support/auth.js';
 import { resetTodos } from './support/db.js';
 
 async function startApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
-  await app.init();
+  await iniciarComSessao(app);
   return app;
 }
 

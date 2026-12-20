@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 
 // Não depende da implementação das tarefas: roda no CI desde já e prova que a
 // infraestrutura (api + web + Playwright) está de pé.

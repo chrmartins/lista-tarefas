@@ -31,26 +31,27 @@ function toTodo(row: TodoRow): Todo {
   };
 }
 
+/** `userId` vem sempre da sessão: toda leitura e escrita se limita às tarefas dessa conta. */
 @Injectable()
 export class TodosService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(query: unknown = {}): Promise<Todo[]> {
+  async findAll(userId: number, query: unknown = {}): Promise<Todo[]> {
     if (typeof query !== 'object' || query === null) throw new BadRequestException('intervalo de datas inválido');
     const { from, to } = query as { from?: unknown; to?: unknown };
     if (from === undefined && to === undefined) {
-      return (await this.prisma.todo.findMany({ where: { deletedAt: null }, orderBy: { id: 'asc' } })).map(toTodo);
+      return (await this.prisma.todo.findMany({ where: { userId, deletedAt: null }, orderBy: { id: 'asc' } })).map(toTodo);
     }
     const parsed = todoDateRangeSchema.safeParse({ from, to });
     if (!parsed.success) throw new BadRequestException('intervalo de datas inválido');
     const rows = await this.prisma.todo.findMany({
-      where: { deletedAt: null, plannedDate: { gte: toDbDate(parsed.data.from), lte: toDbDate(parsed.data.to) } },
+      where: { userId, deletedAt: null, plannedDate: { gte: toDbDate(parsed.data.from), lte: toDbDate(parsed.data.to) } },
       orderBy: { id: 'asc' },
     });
     return rows.map(toTodo);
   }
 
-  async search(query: unknown = {}): Promise<TodoSearchResponse> {
+  async search(userId: number, query: unknown = {}): Promise<TodoSearchResponse> {
     const raw = (typeof query === 'object' && query !== null ? query : {}) as Record<string, unknown>;
     const parsed = todoSearchQuerySchema.safeParse(raw);
     if (!parsed.success) {
@@ -64,6 +65,7 @@ export class TodosService {
     // O texto é literal: escapa o caractere de escape e os curingas do LIKE.
     const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     const conditions: Prisma.Sql[] = [
+      Prisma.sql`"userId" = ${userId}`,
       Prisma.sql`"deletedAt" IS NULL`,
       Prisma.sql`(unaccent(lower("title")) LIKE unaccent(lower(${pattern})) OR unaccent(lower(coalesce("description", ''))) LIKE unaccent(lower(${pattern})))`,
     ];
@@ -78,7 +80,7 @@ export class TodosService {
     return { items: rows.map(toTodo), total: Number(count[0]?.total ?? 0) };
   }
 
-  async create(input: unknown): Promise<Todo> {
+  async create(userId: number, input: unknown): Promise<Todo> {
     const parsed = createTodoSchema.safeParse(input);
     if (!parsed.success) {
       if (!createTodoSchema.pick({ title: true }).safeParse(input).success) {
@@ -91,6 +93,7 @@ export class TodosService {
     }
     const row = await this.prisma.todo.create({
       data: {
+        userId,
         title: parsed.data.title,
         // Do service, não do relógio do banco (a VM do Docker pode divergir).
         createdAt: new Date(),
@@ -103,7 +106,7 @@ export class TodosService {
     return toTodo(row);
   }
 
-  async update(id: string, input: unknown): Promise<Todo> {
+  async update(userId: number, id: string, input: unknown): Promise<Todo> {
     const numericId = Number(id);
     if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
       throw new BadRequestException('id deve ser um inteiro positivo');
@@ -122,28 +125,28 @@ export class TodosService {
       ...(priority !== undefined ? { priority } : {}),
       ...(description !== undefined ? { description: description === '' ? null : description } : {}),
     };
-    const { count } = await this.prisma.todo.updateMany({ where: { id: numericId, deletedAt: null }, data });
+    const { count } = await this.prisma.todo.updateMany({ where: { id: numericId, userId, deletedAt: null }, data });
     if (count === 0) throw new NotFoundException('Tarefa não encontrada');
-    const row = await this.prisma.todo.findFirst({ where: { id: numericId, deletedAt: null } });
+    const row = await this.prisma.todo.findFirst({ where: { id: numericId, userId, deletedAt: null } });
     if (!row) throw new NotFoundException('Tarefa não encontrada');
     return toTodo(row);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(userId: number, id: string): Promise<void> {
     const numericId = Number(id);
     if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
       throw new BadRequestException('id deve ser um inteiro positivo');
     }
     if (numericId > MAX_DATABASE_ID) throw new NotFoundException('Tarefa não encontrada');
     const { count } = await this.prisma.todo.updateMany({
-      where: { id: numericId, deletedAt: null },
+      where: { id: numericId, userId, deletedAt: null },
       data: { deletedAt: new Date() },
     });
     if (count === 0) throw new NotFoundException('Tarefa não encontrada');
     await this.purgeExpired();
   }
 
-  async restore(id: string): Promise<Todo> {
+  async restore(userId: number, id: string): Promise<Todo> {
     const numericId = Number(id);
     if (!/^\d+$/.test(id) || !Number.isSafeInteger(numericId) || numericId <= 0) {
       throw new BadRequestException('id deve ser um inteiro positivo');
@@ -151,11 +154,11 @@ export class TodosService {
     if (numericId > MAX_DATABASE_ID) throw new NotFoundException('Tarefa não encontrada');
     const limit = new Date(Date.now() - RESTORE_WINDOW_MS);
     const { count } = await this.prisma.todo.updateMany({
-      where: { id: numericId, deletedAt: { not: null, gte: limit } },
+      where: { id: numericId, userId, deletedAt: { not: null, gte: limit } },
       data: { deletedAt: null },
     });
     if (count === 0) {
-      const row = await this.prisma.todo.findUnique({ where: { id: numericId } });
+      const row = await this.prisma.todo.findUnique({ where: { id: numericId, userId } });
       await this.purgeExpired();
       if (!row) throw new NotFoundException('Tarefa não encontrada');
       if (row.deletedAt === null) throw new ConflictException('A tarefa não está excluída.');
@@ -164,7 +167,7 @@ export class TodosService {
       throw new ConflictException('A tarefa não está excluída.');
     }
     await this.purgeExpired();
-    const restored = await this.prisma.todo.findUnique({ where: { id: numericId } });
+    const restored = await this.prisma.todo.findUnique({ where: { id: numericId, userId } });
     if (!restored) throw new NotFoundException('Tarefa não encontrada');
     return toTodo(restored);
   }

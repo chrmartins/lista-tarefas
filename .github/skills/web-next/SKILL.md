@@ -36,6 +36,8 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 - Rota dinâmica (`app/kanban/[id]/page.tsx`): a página é `async` de servidor, faz `const { id } = await params` e entrega o id a um componente cliente. Com `use(params)` na própria página cliente, o Next recarrega a página inteira ao clicar num link para ela (perde o estado).
 - Redirecionamento que depende da API (`/kanban` leva ao primeiro projeto) é feito no cliente, com `router.replace` depois que a consulta chega: o servidor do Next não enxerga a API no build, e enquanto espera mostra o carregando da tela de destino.
 - Lista de itens em outra área da tela (a lista de projetos na barra lateral) que muda a página: o foco pedido ao destino (título, campo) fica numa variável de módulo e é cumprido quando o destino monta, não no clique.
+- Sessão (TESTE-20): `apps/web/src/proxy.ts` (o nome que o Next 16 dá ao middleware; confira em `node_modules/next/dist/docs/`) manda sem cookie para `/entrar` e, com cookie, tira a pessoa de `/entrar` e `/cadastro`. É só conveniência: quem garante o acesso é a API.
+- 401 de qualquer chamada leva a `/entrar` num ponto só: `apiFetch` (`lib/api-fetch.ts`). Domínio não chama `fetch` direto (`estrutura.test.ts` confere).
 - A divisão do CSS (global, componente, domínio) e a ordem dos imports estão no `AGENTS.md`. Confira a cascata no `next build`: em `next dev` a ordem pode diferir.
 
 ## Referências e exemplo

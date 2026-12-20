@@ -72,3 +72,10 @@ O teste prova algo só se falhar sem a migração: rode-o antes de escrever o
   desenvolvimento) e rode o preparo de novo (`pnpm db:test:prepare <test|e2e>`):
   ele recria o banco e reaplica tudo. `scripts/test-db.mjs` só repassa a saída
   do Prisma no erro.
+- Pasta de migração criada vazia antes da primeira execução dos testes fica
+  registrada como aplicada no `lista_tarefas_test` (TESTE-20): apague esse
+  banco de teste e rode o preparo de novo, como no P3009.
+- Coluna de dono numa tabela com dados (TESTE-20): `userId` entrou como
+  opcional (`Int?`) porque o banco do dono tinha linhas e nenhuma conta. A
+  primeira conta criada herda as linhas sem dono, na mesma transação do
+  cadastro. Tornar `NOT NULL` vira card próprio, depois dessa herança.

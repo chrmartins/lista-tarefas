@@ -22,8 +22,12 @@ model Todo {
   priority    Priority @default(media)
   description String?  @db.Text
   deletedAt   DateTime? @db.Timestamptz(3)
+  /// Dona da tarefa. Nulo só no que é anterior às contas, até a primeira conta herdar.
+  userId      Int?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([plannedDate])
+  @@index([userId, plannedDate])
 }
 
 /// Cada Board é um projeto do Kanban.
@@ -32,6 +36,11 @@ model Board {
   name      String   @db.VarChar(50)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   lanes     Lane[]
+  /// Dona do projeto (raias e cartões vão junto). Nulo só no anterior às contas, até a primeira conta herdar.
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
 }
 
 model Lane {
@@ -79,6 +88,37 @@ model Note {
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
+  /// Dona do recado. Nulo só no que é anterior às contas, até a primeira conta herdar.
+  userId    Int?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([position])
+  @@index([userId, position])
+}
+
+/// Conta de uma pessoa. `email` é gravado já em minúsculas e sem espaços.
+model User {
+  id        Int       @id @default(autoincrement())
+  nome      String    @db.VarChar(60)
+  email     String    @unique @db.VarChar(254)
+  senhaHash String    @db.Text
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  gratisAte DateTime  @db.Timestamptz(3)
+  sessions  Session[]
+  todos     Todo[]
+  notes     Note[]
+  boards    Board[]
+}
+
+/// Sessão do navegador. Só o SHA-256 do token fica no banco.
+model Session {
+  id         Int      @id @default(autoincrement())
+  tokenHash  String   @unique @db.Char(64)
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime @db.Timestamptz(3)
+  lastUsedAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
 }

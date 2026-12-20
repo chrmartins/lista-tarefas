@@ -21,6 +21,15 @@ description: Ensina a adicionar endpoints e regras de domínio na API NestJS des
 - Unicidade de nome sem índice de expressão (TESTE-19, `projetos.service.ts`): o Prisma não representa `lower(name)` no schema, então a checagem vai no service, dentro da trava consultiva que já serializa as escritas, com `SELECT … WHERE lower("name") = lower(${name})` em SQL cru. Não use `mode: 'insensitive'`: vira ILIKE e `%` e `_` do nome viram curinga. O 409 vem do service, não do banco.
 - Exclusão lógica (TESTE-10): `DELETE` só grava `Todo.deletedAt`; toda leitura e escrita filtra `deletedAt: null` (inclusive o `PATCH`, que dá 404). `POST /api/todos/:id/restore` limpa a marca só dentro de `RESTORE_WINDOW_MS` (60 s, relógio do service) e usa `updateMany` condicional para duas chamadas simultâneas terem um só vencedor (404 inexistente/purgada, 409 não excluída, 410 prazo vencido). `purgeExpired()` apaga de vez as vencidas dentro de `remove`, `create` e `restore` (sem job agendado). Novas leituras devem filtrar `deletedAt: null`.
 
+## Sessão e dono dos dados (TESTE-20)
+
+- Toda rota exige sessão: `SessaoGuard` é global (`APP_GUARD` em `auth/auth.module.ts`). Rota que deve ficar aberta leva `@Publica()` (`auth/publica.ts`); hoje são só health, cadastro e entrar.
+- O service recebe o usuário com `@SessaoAtual()` e filtra pelo dono na própria busca (`findFirst({ where: { id, userId } })`). Recurso de outra conta responde 404 igual ao inexistente. Nunca aceite `userId` do corpo ou da consulta.
+- Id de raia ou de cartão vindo no corpo também é checado contra a conta (o 404 vale para ele).
+- Login e cadastro: o IP vem de `auth/ip-do-cliente.ts`, o único lugar que lê o `X-Forwarded-For`, pelo último valor (o acrescentado pela borda); o começo pode ser forjado.
+- Erro do parser de JSON cita o trecho recebido, que pode ter a senha: em `/api/auth/*` o filtro troca por mensagem fixa (`auth/corpo-invalido.ts`).
+- Banco fora com cookie dá 503, não 401, e não apaga o cookie (o 401 faria o navegador sair à toa).
+
 ## Referências e exemplo
 
 - Controller: `apps/api/src/todos/todos.controller.ts`

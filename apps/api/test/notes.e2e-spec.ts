@@ -5,6 +5,7 @@ import type { Note } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { iniciarComSessao } from './support/auth.js';
 import { resetNotes } from './support/db.js';
 
 const bad = (message: string) => ({ statusCode: 400, message, error: 'Bad Request' });
@@ -24,7 +25,7 @@ describe('/api/notes', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await iniciarComSessao(app);
     prisma = app.get(PrismaService);
   });
 

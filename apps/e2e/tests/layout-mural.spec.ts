@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // O que só o navegador prova no Mural: o recado encostado no mural estreito, o painel que cresce e o texto cortado.
 

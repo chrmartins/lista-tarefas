@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // O que só o navegador prova (CA-11 da spec 07): item desabilitado dos menus ⋯ do quadro parece desabilitado,
 // sem prender cor exata: cor diferente da do item ativo, cursor not-allowed e contraste >= 3:1 sobre o painel.

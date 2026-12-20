@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
 
 // O que só o navegador prova no layout: barra lateral no desktop e gaveta no celular.

@@ -1,4 +1,5 @@
 import { plannedDateSchema, todoPrioritySchema, type CreateTodoInput, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
+import { apiFetch } from '@/lib/api-fetch';
 
 export const TODOS_URL = '/api/todos';
 export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
@@ -51,7 +52,7 @@ export async function fetchTodosBody(signal: AbortSignal, from?: string, to?: st
     let retryable = true;
     try {
       const url = from && to ? `${TODOS_URL}?from=${from}&to=${to}` : TODOS_URL;
-      const response = await fetch(url, { signal, cache: 'no-store' });
+      const response = await apiFetch(url, { signal, cache: 'no-store' });
       retryable = response.status >= 500;
       if (!response.ok) throw new Error(LOAD_ERROR);
       retryable = false;
@@ -88,7 +89,7 @@ async function readErrorMessage(response: Response, fallback = SUBMIT_ERROR): Pr
 export class SubmitResponseError extends Error {}
 
 export async function postTodo(input: CreateTodoInput): Promise<Todo> {
-  const response = await fetch(TODOS_URL, {
+  const response = await apiFetch(TODOS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -101,7 +102,7 @@ export async function postTodo(input: CreateTodoInput): Promise<Todo> {
 
 /** 404 conta como sucesso: a tarefa já não existe. */
 export async function deleteTodoRequest(id: number): Promise<void> {
-  const response = await fetch(`${TODOS_URL}/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${TODOS_URL}/${id}`, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) throw new SubmitResponseError(await readErrorMessage(response, DELETE_ERROR));
 }
 
@@ -109,7 +110,7 @@ export async function deleteTodoRequest(id: number): Promise<void> {
 export class RestoreRejectedError extends Error {}
 
 export async function restoreTodoRequest(id: number): Promise<Todo> {
-  const response = await fetch(`${TODOS_URL}/${id}/restore`, { method: 'POST' });
+  const response = await apiFetch(`${TODOS_URL}/${id}/restore`, { method: 'POST' });
   if (!response.ok) {
     const message = await readErrorMessage(response, RESTORE_ERROR);
     if (response.status >= 400 && response.status < 500) throw new RestoreRejectedError(message);
@@ -121,7 +122,7 @@ export async function restoreTodoRequest(id: number): Promise<Todo> {
 }
 
 export async function patchTodo({ id, input }: { id: number; input: UpdateTodoInput }): Promise<Todo> {
-  const response = await fetch(`${TODOS_URL}/${id}`, {
+  const response = await apiFetch(`${TODOS_URL}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),

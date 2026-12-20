@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './conta.js';
 import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
 
 // O que só o navegador prova: o painel dos menus ⋯ do quadro aparece inteiro, sem ser cortado pela faixa que rola.

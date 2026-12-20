@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // Alvos de toque (DESIGN.md): medidos pela caixa (boundingBox), nunca pelo estilo computado.
 // No toque (pointer: coarse): Detalhes >= 32 px e botões do painel >= 36 px. No mouse, só o piso de 24 px.

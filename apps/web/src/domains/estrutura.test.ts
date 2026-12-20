@@ -131,6 +131,14 @@ export function violacoesDeFronteira(arquivos: Arquivo[]): string[] {
   return violacoes;
 }
 
+describe('chamadas à API', () => {
+  it('CA-5: nenhum arquivo de domains/ chama fetch direto (só o apiFetch trata o 401)', () => {
+    const fontes = filesIn('domains').filter(isSource);
+    expect(fontes.length).toBeGreaterThan(0);
+    expect(fontes.filter((file) => /\bfetch\s*\(/.test(read(file)))).toEqual([]);
+  });
+});
+
 describe('fronteira entre domínios', () => {
   it('CA-5: app/ importa de domínios só pelo index.ts', () => {
     const appFiles = filesIn('app').filter(isSource);
