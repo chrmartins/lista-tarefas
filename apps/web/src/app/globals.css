@@ -303,9 +303,14 @@ input:focus-visible {
   height: calc(100dvh - var(--app-header-h));
   box-sizing: border-box;
   overflow-y: auto;
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-1);
+}
+
+/* Em coluna, os itens não encolhem quando a lista de projetos passa da altura: a barra rola. */
+.app-sidebar > * {
+  flex-shrink: 0;
 }
 
 .app-nav-link {
@@ -484,6 +489,7 @@ input:focus-visible {
     height: auto;
     width: min(18rem, 85vw);
     padding-top: max(var(--space-4), env(safe-area-inset-top, 0px));
+    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
     border-radius: 0;
     overflow-y: auto;
     transition: transform var(--duration-normal), visibility 0s linear var(--duration-normal);

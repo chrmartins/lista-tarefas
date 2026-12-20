@@ -1,4 +1,5 @@
 import { NOTE_COLORS, type CreateNoteInput, type Note, type UpdateNoteInput } from '@lista-tarefas/contracts';
+import { apiFetch } from '@/lib/api-fetch';
 
 export const NOTES_URL = '/api/notes';
 export const LOAD_ERROR = 'Não foi possível carregar o mural.';
@@ -23,7 +24,7 @@ function isNote(value: unknown): value is Note {
 
 /** Os recados ativos, na ordem da grade (`position`); corpo que não é uma lista de recados vira erro de carga. */
 export async function fetchNotes(signal: AbortSignal): Promise<Note[]> {
-  const response = await fetch(NOTES_URL, { signal, cache: 'no-store' });
+  const response = await apiFetch(NOTES_URL, { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(LOAD_ERROR);
   const body: unknown = await response.json().catch(() => null);
   if (!Array.isArray(body) || !body.every(isNote)) throw new Error(LOAD_ERROR);
@@ -52,7 +53,7 @@ async function failure(response: Response): Promise<Error> {
 }
 
 async function send(url: string, method: 'POST' | 'PATCH', body?: unknown): Promise<Note> {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     method,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
@@ -74,7 +75,7 @@ export function patchNote(id: number, input: UpdateNoteInput): Promise<Note> {
 
 /** Exclui o recado (o servidor guarda por 60 s para o Desfazer). */
 export async function deleteNote(id: number): Promise<void> {
-  const response = await fetch(`${NOTES_URL}/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${NOTES_URL}/${id}`, { method: 'DELETE' });
   if (!response.ok) throw await failure(response);
 }
 
@@ -85,7 +86,7 @@ export function restoreNote(id: number): Promise<Note> {
 
 /** Põe o recado na posição da grade (o servidor renumera os outros); a resposta, a lista nova, não é usada. */
 export async function postMove(id: number, position: number): Promise<void> {
-  const response = await fetch(`${NOTES_URL}/${id}/move`, {
+  const response = await apiFetch(`${NOTES_URL}/${id}/move`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ position }),

@@ -76,6 +76,8 @@ export function MenuButton({ label, accessibleLabel, className, floating, onOpen
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
         event.stopPropagation();
+        // No Next a raiz do React é o `document`: quem também escuta lá (a gaveta) só sabe pelo `preventDefault`.
+        event.preventDefault();
         close();
       }}
     >

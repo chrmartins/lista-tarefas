@@ -275,4 +275,156 @@ describe('migrações (TESTE-8)', () => {
       await admin.end();
     }
   }, 60_000);
+
+  it('TESTE-20: aplicar a migração das contas mantém as linhas existentes, cria só User e Session e o migrate diff é vazio', async () => {
+    const name7 = `lista_tarefas_migracoes_contas_${Date.now()}_test`;
+    const url7 = withDatabase(testDatabaseUrl('test'), name7);
+    await ensureDatabase(url7);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_contas'));
+      expect(last, 'migração *_contas').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url7 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "description") VALUES ('antiga', '2026-01-01', 'detalhe')`);
+        const board = (await old.query(`INSERT INTO "Board" ("name") VALUES ('Projeto') RETURNING "id"`)).rows[0] as { id: number };
+        const lane = (await old.query(`INSERT INTO "Lane" ("boardId", "name", "position") VALUES ($1, 'A fazer', 0) RETURNING "id"`, [board.id])).rows[0] as { id: number };
+        await old.query(`INSERT INTO "Card" ("laneId", "title", "position") VALUES ($1, 'Cartão', 0)`, [lane.id]);
+        await old.query(`INSERT INTO "Note" ("text", "x", "y", "width", "height", "z", "position", "updatedAt") VALUES ('recado', 0, 0, 14, 14, 1, 0, now())`);
+        const tables = async () => (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+          .map((row: { table_name: string }) => row.table_name);
+        const snapshot = async () => {
+          const result: Record<string, unknown> = {};
+          for (const table of ['Todo', 'Board', 'Lane', 'Card', 'Note']) {
+            result[table] = (await old.query(`SELECT * FROM "${table}" ORDER BY "id"`)).rows;
+          }
+          return result;
+        };
+        const tablesBefore = await tables();
+        const rowsBefore = await snapshot();
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        expect(await snapshot()).toEqual(rowsBefore);
+        expect((await tables()).filter((t: string) => !tablesBefore.includes(t)).sort()).toEqual(['Session', 'User']);
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url7 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url7);
+      const admin = new pg.Client({ connectionString: withDatabase(url7, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name7)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
+
+  it.each([0, 2])('CA-7: aplicar a migração do dono das tarefas com %i contas não perde nem muda linha e o migrate diff é vazio', async (contas) => {
+    const name8 = `lista_tarefas_migracoes_dono_${contas}_${Date.now()}_test`;
+    const url8 = withDatabase(testDatabaseUrl('test'), name8);
+    await ensureDatabase(url8);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_todo_user'));
+      expect(last, 'migração *_todo_user').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url8 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "description") VALUES ('antiga', '2026-01-01', 'detalhe')`);
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "deletedAt") VALUES ('excluída', '2026-01-02', now())`);
+        // A mais antiga é a de `createdAt` menor, não a de id menor.
+        for (const [email, createdAt] of [['nova@exemplo.com', '2026-02-02'], ['antiga@exemplo.com', '2026-02-01']].slice(0, contas)) {
+          await old.query(`INSERT INTO "User" ("nome", "email", "senhaHash", "createdAt", "gratisAte") VALUES ('A', $1, 'h', $2, now())`, [email, createdAt]);
+        }
+        const rows = async () => (await old.query(`SELECT * FROM "Todo" ORDER BY "id"`)).rows as Record<string, unknown>[];
+        const before8 = await rows();
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        const oldest = contas === 0 ? null
+          : ((await old.query(`SELECT "id" FROM "User" WHERE "email" = 'antiga@exemplo.com'`)).rows[0] as { id: number }).id;
+        expect(await rows()).toEqual(before8.map((row) => ({ ...row, userId: oldest })));
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url8 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url8);
+      const admin = new pg.Client({ connectionString: withDatabase(url8, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name8)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
+
+  it.each([0, 2])('CA-8: aplicar a migração do dono de recados e projetos com %i contas não perde nem muda linha e o migrate diff é vazio', async (contas) => {
+    const name9 = `lista_tarefas_migracoes_mk_${contas}_${Date.now()}_test`;
+    const url9 = withDatabase(testDatabaseUrl('test'), name9);
+    await ensureDatabase(url9);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_mural_kanban_user'));
+      expect(last, 'migração *_mural_kanban_user').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url9 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        const board = (await old.query(`INSERT INTO "Board" ("name") VALUES ('Meu quadro') RETURNING "id"`)).rows[0] as { id: number };
+        const lane = (await old.query(`INSERT INTO "Lane" ("boardId", "name", "position") VALUES ($1, 'A fazer', 0) RETURNING "id"`, [board.id])).rows[0] as { id: number };
+        await old.query(`INSERT INTO "Card" ("laneId", "title", "position") VALUES ($1, 'Cartão', 0)`, [lane.id]);
+        await old.query(`INSERT INTO "Note" ("text", "x", "y", "width", "height", "z", "position", "updatedAt") VALUES ('recado', 0, 0, 14, 14, 1, 0, '2026-01-01')`);
+        await old.query(`INSERT INTO "Note" ("text", "x", "y", "width", "height", "z", "position", "updatedAt", "deletedAt") VALUES ('excluído', 0, 0, 14, 14, 2, 1, '2026-01-02', now())`);
+        // A mais antiga é a de `createdAt` menor, não a de id menor.
+        for (const [email, createdAt] of [['nova@exemplo.com', '2026-02-02'], ['antiga@exemplo.com', '2026-02-01']].slice(0, contas)) {
+          await old.query(`INSERT INTO "User" ("nome", "email", "senhaHash", "createdAt", "gratisAte") VALUES ('A', $1, 'h', $2, now())`, [email, createdAt]);
+        }
+        const snapshot = async () => {
+          const result: Record<string, Record<string, unknown>[]> = {};
+          for (const table of ['Board', 'Lane', 'Card', 'Note']) {
+            result[table] = (await old.query(`SELECT * FROM "${table}" ORDER BY "id"`)).rows as Record<string, unknown>[];
+          }
+          return result;
+        };
+        const before9 = await snapshot();
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+        const oldest = contas === 0 ? null
+          : ((await old.query(`SELECT "id" FROM "User" WHERE "email" = 'antiga@exemplo.com'`)).rows[0] as { id: number }).id;
+        const comDono = (rows: Record<string, unknown>[]) => rows.map((row) => ({ ...row, userId: oldest }));
+        expect(await snapshot()).toEqual({ ...before9, Board: comDono(before9.Board!), Note: comDono(before9.Note!) });
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url9 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url9);
+      const admin = new pg.Client({ connectionString: withDatabase(url9, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name9)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
 });

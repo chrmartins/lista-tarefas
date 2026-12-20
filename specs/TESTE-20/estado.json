@@ -1,0 +1,29 @@
+{
+  "card": "TESTE-20",
+  "base": "976ed893268c523e8196a2d6fc7d0fdbd5cb3895",
+  "specs": [
+    "01-contas-na-api",
+    "02-telas-de-conta",
+    "03-sessao-no-web",
+    "04-tarefas-por-conta",
+    "05-mural-e-kanban-por-conta"
+  ],
+  "spec": "05-mural-e-kanban-por-conta",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 pnpm test",
+      "e2e": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 pnpm test:e2e"
+    },
+    "portas": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 (3000/3001 são do dev do dono)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-20T01:00:46Z"
+}

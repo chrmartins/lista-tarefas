@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { todoSearchResponseSchema, type Todo, type TodoPriority } from '@lista-tarefas/contracts';
 import type { TodoFilter } from '../estado/filter-store';
+import { apiFetch } from '@/lib/api-fetch';
 
 export const SEARCH_URL = '/api/todos/search';
 export const SEARCH_ERROR = 'Não foi possível buscar as tarefas. Tente novamente.';
@@ -22,7 +23,7 @@ async function fetchSearch(texto: string, status: 'pendentes' | 'concluidas' | u
   if (priority) params.set('priority', priority);
   let body: unknown;
   try {
-    const response = await fetch(`${SEARCH_URL}?${params}`, { signal, cache: 'no-store' });
+    const response = await apiFetch(`${SEARCH_URL}?${params}`, { signal, cache: 'no-store' });
     if (!response.ok) throw new Error(SEARCH_ERROR);
     body = await response.json();
   } catch (error) {

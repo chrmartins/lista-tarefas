@@ -5,6 +5,7 @@ import request from 'supertest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { iniciarComSessao } from './support/auth.js';
 import { resetTodos } from './support/db.js';
 
 const VALIDATION_ERROR = {
@@ -25,7 +26,7 @@ describe('/api/todos (aceite, issue #4)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
-    await app.init();
+    await iniciarComSessao(app);
   });
 
   afterEach(async () => {

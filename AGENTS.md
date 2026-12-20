@@ -24,7 +24,7 @@ Web, por domínio (`apps/web/src/`):
 Todos abaixo rodam da raiz:
 
 - Instalar: `pnpm install` (CI usa `pnpm install --frozen-lockfile`).
-- Desenvolvimento: `pnpm dev` (`scripts/dev.mjs`: cria o `.env` a partir do exemplo se faltar, sobe o banco com `docker compose up -d --wait`, aplica `prisma migrate deploy` e roda `pnpm dev:app`, que é o `turbo run dev`); API e web usam portas 3001 e 3000. Só os apps: `pnpm dev:app`.
+- Desenvolvimento: `pnpm dev` (`scripts/dev.mjs`: cria o `.env` a partir do exemplo se faltar, sobe o banco com `docker compose up -d --wait`, aplica `prisma migrate deploy` e roda `pnpm dev:app`, que é o `turbo run dev`); API e web usam portas 3001 e 3000. Só os apps: `pnpm dev:app`. O `pnpm dev` aplica as migrações mas não regenera o cliente Prisma: depois de mudar o schema, rode `pnpm --filter @lista-tarefas/api exec prisma generate` antes.
 - Build: `pnpm build`.
 - Lint: `pnpm lint` (oxlint com type-aware).
 - Tipos: `pnpm typecheck` (inclui `next typegen` no web).
@@ -45,6 +45,7 @@ Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contrac
 
 - TypeScript estrito e módulos ESM; imports relativos no backend usam extensão `.js`.
 - API: controllers fazem o mapeamento HTTP; regra e validação ficam nos services. Use exceções Nest para erros HTTP.
+- API: o `SessaoGuard` é global, então rota nova nasce protegida; só `@Publica()` a libera (health, cadastro e entrar). Todo service de dados recebe o `userId` da sessão (`@SessaoAtual()`), nunca do corpo, da URL ou da query, e filtra toda leitura e escrita por ele; recurso de outra conta responde 404, igual a inexistente.
 - Web: componentes por feature, hooks para estado/IO, mensagens de erro visíveis e controles acessíveis (`label`, `role`, estados ARIA).
 - CSS web: `globals.css` só com tokens, base e o compartilhado entre domínios (`.icon-button`, `.empty-state`, `.loading-*`, `.skeleton-row`); o CSS de um componente de `components/` fica ao lado dele (`components/menu-button.css`, `components/estado-de-erro.css` com `.load-error` e `.update-error`, importados pelo `.tsx`; o `estado-de-erro.css` é importado por `components/ui/alert.tsx` e precisa vir depois do `todos.css` por causa do `.todo-error`, então a ordem de import importa) e começa com `@reference "tailwindcss/theme.css";` como o dos domínios; um domínio nunca define seletor de outro nem importa o CSS de outro; o CSS de cada domínio fica em `domains/<d>/<d>.css`, importado pelo próprio domínio e começando com `@reference "tailwindcss/theme.css";` (sem a diretiva o Tailwind não processa o arquivo e as alternativas `@supports` de `color-mix` somem do build), com `./globals.css` antes de `./providers` no `layout.tsx` (cascata sem camada, vale a ordem); blocos de toque (`pointer: coarse`) vêm depois das bases.
 - Compartilhe tipos de request/response via `@lista-tarefas/contracts`; valide entradas em runtime na API.

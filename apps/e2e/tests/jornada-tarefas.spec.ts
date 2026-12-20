@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 import { abrirMenu } from './menus.js';
 
 // A jornada de quem usa a lista, passo a passo, como um QA testaria na tela.

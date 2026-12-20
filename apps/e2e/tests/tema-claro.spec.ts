@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './conta.js';
 import { criarProjeto, quadroUrl } from './projetos.js';
 
 // Tema claro: o que só o navegador prova (prefers-color-scheme, localStorage, o primeiro quadro pintado e o contraste real).

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { MenuDaConta } from '@/domains/conta';
 import { ApiStatus } from '@/domains/health';
 import { ProjectList } from '@/domains/kanban';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,9 @@ const ITEMS = [
 
 /** A seção está ativa na própria página e nas de dentro dela (`/kanban/2` mantém "Kanban" ativo). */
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+/** As telas de conta têm a página só para elas: sem cabeçalho nem barra lateral. */
+const SEM_MOLDURA = ['/entrar', '/cadastro'];
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -88,11 +92,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     // O foco já dentro da gaveta (o campo de novo projeto aberto pelo estado vazio) fica onde está.
     if (!navRef.current?.contains(document.activeElement)) navRef.current?.querySelector<HTMLElement>('a')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close(true);
+      // Um menu aberto dentro da gaveta já usou o Esc.
+      if (event.key === 'Escape' && !event.defaultPrevented) close(true);
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen, close]);
+
+  if (SEM_MOLDURA.includes(pathname)) return children;
 
   return (
     <div className="app-shell">
@@ -153,6 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Collapsible>
             );
           })}
+          <MenuDaConta />
         </nav>
         {drawerOpen && <div className="app-backdrop" aria-hidden="true" onClick={() => close(true)} />}
         <main className="app-main">{children}</main>

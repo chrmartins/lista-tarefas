@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // A agenda abre sem pular: o que o servidor manda (antes de saber o dia) já ocupa o lugar do que chega depois.
 // Só o navegador mede o salto (Cumulative Layout Shift); o "bom" do Web Vitals é até 0,1, aqui o limite é 0,05.
@@ -59,9 +60,9 @@ for (const [nome, tela] of [
   });
 }
 
-test('CA-2: antes de saber o dia, a faixa já ocupa o lugar dos sete dias e o Filtros guardado fica fora da vista e do teclado', async ({ browser }) => {
+test('CA-2: antes de saber o dia, a faixa já ocupa o lugar dos sete dias e o Filtros guardado fica fora da vista e do teclado', async ({ browser, storageState }) => {
   // Sem JavaScript, a página é exatamente o que o servidor manda.
-  const contexto = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
+  const contexto = await browser.newContext({ storageState, javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
   const page = await contexto.newPage();
   await page.goto('/tarefas');
   const faixa = page.locator('.day-strip[data-placeholder]');

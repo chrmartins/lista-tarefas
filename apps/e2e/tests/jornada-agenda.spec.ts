@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 import { abrirMenu } from './menus.js';
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';

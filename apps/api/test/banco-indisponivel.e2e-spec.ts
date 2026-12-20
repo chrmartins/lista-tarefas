@@ -1,14 +1,25 @@
 import { Test } from '@nestjs/testing';
-import type { INestApplication } from '@nestjs/common';
+import type { CanActivate, INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
+import { SessaoGuard } from '../src/auth/sessao.guard.js';
 import { configureApp } from '../src/configure-app.js';
 
 // Porta onde não há banco algum.
 const DEAD_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:1/lista_tarefas_test';
 
-async function startApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+/** Com o banco fora a sessão não se lê: o guard de mentira deixa o pedido chegar à validação. */
+const GUARD_COM_SESSAO: CanActivate = {
+  canActivate(context) {
+    context.switchToHttp().getRequest<{ sessao?: unknown }>().sessao = { id: 1, conta: { id: 1 }, renovada: false };
+    return true;
+  },
+};
+
+async function startApp({ guardReal = false } = {}): Promise<INestApplication> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (!guardReal) builder.overrideProvider(SessaoGuard).useValue(GUARD_COM_SESSAO);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
@@ -40,6 +51,25 @@ describe('banco indisponível (TESTE-8)', () => {
     await request(server).post('/api/todos').send({ title: '' }).expect(400);
     await request(server).patch('/api/todos/abc').send({ done: true }).expect(400);
     await request(server).patch('/api/todos/1').send({ done: 'x' }).expect(400);
+  });
+
+  it('CA-8: com o banco fora, pedido com cookie dá 503 (não 401) e o cookie não é apagado', async () => {
+    process.env.DATABASE_URL = DEAD_DATABASE_URL;
+    app = await startApp({ guardReal: true });
+    const server = app.getHttpServer();
+    const cookie = `fluxo_sessao=${'a'.repeat(43)}`;
+
+    for (const pedido of [
+      request(server).get('/api/todos'),
+      request(server).post('/api/todos').send({ title: 'A', plannedDate: '2026-01-01' }),
+      request(server).get('/api/notes'),
+      request(server).get('/api/kanban/boards'),
+      request(server).get('/api/auth/eu'),
+      request(server).post('/api/auth/sair'),
+    ]) {
+      const response = await pedido.set('Cookie', cookie).expect(503).expect(SERVICE_UNAVAILABLE);
+      expect(response.headers['set-cookie']).toBeUndefined();
+    }
   });
 
   it('CA-5: a busca com q válido dá 503 e com q inválido continua 400', async () => {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './conta.js';
 
 // Layout dos campos (medido pela caixa, não pelo estilo): os campos do painel de edição não
 // crescem em altura e, no formulário de nova tarefa, data e importância ficam na mesma linha.

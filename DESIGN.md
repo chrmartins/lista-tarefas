@@ -70,6 +70,42 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   Por quê: o Tab e o leitor de tela seguem o HTML.
   <!-- TESTE-16 -->
 
+## Telas de conta
+
+- **`/cadastro` e `/entrar` não têm cabeçalho nem barra lateral: um cartão de até 400 px, centralizado, com a marca, o título, os campos, o botão principal na largura toda e, embaixo, o link para a outra tela (no cadastro, antes dele, o preço em `--color-muted`). Sem seletor de tema: vale o salvo ou o do sistema.**
+  Por quê: antes de entrar não há o que navegar; a moldura do app ofereceria páginas que ainda não são da pessoa.
+  <!-- TESTE-20 -->
+- **Rótulo visível em cima de cada campo (nunca só o placeholder) e o erro embaixo dele, ligado por `aria-describedby`; o foco vai ao primeiro campo recusado. Sem `maxLength`.**
+  Por quê: o placeholder some ao digitar; com `maxLength` o texto colado seria cortado sem aviso, e a pessoa criaria uma senha diferente da que pensa.
+  <!-- TESTE-20 -->
+- **"Mostrar senha" é um botão de ícone (olho) dentro do campo, à direita, sempre à vista, com 44 px, no cadastro e na entrada.**
+  Por quê: sem confirmar a senha, ver o que se digitou é o que evita criar ou errar a senha às cegas, sobretudo no celular.
+  <!-- TESTE-20 -->
+- **E-mail ou senha errados mostram uma mensagem só, no formulário, sem apontar o campo; o que foi digitado continua lá.**
+  Por quê: apontar o campo revelaria se o e-mail tem conta; apagar o que foi digitado obrigaria a recomeçar.
+  <!-- TESTE-20 -->
+- **Enquanto envia, o botão fica desabilitado: perde o bloco de destaque e fica só a borda, com o texto em `--color-muted`, sem opacidade.**
+  Por quê: o clique duplo criaria dois pedidos, e cada tentativa conta no limite.
+  <!-- TESTE-20 -->
+- **Limite de tentativas (429): "Muitas tentativas. Tente de novo em alguns minutos." no formulário, sem apontar campo, sem dizer quanto falta; o botão volta a funcionar e o que foi digitado fica.**
+  Por quê: a pessoa precisa saber que o problema não é a senha digitada; o limite vale por e-mail e por IP, e um tempo exato ajudaria a adivinhar até quando tentar.
+  <!-- TESTE-20 -->
+
+## Menu da conta e sessão
+
+- **O rodapé da barra lateral (e da gaveta no celular) é um botão fantasma na largura toda com o nome da pessoa (uma linha, com reticências) e a seta para cima; fica preso embaixo mesmo com a barra rolando. O menu abre para cima, na largura do botão: "Grátis até dd/mm" (ou "Período grátis encerrado em dd/mm" depois do instante do fim) em `--color-muted` e "Sair". Sem resposta do servidor, o botão diz "Conta" e o "Sair" continua lá, sem data. No toque, 44 px.**
+  Por quê: sair precisa estar sempre à mão, também na gaveta; a data informa sem bloquear; o painel absoluto serve na gaveta, onde o `transform` deslocaria um painel `fixed`.
+  <!-- TESTE-20 -->
+- **"Sair" não pede confirmação. Enquanto envia, fica desabilitado em `--color-muted`; se falhar, a pessoa continua no app e o menu mostra "Não foi possível sair. Tente novamente.". Saindo, a página é substituída no histórico.**
+  Por quê: sair não perde nada gravado; dizer que saiu sem ter encerrado a sessão no servidor deixaria a conta aberta; "voltar" não pode mostrar os dados.
+  <!-- TESTE-20 -->
+- **Sem sessão, qualquer página do app leva a `/entrar`, que depois devolve a pessoa à página pedida. Sessão vencida no meio do uso (401) faz o mesmo, uma vez só e sem mensagem de erro na tela que está saindo.**
+  Por quê: quem abre um link quer chegar nele; um erro piscando antes da troca de tela só confunde.
+  <!-- TESTE-20 -->
+- **Esc num menu aberto dentro da gaveta fecha só o menu.**
+  Por quê: cada Esc desfaz um passo.
+  <!-- TESTE-20 -->
+
 ## Quadro Kanban
 
 - **Cada projeto tem o próprio quadro, em `/kanban/<id>`; `/kanban` abre o primeiro projeto (ou convida a criar o primeiro, sem a barra de ações) e um id inexistente, excluído ou que não é número mostra "Projeto não encontrado" com o link ao primeiro projeto, sem quebrar a tela.**

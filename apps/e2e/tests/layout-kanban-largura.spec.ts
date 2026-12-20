@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './conta.js';
 
 // O que só o navegador prova: as raias esticam na largura do quadro (CA-15). O quadro vem simulado, para
 // ter 3 ou 10 raias sem mexer nos dados reais (o limite é de 10 raias).

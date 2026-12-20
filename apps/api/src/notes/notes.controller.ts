@@ -1,5 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import type { Note } from '@lista-tarefas/contracts';
+import type { SessaoAtiva } from '../auth/auth.service.js';
+import { SessaoAtual } from '../auth/sessao.guard.js';
 import { NotesService } from './notes.service.js';
 
 @Controller('notes')
@@ -7,35 +9,35 @@ export class NotesController {
   constructor(private readonly notes: NotesService) {}
 
   @Get()
-  findAll(): Promise<Note[]> {
-    return this.notes.findAll();
+  findAll(@SessaoAtual() sessao: SessaoAtiva): Promise<Note[]> {
+    return this.notes.findAll(sessao.conta.id);
   }
 
   @Post()
-  create(@Body() body: unknown): Promise<Note> {
-    return this.notes.create(body);
+  create(@SessaoAtual() sessao: SessaoAtiva, @Body() body: unknown): Promise<Note> {
+    return this.notes.create(sessao.conta.id, body);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: unknown): Promise<Note> {
-    return this.notes.update(id, body);
+  update(@SessaoAtual() sessao: SessaoAtiva, @Param('id') id: string, @Body() body: unknown): Promise<Note> {
+    return this.notes.update(sessao.conta.id, id, body);
   }
 
   @Post(':id/move')
   @HttpCode(200)
-  move(@Param('id') id: string, @Body() body: unknown): Promise<Note[]> {
-    return this.notes.move(id, body);
+  move(@SessaoAtual() sessao: SessaoAtiva, @Param('id') id: string, @Body() body: unknown): Promise<Note[]> {
+    return this.notes.move(sessao.conta.id, id, body);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id') id: string): Promise<void> {
-    return this.notes.remove(id);
+  remove(@SessaoAtual() sessao: SessaoAtiva, @Param('id') id: string): Promise<void> {
+    return this.notes.remove(sessao.conta.id, id);
   }
 
   @Post(':id/restore')
   @HttpCode(200)
-  restore(@Param('id') id: string): Promise<Note> {
-    return this.notes.restore(id);
+  restore(@SessaoAtual() sessao: SessaoAtiva, @Param('id') id: string): Promise<Note> {
+    return this.notes.restore(sessao.conta.id, id);
   }
 }
