@@ -8,11 +8,12 @@ const EMAIL = 'preparo@exemplo.com';
 
 /** A conta que os testes usam (a mesma entre chamadas); criada direto no banco de teste. */
 export async function contaDeTeste(prisma: PrismaService): Promise<number> {
-  const agora = new Date();
+  // No grátis, como uma conta nova: os testes de sempre continuam escrevendo.
+  const gratisAte = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   const user = await prisma.user.upsert({
     where: { email: EMAIL },
-    update: {},
-    create: { nome: 'Preparo', email: EMAIL, senhaHash: 'sem-login', gratisAte: agora },
+    update: { gratisAte },
+    create: { nome: 'Preparo', email: EMAIL, senhaHash: 'sem-login', gratisAte },
   });
   return user.id;
 }

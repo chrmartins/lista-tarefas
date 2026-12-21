@@ -1,5 +1,6 @@
 import type { KanbanCard } from '@lista-tarefas/contracts';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useModoLeitura } from '@/domains/conta';
 import type { CardInfo } from '../arrastar/use-card-drag';
 import { CardMenu, type MoveRequest } from './card-menu';
 
@@ -22,6 +23,7 @@ export function CardItem({ card, laneId, index, count, otherLanes, dragging, can
   onMove: (request: MoveRequest) => void;
 }) {
   const pending = card.id < 0;
+  const leitura = useModoLeitura();
   return (
     <li
       className="kanban-card-row"
@@ -47,7 +49,7 @@ export function CardItem({ card, laneId, index, count, otherLanes, dragging, can
           </>
         )}
       </button>
-      {!pending && <CardMenu cardId={card.id} laneId={laneId} index={index} count={count} otherLanes={otherLanes} onMove={onMove} />}
+      {!pending && !leitura && <CardMenu cardId={card.id} laneId={laneId} index={index} count={count} otherLanes={otherLanes} onMove={onMove} />}
     </li>
   );
 }

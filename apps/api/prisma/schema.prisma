@@ -104,6 +104,17 @@ model User {
   senhaHash String    @db.Text
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   gratisAte DateTime  @db.Timestamptz(3)
+  /// Cliente e assinatura na Stripe; nulos em quem nunca começou a assinar.
+  stripeCustomerId    String?   @unique @db.Text
+  assinaturaId        String?   @db.Text
+  /// O `status` da assinatura como a Stripe o devolve.
+  assinaturaStatus    String?   @db.Text
+  /// Fim do período pago atual.
+  assinaturaAte       DateTime? @db.Timestamptz(3)
+  /// Cancelada pela pessoa, com acesso até `assinaturaAte`.
+  assinaturaCancelada Boolean   @default(false)
+  /// Acesso completo sem assinatura. Só muda por SQL direto no banco, nunca pela API.
+  isento              Boolean   @default(false)
   sessions  Session[]
   todos     Todo[]
   notes     Note[]
@@ -121,4 +132,11 @@ model Session {
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+/// Evento do webhook da Stripe já processado (o `id` é o dela).
+model StripeEvent {
+  id        String   @id @db.Text
+  tipo      String   @db.Text
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 }

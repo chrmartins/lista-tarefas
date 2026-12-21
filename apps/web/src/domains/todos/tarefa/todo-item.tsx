@@ -3,6 +3,7 @@ import type { Todo, TodoPriority, UpdateTodoInput } from '@lista-tarefas/contrac
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
+import { useModoLeitura } from '@/domains/conta';
 import { DeleteConfirm } from './delete-confirm';
 import { TodoDetails, type SaveResult } from './todo-details';
 import { formatPlannedDate } from '@/lib/dates';
@@ -56,6 +57,9 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
   isDragging: boolean;
 }) {
   const { view, updatingIds, rowDeleteId } = ctx;
+  // Em modo leitura a linha só mostra: nada marca, exclui, muda a importância nem arrasta.
+  const leitura = useModoLeitura();
+  canDrag = canDrag && !leitura;
   const detailsId = `${ctx.detailsBaseId}-${todo.id}`;
   const expanded = view === 'Dia' && ctx.openId === todo.id;
   return (
@@ -80,7 +84,7 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
         ref={track(ctx.checkboxRefs, todo.id)}
         aria-label={todo.title}
         checked={todo.done}
-        disabled={updatingIds.has(todo.id) || exiting}
+        disabled={updatingIds.has(todo.id) || exiting || leitura}
         onChange={(event) => ctx.onToggle(todo, event.target.checked)}
       />
       {todo.title}
@@ -105,7 +109,7 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
             <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
           </svg>
         </Button>
-        {view === 'Dia' && (
+        {view === 'Dia' && !leitura && (
           <Button
             variant="destructive"
             size="icon"
@@ -125,7 +129,7 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
           aria-label={`Importância de ${todo.title}`}
           data-priority={todo.priority}
           value={todo.priority}
-          disabled={updatingIds.has(todo.id) || exiting}
+          disabled={updatingIds.has(todo.id) || exiting || leitura}
           onChange={(event) => ctx.onChangePriority(todo, event.target.value as TodoPriority)}
         >
           <option value="alta">Alta</option>

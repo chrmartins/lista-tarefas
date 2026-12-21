@@ -3,6 +3,7 @@ import { MAX_PROJECT_NAME_LENGTH } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useModoLeitura } from '@/domains/conta';
 import type { ProjectResult } from './use-project-actions';
 
 export const EMPTY_PROJECT_NAME_MESSAGE = 'Dê um nome ao projeto';
@@ -17,6 +18,7 @@ export function NovoProjeto({ open, onOpenChange, onCreate }: {
   onOpenChange: (open: boolean) => void;
   onCreate: (name: string) => Promise<ProjectResult>;
 }) {
+  const leitura = useModoLeitura();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
@@ -70,7 +72,7 @@ export function NovoProjeto({ open, onOpenChange, onCreate }: {
   }
 
   if (!open) {
-    return <Button ref={button} variant="ghost" className="project-new" onClick={() => onOpenChange(true)}>+ Novo projeto</Button>;
+    return <Button ref={button} variant="ghost" className="project-new" disabled={leitura} onClick={() => onOpenChange(true)}>+ Novo projeto</Button>;
   }
   return (
     <form className="project-new-form" onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown} noValidate>

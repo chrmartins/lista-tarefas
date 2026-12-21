@@ -45,6 +45,10 @@ description: Orienta a criação e execução de testes Vitest, HTTP e Playwrigh
 - E2E que precisa de conta: importe `test` de `apps/e2e/tests/conta.ts`, que cria conta nova para o teste. Sem isso o proxy manda para `/entrar`.
 - Formulário que foca campo com `setFocus` do react-hook-form: o foco vem num `setTimeout`, então espere com `waitFor` (`apps/web/src/domains/conta/formularios.test.tsx`).
 - Ao provar um teste com uma versão quebrada do web, apague `apps/web/.next` e `.turbo` depois: o Turbo restaura o cache por cima e sobram CSS da versão quebrada, com falhas de e2e em telas sem relação.
+- E2E que precisa de conta vencida (modo leitura): depois de criar a conta, chame `vencerGratis(testDatabaseUrl('e2e'), email)` (`apps/api/scripts/test-db.mjs`, só escreve nos bancos de teste) e só então `page.goto`, porque a situação é lida ao carregar. Contas de teste comuns continuam no grátis (`apps/e2e/tests/jornada-assinatura.spec.ts`).
+- Data de hoje lida de `time[datetime]` no e2e: espere o atributo existir (`toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)`), porque a data entra depois da hidratação. `getAttribute` não espera (`apps/e2e/tests/layout-formularios.spec.ts` já espera).
+- Falso de terceiro no e2e: `apps/api/test/servidor-e2e.mjs` troca o gateway da Stripe por um falso sem estado. As assinaturas de cada cliente só aparecem depois de `POST /falso/assinaturas`; devolver sempre uma ativa faria o segundo checkout de qualquer teste dar 409.
+- Pedidos simultâneos no supertest: o pedido só sai quando alguém o espera. Para dois pedidos ao mesmo tempo, passe cada um por `Promise.resolve(...)` dentro de `Promise.all`.
 
 ## Referências e exemplo
 

@@ -110,7 +110,23 @@ export async function truncateContas(url) {
   await client.connect();
   try {
     // CASCADE: as tarefas apontam para a conta.
-    await client.query('TRUNCATE "Session", "User" RESTART IDENTITY CASCADE');
+    await client.query('TRUNCATE "StripeEvent", "Session", "User" RESTART IDENTITY CASCADE');
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * Vence o período grátis da conta com esse e-mail (e-mail único, sem assinatura): ela passa a `leitura`.
+ * Escreve só nos bancos de teste (`_test` ou `_e2e`); não há rota na API que faça isso.
+ */
+export async function vencerGratis(url, email) {
+  assertTestDatabase(url);
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const resultado = await client.query(`UPDATE "User" SET "gratisAte" = now() - interval '1 day' WHERE email = $1`, [email]);
+    if (resultado.rowCount !== 1) throw new Error(`conta ${email} não encontrada`);
   } finally {
     await client.end();
   }

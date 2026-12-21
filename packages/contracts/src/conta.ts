@@ -18,6 +18,12 @@ export const EMAIL_TAKEN_MESSAGE = 'Já existe uma conta com esse e-mail';
 export const WRONG_CREDENTIALS_MESSAGE = 'E-mail ou senha incorretos';
 export const TOO_MANY_ATTEMPTS_MESSAGE = 'Muitas tentativas. Tente de novo em alguns minutos.';
 export const NO_SESSION_MESSAGE = 'Entre na sua conta para continuar';
+/** 402: a conta está em modo leitura. */
+export const PAYMENT_REQUIRED_MESSAGE = 'Assine para voltar a editar';
+
+/** A situação da conta, calculada no servidor. Só `leitura` não escreve. */
+export const situacaoSchema = z.enum(['gratis', 'ativa', 'pendente', 'cancelando', 'leitura']);
+export type Situacao = z.infer<typeof situacaoSchema>;
 
 /** O e-mail como é gravado e comparado: sem espaços nas pontas e em minúsculas. */
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -52,10 +58,16 @@ export type CadastroInput = z.infer<typeof cadastroSchema>;
 export type EntrarInput = z.infer<typeof entrarSchema>;
 
 /** Resposta de cadastro, entrar e eu. */
-export interface Conta {
-  id: number;
-  nome: string;
-  email: string;
+export const contaSchema = z.object({
+  id: z.number().int(),
+  nome: z.string(),
+  email: z.string(),
   /** Data e hora ISO do fim do período grátis. */
-  gratisAte: string;
-}
+  gratisAte: z.iso.datetime(),
+  situacao: situacaoSchema,
+  /** Data e hora ISO do fim do período pago; `null` em quem nunca assinou. */
+  assinaturaAte: z.iso.datetime().nullable(),
+  /** Acesso completo sem assinatura. */
+  isento: z.boolean(),
+});
+export type Conta = z.infer<typeof contaSchema>;

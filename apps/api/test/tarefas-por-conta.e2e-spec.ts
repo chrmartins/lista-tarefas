@@ -9,7 +9,7 @@ import { resetContas, resetTodos } from './support/db.js';
 
 const DATA = '2026-03-10';
 const NAO_ENCONTRADA = { statusCode: 404, message: 'Tarefa não encontrada', error: 'Not Found' };
-const PUBLICAS = ['GET /api/health', 'POST /api/auth/cadastro', 'POST /api/auth/entrar'];
+const PUBLICAS = ['GET /api/health', 'POST /api/auth/cadastro', 'POST /api/auth/entrar', 'POST /api/stripe/webhook'];
 
 interface Conta {
   id: number;
@@ -66,7 +66,7 @@ describe('tarefas por conta (TESTE-20)', () => {
     ],
   });
 
-  it('CA-1: toda rota registrada responde 401 sem sessão válida, menos health, cadastro e entrar', async () => {
+  it('CA-1: toda rota registrada responde 401 sem sessão válida, menos health, cadastro, entrar e o webhook da Stripe', async () => {
     const stack = (app.getHttpAdapter().getInstance() as {
       router: { stack: { route?: { path: string; methods: Record<string, boolean> } }[] };
     }).router.stack;

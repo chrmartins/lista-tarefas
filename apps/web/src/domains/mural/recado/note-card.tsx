@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import type { Note, NoteColor } from '@lista-tarefas/contracts';
+import { useModoLeitura } from '@/domains/conta';
 import { estiloDoRecado, type NotePreset } from '../lib/geometria';
 import { larguraDoMuralEmRem } from '../lib/medidas';
 import { NoteEditor, type FinishHow } from './note-editor';
 import { NoteMenu, type NoteOrder } from './note-menu';
+import { NoteReader } from './note-reader';
 import { NoteResize } from './note-resize';
 import { useNoteDrag } from './use-note-drag';
 
@@ -44,11 +46,14 @@ export function NoteCard({ note, noteKey, x, zTop, editing, gestures, order, onE
   onDelete: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // Em modo leitura o recado só se lê: sem ⋯, sem alça, sem arrasto, e o clique abre o texto inteiro.
+  const leitura = useModoLeitura();
+  const [lendo, setLendo] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const textId = `note-text-${noteKey}`;
   const saved = note.id > 0;
   const { gesture } = gestures;
-  const drag = useNoteDrag(saved && gestures.free, {
+  const drag = useNoteDrag(saved && gestures.free && !leitura, {
     origin: () => ({ x, y: note.y, width: note.width }),
     onMove: gestures.onDragTo,
     onDrop: gestures.onDrop,
@@ -81,12 +86,14 @@ export function NoteCard({ note, noteKey, x, zTop, editing, gestures, order, onE
             className="note-body"
             onPointerDown={drag.onPointerDown}
             onClick={(event) => {
-              if (!drag.swallowClick(event) && saved) onEdit();
+              if (drag.swallowClick(event) || !saved) return;
+              if (leitura) setLendo(true);
+              else onEdit();
             }}
           >
             {note.text || <span className="sr-only">Recado vazio</span>}
           </button>
-          {saved && (
+          {saved && !leitura && (
             <NoteMenu
               color={note.color}
               width={note.width}
@@ -99,7 +106,7 @@ export function NoteCard({ note, noteKey, x, zTop, editing, gestures, order, onE
               onOpenChange={setMenuOpen}
             />
           )}
-          {saved && gestures.free && (
+          {saved && gestures.free && !leitura && (
             <NoteResize
               helpId={gestures.helpId}
               origin={() => ({ x, width: note.width, height: note.height })}
@@ -111,6 +118,7 @@ export function NoteCard({ note, noteKey, x, zTop, editing, gestures, order, onE
           )}
         </>
       )}
+      {lendo && <NoteReader text={note.text} onClose={() => setLendo(false)} />}
     </article>
   );
 }

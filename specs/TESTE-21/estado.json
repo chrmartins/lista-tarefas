@@ -1,0 +1,29 @@
+{
+  "card": "TESTE-21",
+  "base": "73c09c39c8f057ca62c1f0d9d13104f04b25b49c",
+  "specs": [
+    "01-situacao-e-modo-leitura-na-api",
+    "02-checkout-e-portal",
+    "03-webhook",
+    "04-assinar-no-web",
+    "05-modo-leitura-no-web"
+  ],
+  "spec": "05-modo-leitura-no-web",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 pnpm test",
+      "e2e": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 pnpm test:e2e"
+    },
+    "portas": "POSTGRES_PORT=5433 WEB_PORT=3100 API_PORT=3101 (3000/3001 são do dev do dono)",
+    "e2e": "playwright"
+  },
+  "parado": null,
+  "atualizado": "2026-12-21T00:26:58Z"
+}

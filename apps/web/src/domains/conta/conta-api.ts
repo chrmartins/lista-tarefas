@@ -1,5 +1,5 @@
 import {
-  EMAIL_TAKEN_MESSAGE, TOO_MANY_ATTEMPTS_MESSAGE, WRONG_CREDENTIALS_MESSAGE, type CadastroInput, type Conta, type EntrarInput,
+  ALREADY_SUBSCRIBED_MESSAGE, contaSchema, EMAIL_TAKEN_MESSAGE, NO_SUBSCRIPTION_MESSAGE, SUBSCRIPTION_UNAVAILABLE_MESSAGE, urlDeAssinaturaSchema, TOO_MANY_ATTEMPTS_MESSAGE, WRONG_CREDENTIALS_MESSAGE, type CadastroInput, type Conta, type EntrarInput,
 } from '@lista-tarefas/contracts';
 import { apiFetch } from '@/lib/api-fetch';
 
@@ -36,10 +36,35 @@ export const entrar = (input: EntrarInput) => enviar(
 export async function buscarConta(signal?: AbortSignal): Promise<Conta> {
   const response = await apiFetch('/api/auth/eu', { signal, cache: 'no-store' });
   if (!response.ok) throw new ContaError('Não foi possível carregar a conta.', response.status);
-  const conta = (await response.json()) as Partial<Conta> | null;
-  if (typeof conta?.nome !== 'string' || typeof conta.gratisAte !== 'string') throw new ContaError('Resposta inesperada.');
-  return conta as Conta;
+  const conta = contaSchema.safeParse(await response.json());
+  if (!conta.success) throw new ContaError('Resposta inesperada.');
+  return conta.data;
 }
+
+const ASSINATURA_ERRO = 'Não foi possível abrir a página de assinatura. Tente novamente.';
+
+/** Pede à API a página da Stripe (checkout ou portal) e devolve o endereço para onde a pessoa vai. */
+async function pedirPaginaDaStripe(url: string, recusas: Record<number, string>): Promise<string> {
+  let response: Response;
+  try {
+    response = await apiFetch(url, { method: 'POST' });
+  } catch {
+    throw new ContaError(ASSINATURA_ERRO);
+  }
+  if (!response.ok) throw new ContaError(recusas[response.status] ?? ASSINATURA_ERRO, response.status);
+  const corpo = urlDeAssinaturaSchema.safeParse(await response.json().catch(() => null));
+  // Só abre página web: nunca `javascript:` ou outro esquema, venha de onde vier.
+  if (!corpo.success || !/^https?:\/\//i.test(corpo.data.url)) throw new ContaError(ASSINATURA_ERRO);
+  return corpo.data.url;
+}
+
+export const pedirCheckout = () => pedirPaginaDaStripe('/api/assinatura/checkout', {
+  409: ALREADY_SUBSCRIBED_MESSAGE, 503: SUBSCRIPTION_UNAVAILABLE_MESSAGE,
+});
+
+export const pedirPortal = () => pedirPaginaDaStripe('/api/assinatura/portal', {
+  409: NO_SUBSCRIPTION_MESSAGE, 503: SUBSCRIPTION_UNAVAILABLE_MESSAGE,
+});
 
 const SAIR_ERRO = 'Não foi possível sair. Tente novamente.';
 

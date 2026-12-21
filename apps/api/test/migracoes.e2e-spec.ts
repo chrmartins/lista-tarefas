@@ -427,4 +427,65 @@ describe('migrações (TESTE-8)', () => {
       await admin.end();
     }
   }, 60_000);
+
+  it('CA-9: aplicar a migração da assinatura mantém as contas e os dados, com os campos novos vazios, e o migrate diff é vazio', async () => {
+    const name10 = `lista_tarefas_migracoes_assinatura_${Date.now()}_test`;
+    const url10 = withDatabase(testDatabaseUrl('test'), name10);
+    await ensureDatabase(url10);
+    try {
+      const dir = join(apiDir, 'prisma', 'migrations');
+      const migrations = readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+      const last = migrations.find((m) => m.endsWith('_assinatura'));
+      expect(last, 'migração *_assinatura').toBeDefined();
+      const before = migrations.slice(0, migrations.indexOf(last!));
+      const old = new pg.Client({ connectionString: url10 });
+      await old.connect();
+      try {
+        for (const m of before) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+        const ids: number[] = [];
+        for (const [email, gratisAte] of [['ana@exemplo.com', '2026-01-31T12:00:00Z'], ['bia@exemplo.com', '2027-05-05T00:00:00Z']]) {
+          const user = await old.query(`INSERT INTO "User" ("nome", "email", "senhaHash", "gratisAte") VALUES ('A', $1, 'h', $2) RETURNING "id"`, [email, gratisAte]);
+          ids.push((user.rows[0] as { id: number }).id);
+        }
+        await old.query(`INSERT INTO "Session" ("tokenHash", "userId", "expiresAt", "lastUsedAt") VALUES ($1, $2, now(), now())`, ['a'.repeat(64), ids[0]]);
+        await old.query(`INSERT INTO "Todo" ("title", "plannedDate", "userId") VALUES ('antiga', '2026-01-01', $1)`, [ids[0]]);
+        const tables = async () => (await old.query(`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`)).rows
+          .map((row: { table_name: string }) => row.table_name);
+        const rows = async (table: string) => (await old.query(`SELECT * FROM "${table}" ORDER BY "id"`)).rows as Record<string, unknown>[];
+        const tablesBefore = await tables();
+        const users = await rows('User');
+        const sessions = await rows('Session');
+        const todos = await rows('Todo');
+
+        await old.query(readFileSync(join(dir, last!, 'migration.sql'), 'utf8'));
+
+        expect(await rows('User')).toEqual(users.map((user) => ({
+          ...user,
+          stripeCustomerId: null, assinaturaId: null, assinaturaStatus: null, assinaturaAte: null,
+          assinaturaCancelada: false, isento: false,
+        })));
+        expect(await rows('Session')).toEqual(sessions);
+        expect(await rows('Todo')).toEqual(todos);
+        expect((await tables()).filter((t: string) => !tablesBefore.includes(t))).toEqual(['StripeEvent']);
+        // O cliente Stripe é de uma conta só.
+        await old.query(`UPDATE "User" SET "stripeCustomerId" = 'cus_1' WHERE "id" = $1`, [ids[0]]);
+        await expect(old.query(`UPDATE "User" SET "stripeCustomerId" = 'cus_1' WHERE "id" = $1`, [ids[1]])).rejects.toThrow();
+        for (const m of migrations.slice(migrations.indexOf(last!) + 1)) await old.query(readFileSync(join(dir, m, 'migration.sql'), 'utf8'));
+      } finally {
+        await old.end();
+      }
+      const result = spawnSync('pnpm', [
+        'exec', 'prisma', 'migrate', 'diff',
+        '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--exit-code',
+      ], { cwd: apiDir, env: { ...process.env, DATABASE_URL: url10 }, encoding: 'utf8' });
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+    } finally {
+      assertTestDatabase(url10);
+      const admin = new pg.Client({ connectionString: withDatabase(url10, 'postgres') });
+      await admin.connect();
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name10)} WITH (FORCE)`);
+      await admin.end();
+    }
+  }, 60_000);
 });

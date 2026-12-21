@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { Conta } from '@lista-tarefas/contracts';
+import { LivreNoModoLeitura } from '../assinatura/livre-no-modo-leitura.js';
 import { AuthService, type Entrada, type SessaoAtiva } from './auth.service.js';
 import { apagarCookie, definirCookie } from './cookie.js';
 import { ipDoCliente } from './ip-do-cliente.js';
@@ -14,6 +15,7 @@ function entrando(response: Response, { conta, token }: Entrada): Conta {
 }
 
 @Controller('auth')
+@LivreNoModoLeitura()
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

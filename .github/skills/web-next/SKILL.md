@@ -38,6 +38,9 @@ description: Ensina a implementar telas e funcionalidades no Next.js App Router 
 - Lista de itens em outra área da tela (a lista de projetos na barra lateral) que muda a página: o foco pedido ao destino (título, campo) fica numa variável de módulo e é cumprido quando o destino monta, não no clique.
 - Sessão (TESTE-20): `apps/web/src/proxy.ts` (o nome que o Next 16 dá ao middleware; confira em `node_modules/next/dist/docs/`) manda sem cookie para `/entrar` e, com cookie, tira a pessoa de `/entrar` e `/cadastro`. É só conveniência: quem garante o acesso é a API.
 - 401 de qualquer chamada leva a `/entrar` num ponto só: `apiFetch` (`lib/api-fetch.ts`). Domínio não chama `fetch` direto (`estrutura.test.ts` confere).
+- Modo leitura (TESTE-21): controle de escrita novo lê `useModoLeitura()` (exportado por `domains/conta/index.ts`). Ele só lê o cache de `eu`, sem buscar; enquanto `eu` não respondeu, nada é travado (a API barra). O que cria ou mostra estado fica desabilitado (`--color-muted`, sem `opacity`); o que só age (⋯, lixeira, "Editar") some. Regra e motivo no `DESIGN.md`.
+- 402 de escrita: `apiFetch` entrega a mensagem do servidor a quem pediu e avisa `aoReceber402` (`lib/api-fetch.ts`); quem escreveu desfaz a mudança otimista. O aviso do modo leitura (`domains/conta/aviso-de-leitura.tsx`) relê `eu` nesse aviso.
+- Teste de componente em leitura usa `renderEmLeitura` (`apps/web/src/test-utils.tsx`), que semeia a conta no cache.
 - A divisão do CSS (global, componente, domínio) e a ordem dos imports estão no `AGENTS.md`. Confira a cascata no `next build`: em `next dev` a ordem pode diferir.
 
 ## Referências e exemplo

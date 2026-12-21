@@ -210,3 +210,17 @@
     background: color-mix(in srgb, var(--color-note-ink) 14%, transparent);
   }
 }
+
+/* O recado aberto só para leitura (modo leitura): o texto inteiro num diálogo, com quebra de linha e palavras longas. */
+.note-reader-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-heading);
+}
+
+.note-reader-text {
+  margin: 0 0 var(--space-4);
+  max-height: 60vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

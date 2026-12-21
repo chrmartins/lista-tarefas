@@ -8,4 +8,5 @@ export function truncateTodos(url: string): Promise<void>;
 export function truncateKanban(url: string): Promise<void>;
 export function truncateNotes(url: string): Promise<void>;
 export function truncateContas(url: string): Promise<void>;
+export function vencerGratis(url: string, email: string): Promise<void>;
 export function prepareTestDatabase(kind: 'test' | 'e2e'): Promise<string>;

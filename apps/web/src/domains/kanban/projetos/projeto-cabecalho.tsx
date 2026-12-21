@@ -6,6 +6,7 @@ import type { KanbanProject } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { MenuButton } from '@/components/menu-button';
+import { useModoLeitura } from '@/domains/conta';
 import { KanbanHeader } from '../quadro/kanban-header';
 import { ExcluirProjeto } from './excluir-projeto';
 import { pedirFocoNoTitulo } from './foco-titulo';
@@ -20,6 +21,7 @@ import { useProjects } from './use-projects';
  */
 export function ProjetoCabecalho({ project, children }: { project: KanbanProject; children?: ReactNode }) {
   const router = useRouter();
+  const leitura = useModoLeitura();
   const actions = useProjectActions();
   const { projects } = useProjects();
   const [mode, setMode] = useState<'rename' | 'delete' | null>(null);
@@ -93,7 +95,7 @@ export function ProjetoCabecalho({ project, children }: { project: KanbanProject
   return (
     <KanbanHeader
       name={project.name}
-      menu={menu}
+      menu={leitura ? undefined : menu}
       editor={mode === 'rename' ? <RenomearProjeto name={project.name} onSave={rename} onCancel={close} /> : undefined}
       below={(
         <>
