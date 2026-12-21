@@ -17,7 +17,7 @@ Assinatura mensal com Stripe e modo leitura depois do grátis (TESTE-21)
 - Menu da conta mostra a situação e os botões Assinar e Gerenciar; `/assinatura` cuida da volta da Stripe.
 - Aviso de modo leitura no topo de toda página, com os controles de escrita travados em Tarefas, Mural e Kanban.
 
-**Provas:** 43 critérios não visuais provados nas 5 specs (`specs/TESTE-21/0*/evidencias.md`, com a tabela). Não provado:
+**Provas:** 51 critérios não visuais provados nas 5 specs (`specs/TESTE-21/0*/evidencias.md`, com a tabela). Não provado:
 - rollback no meio da transação do webhook (o teste troca a transação por erro);
 - `test:qa` e `test:telas` da spec 05 não rodados; as 34 mutações da 05 não repetidas depois de refazer o código;
 - "CA-4: Nova raia e Novo cartão…" (`quadro-leitura.test.tsx`) passa, mas não tem linha na tabela por causa do " e " no nome.
