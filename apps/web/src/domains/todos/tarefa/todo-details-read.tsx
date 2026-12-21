@@ -1,5 +1,6 @@
 import type { Todo } from '@lista-tarefas/contracts';
 import { Button } from '@/components/ui/button';
+import { useModoLeitura } from '@/domains/conta';
 import { DeleteConfirm } from './delete-confirm';
 import type { SaveResult } from './todo-draft';
 import { linkify } from '../lib/linkify';
@@ -18,6 +19,7 @@ export function TodoDetailsRead({ todo, confirmingDelete, onEdit, onDelete, onCa
   onDelete: () => Promise<SaveResult>;
   onCancelDelete: () => void;
 }) {
+  const leitura = useModoLeitura();
   return (
     <>
       <div className="todo-details-body">
@@ -35,7 +37,7 @@ export function TodoDetailsRead({ todo, confirmingDelete, onEdit, onDelete, onCa
           <div><dt>Importância</dt><dd>{PRIORITY_LABEL[todo.priority]}</dd></div>
           <div><dt>Criada em</dt><dd>{new Date(todo.createdAt).toLocaleDateString('pt-BR')}</dd></div>
         </dl>
-        {confirmingDelete ? (
+        {leitura ? null : confirmingDelete ? (
           <DeleteConfirm className="todo-footer-confirm" onConfirm={onDelete} onCancel={onCancelDelete} />
         ) : (
           <div className="todo-footer-actions">

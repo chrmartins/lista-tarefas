@@ -4,6 +4,7 @@ import { useId, useRef, type CSSProperties } from 'react';
 import type { Note } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useModoLeitura } from '@/domains/conta';
 import { DESKTOP_POINTER_QUERY, TOUCH_GRID_QUERY, useMediaQuery } from '@/lib/use-media-query';
 import { LOAD_ERROR } from '../dados/mural-api';
 import { useMural } from '../dados/use-mural';
@@ -49,6 +50,7 @@ export function MuralBoard() {
  * `position` (a do HTML, então o Tab segue a grade), sem arrasto nem alça, e a ordem muda pelo ⋯.
  */
 function Painel({ notes }: { notes: Note[] }) {
+  const leitura = useModoLeitura();
   const titleId = useId();
   const helpId = useId();
   const ref = useRef<HTMLElement>(null);
@@ -64,7 +66,7 @@ function Painel({ notes }: { notes: Note[] }) {
   return (
     <>
       <MuralHeader titleId={titleId}>
-        <Button ref={flow.newButton} variant="ghost" className="mural-new-note" onClick={() => flow.newNote(grid)}>
+        <Button ref={flow.newButton} variant="ghost" className="mural-new-note" disabled={leitura} onClick={() => flow.newNote(grid)}>
           <span aria-hidden="true">+</span> Novo recado
         </Button>
       </MuralHeader>

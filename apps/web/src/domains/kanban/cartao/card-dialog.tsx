@@ -8,6 +8,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useModoLeitura } from '@/domains/conta';
 import type { CardValues } from '../dados/use-card-actions';
 import { DeletePrompt, DiscardPrompt } from './card-prompts';
 import { useCardDraft } from './use-card-draft';
@@ -30,6 +31,8 @@ type Props = {
  * por dentro) e rodapé (Excluir cartão à esquerda; dica do atalho, Salvar e Cancelar à direita). Ctrl/Cmd+Enter salva.
  */
 export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }: Props) {
+  // Em modo leitura o cartão existente só se lê: campos travados, sem Salvar, Excluir nem Cancelar.
+  const somenteLeitura = useModoLeitura() && Boolean(card);
   const draft = useCardDraft(card ?? { title: '', description: '' });
   const [prompt, setPrompt] = useState<'discard' | 'delete' | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -108,6 +111,7 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
               placeholder="Título do cartão"
               maxLength={MAX_CARD_TITLE_LENGTH}
               value={draft.title}
+              readOnly={somenteLeitura}
               onChange={(event) => { lastField.current = 'title'; draft.setTitle(event.target.value); }}
               onFocus={() => { lastField.current = 'title'; }}
               aria-invalid={draft.error ? true : undefined}
@@ -138,6 +142,7 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
               placeholder="Adicione uma descrição…"
               maxLength={MAX_CARD_DESCRIPTION_LENGTH}
               value={draft.description}
+              readOnly={somenteLeitura}
               onChange={(event) => { lastField.current = 'description'; draft.setDescription(event.target.value); }}
               onFocus={() => { lastField.current = 'description'; }}
               className="kanban-dialog-description"
@@ -151,7 +156,7 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
           {prompt === 'delete' && onDelete && (
             <DeletePrompt onConfirm={() => { if (sent.current) return; sent.current = true; onDelete(); }} onCancel={() => { focusDelete.current = true; setPrompt(null); }} />
           )}
-          {!prompt && (
+          {!prompt && !somenteLeitura && (
             <div className="kanban-dialog-actions">
               {onDelete && <Button ref={deleteRef} variant="destructive" className="kanban-dialog-delete" onClick={() => setPrompt('delete')}>Excluir cartão</Button>}
               <span className="kanban-dialog-hint" aria-hidden="true"><kbd>Ctrl</kbd> ou <kbd>⌘</kbd> + <kbd>Enter</kbd> salva</span>

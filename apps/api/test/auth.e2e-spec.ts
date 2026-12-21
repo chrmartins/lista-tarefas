@@ -89,6 +89,7 @@ describe('/api/auth', () => {
     const [user] = await prisma.user.findMany();
     expect(response.body).toEqual({
       id: user!.id, nome: 'Ana Souza', email: 'ana.souza@exemplo.com', gratisAte: user!.gratisAte.toISOString(),
+      situacao: 'gratis', assinaturaAte: null, isento: false,
     });
     expect(user).toMatchObject({ nome: 'Ana Souza', email: 'ana.souza@exemplo.com' });
     expect(user!.gratisAte.getTime() - user!.createdAt.getTime()).toBe(30 * DIA);
@@ -209,7 +210,7 @@ describe('/api/auth', () => {
     expect(await prisma.session.count()).toBe(2);
     const current = await me(tokenDe(logged)).expect(200);
     expect(current.body).toEqual(created.body);
-    expect(Object.keys(current.body as object).sort()).toEqual(['email', 'gratisAte', 'id', 'nome']);
+    expect(Object.keys(current.body as object).sort()).toEqual(['assinaturaAte', 'email', 'gratisAte', 'id', 'isento', 'nome', 'situacao']);
   });
 
   it('CA-6: e-mail inexistente, senha errada e corpo sem os campos dão o mesmo 401, sempre verificando a senha', async () => {

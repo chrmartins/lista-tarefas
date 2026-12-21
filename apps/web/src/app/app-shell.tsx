@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { MenuDaConta } from '@/domains/conta';
+import { AvisoDeLeitura, AvisoDePagamento, MenuDaConta, useModoLeitura } from '@/domains/conta';
 import { ApiStatus } from '@/domains/health';
 import { ProjectList } from '@/domains/kanban';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,7 @@ const ITEMS = [
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /** As telas de conta têm a página só para elas: sem cabeçalho nem barra lateral. */
-const SEM_MOLDURA = ['/entrar', '/cadastro'];
+const SEM_MOLDURA = ['/entrar', '/cadastro', '/assinatura'];
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
@@ -45,6 +45,7 @@ function useIsMobile() {
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const leitura = useModoLeitura();
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -102,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (SEM_MOLDURA.includes(pathname)) return children;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-leitura={leitura || undefined}>
       <header className="app-header">
         <Button
           ref={buttonRef}
@@ -163,7 +164,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <MenuDaConta />
         </nav>
         {drawerOpen && <div className="app-backdrop" aria-hidden="true" onClick={() => close(true)} />}
-        <main className="app-main">{children}</main>
+        <main className="app-main">
+          <AvisoDeLeitura />
+          <AvisoDePagamento />
+          {children}
+        </main>
       </div>
     </div>
   );

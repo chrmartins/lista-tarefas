@@ -30,6 +30,14 @@ description: Ensina a adicionar endpoints e regras de domínio na API NestJS des
 - Erro do parser de JSON cita o trecho recebido, que pode ter a senha: em `/api/auth/*` o filtro troca por mensagem fixa (`auth/corpo-invalido.ts`).
 - Banco fora com cookie dá 503, não 401, e não apaga o cookie (o 401 faria o navegador sair à toa).
 
+## Modo leitura, assinatura e serviço externo (TESTE-21)
+
+- `ModoLeituraGuard` (`apps/api/src/assinatura/modo-leitura.guard.ts`, global, depois do `SessaoGuard`) responde 402 "Assine para voltar a editar" a todo POST, PATCH, PUT e DELETE quando a conta está em `leitura`. Rota de escrita nova já nasce barrada: não repita a checagem de situação no controller ou no service.
+- Libere uma rota só com `@LivreNoModoLeitura()` (`assinatura/livre-no-modo-leitura.ts`), e só quando ela não grava dado do usuário (sessão, assinatura, webhook).
+- Rota de escrita nova entra em `rotasDeEscrita()` de `apps/api/test/modo-leitura.e2e-spec.ts`: sem ela, o teste do CA-6 falha, porque confere se a lista tem todas as escritas.
+- Webhook que confere assinatura precisa do corpo cru: `NestFactory.create(AppModule, { rawBody: true })` (`apps/api/src/main.ts`) e `req.rawBody` na rota. Não instale `express` para isso: o Nest já usa `@nestjs/platform-express`. O `apps/api/test/servidor-e2e.mjs` usa as mesmas opções de criação.
+- Serviço externo (Stripe) fica atrás de uma classe injetável (`assinatura/stripe.gateway.ts`, SDK oficial com a versão de API fixada no código). Os testes trocam por um falso com `overrideProvider`; nenhum teste chama a rede.
+
 ## Referências e exemplo
 
 - Controller: `apps/api/src/todos/todos.controller.ts`

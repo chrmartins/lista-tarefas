@@ -33,10 +33,18 @@ export default defineConfig({
   // Sem reuseExistingServer: cada execução sobe api e web próprios, nas portas dadas.
   webServer: [
     {
-      command: 'node ../api/dist/main.js',
+      command: 'node ../api/test/servidor-e2e.mjs',
       cwd: import.meta.dirname,
       url: `http://localhost:${API_PORT}/api/health`,
-      env: { API_PORT: String(API_PORT), DATABASE_URL: testDatabaseUrl('e2e') },
+      env: {
+        API_PORT: String(API_PORT),
+        DATABASE_URL: testDatabaseUrl('e2e'),
+        // Valores de mentira: o servidor de teste troca o gateway da Stripe por um falso, sem rede.
+        STRIPE_SECRET_KEY: 'sk_test_falsa',
+        STRIPE_WEBHOOK_SECRET: 'whsec_falso',
+        STRIPE_PRICE_ID: 'price_falso',
+        APP_URL: `http://localhost:${WEB_PORT}`,
+      },
       reuseExistingServer: false,
       timeout: 60_000,
     },

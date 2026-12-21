@@ -1,10 +1,31 @@
 import { fireEvent, render as testingRender, screen, type RenderOptions } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { CHAVE_DA_CONTA } from '@/domains/conta';
 import { Providers } from './app/providers';
 
 // Cada render recebe caches e filtro novos, como uma aplicação recém-aberta.
 export function render(ui: ReactElement, options?: RenderOptions) {
   return testingRender(ui, { wrapper: Providers, ...options });
+}
+
+/** A conta em modo leitura (o período grátis acabou, sem assinatura), como o `eu` da API a devolve. */
+export const CONTA_EM_LEITURA = {
+  id: 1, nome: 'Ana Souza', email: 'ana@exemplo.com', gratisAte: '2026-12-01T15:00:00.000Z',
+  situacao: 'leitura', assinaturaAte: null, isento: false,
+};
+
+/** Põe a conta no cache de `eu` antes de os filhos desenharem: quem só lê o cache (os controles) já nasce travado. */
+function ContaNoCache({ conta, children }: { conta: object; children: ReactNode }) {
+  const client = useQueryClient();
+  useState(() => client.setQueryData(CHAVE_DA_CONTA, conta));
+  return children;
+}
+
+/** Como `render`, com a conta em modo leitura já lida (ou a conta dada). */
+export function renderEmLeitura(ui: ReactElement, conta: object = CONTA_EM_LEITURA) {
+  const wrapper = ({ children }: { children: ReactNode }) => <Providers><ContaNoCache conta={conta}>{children}</ContaNoCache></Providers>;
+  return testingRender(ui, { wrapper });
 }
 
 /**

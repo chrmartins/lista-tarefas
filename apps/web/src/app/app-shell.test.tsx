@@ -142,4 +142,67 @@ describe('AppShell', () => {
     expect(link).toHaveAttribute('title', longo);
     expect(link).toHaveAccessibleName(`${longo}2`);
   });
+
+  describe('pagamento pendente', () => {
+    const conta = {
+      id: 1, nome: 'Ana Souza', email: 'ana@exemplo.com', gratisAte: '2026-12-30T15:00:00.000Z',
+      situacao: 'gratis', assinaturaAte: '2027-01-15T15:00:00.000Z', isento: false,
+    };
+    const comSituacao = (situacao: string) => vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(
+      url === '/api/auth/eu' ? Response.json({ ...conta, situacao }) : Response.json({ status: 'ok' }),
+    )));
+
+    it('CA-6: em `pendente` o topo do conteúdo avisa e oferece "Gerenciar assinatura", antes do conteúdo', async () => {
+      navigation.pathname = '/tarefas';
+      comSituacao('pendente');
+      render(<AppShell><p>conteúdo</p></AppShell>);
+      const aviso = await screen.findByText('Pagamento pendente: atualize o cartão');
+      const botao = screen.getByRole('button', { name: 'Gerenciar assinatura' });
+      expect(aviso.closest('main')).toContainElement(botao);
+      expect(aviso.compareDocumentPosition(screen.getByText('conteúdo')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each(['gratis', 'ativa', 'cancelando', 'leitura'])('CA-6: em `%s` não há aviso', async (situacao) => {
+      navigation.pathname = '/tarefas';
+      comSituacao(situacao);
+      render(<AppShell><p>conteúdo</p></AppShell>);
+      await screen.findByRole('button', { name: 'Ana Souza' });
+      expect(screen.queryByText('Pagamento pendente: atualize o cartão')).not.toBeInTheDocument();
+    });
+
+    it('a troca de página lê a situação de novo (o webhook muda a conta por fora)', async () => {
+      navigation.pathname = '/tarefas';
+      comSituacao('gratis');
+      const { rerender } = render(<AppShell><p>conteúdo</p></AppShell>);
+      await screen.findByRole('button', { name: 'Ana Souza' });
+      expect(screen.queryByText('Pagamento pendente: atualize o cartão')).not.toBeInTheDocument();
+      comSituacao('pendente');
+      navigation.pathname = '/mural';
+      rerender(<AppShell><p>conteúdo</p></AppShell>);
+      expect(await screen.findByText('Pagamento pendente: atualize o cartão')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['o aviso', 'main', 'navigation'],
+      ['o menu', 'navigation', 'main'],
+    ])('CA-5: clicar em "Gerenciar assinatura" em %s desabilita o outro e sai um pedido só', async (_onde, clicado, outro) => {
+      navigation.pathname = '/tarefas';
+      const portal = vi.fn(() => new Promise<Response>(() => {}));
+      vi.stubGlobal('fetch', vi.fn((url: string) => {
+        if (url === '/api/assinatura/portal') return portal();
+        return Promise.resolve(url === '/api/auth/eu' ? Response.json({ ...conta, situacao: 'pendente' }) : Response.json({ status: 'ok' }));
+      }));
+      render(<AppShell><p>conteúdo</p></AppShell>);
+      await screen.findByText('Pagamento pendente: atualize o cartão');
+      fireEvent.click(screen.getByRole('button', { name: 'Ana Souza' }));
+      const botoes = (papel: string) => within(screen.getByRole(papel)).getByRole('button', { name: 'Gerenciar assinatura' });
+      expect(botoes('main')).toBeEnabled();
+      expect(botoes('navigation')).toBeEnabled();
+      fireEvent.click(botoes(clicado));
+      await waitFor(() => expect(botoes(outro)).toBeDisabled());
+      expect(botoes(clicado)).toBeDisabled();
+      fireEvent.click(botoes(outro));
+      expect(portal).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -93,9 +93,33 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Menu da conta e sessão
 
-- **O rodapé da barra lateral (e da gaveta no celular) é um botão fantasma na largura toda com o nome da pessoa (uma linha, com reticências) e a seta para cima; fica preso embaixo mesmo com a barra rolando. O menu abre para cima, na largura do botão: "Grátis até dd/mm" (ou "Período grátis encerrado em dd/mm" depois do instante do fim) em `--color-muted` e "Sair". Sem resposta do servidor, o botão diz "Conta" e o "Sair" continua lá, sem data. No toque, 44 px.**
-  Por quê: sair precisa estar sempre à mão, também na gaveta; a data informa sem bloquear; o painel absoluto serve na gaveta, onde o `transform` deslocaria um painel `fixed`.
+- **O rodapé da barra lateral (e da gaveta no celular) é um botão fantasma na largura toda com o nome da pessoa (uma linha, com reticências) e a seta para cima; fica preso embaixo mesmo com a barra rolando. O menu abre para cima, na largura do botão: o texto da situação em `--color-muted`, o botão da assinatura embaixo dele e "Sair" por último. Sem resposta do servidor, o botão diz "Conta" e o "Sair" continua lá, sem texto de cobrança. No toque, 44 px.**
+  Por quê: sair precisa estar sempre à mão, também na gaveta; o painel absoluto serve na gaveta, onde o `transform` deslocaria um painel `fixed`.
   <!-- TESTE-20 -->
+- **O texto da situação vem da `situacao` do servidor, nunca do relógio do navegador: "Grátis até dd/mm", "Assinatura ativa · renova em dd/mm", "Pagamento pendente: atualize o cartão", "Assinatura cancelada · acesso até dd/mm", "Período grátis encerrado" (sem assinatura) ou "Assinatura encerrada". Grátis e modo leitura mostram "Assinar por R$ 9,90/mês"; ativa, pendente e cancelada mostram "Gerenciar assinatura", em destaque (bloco `--color-primary`) só quando pendente, e os demais botões ficam fantasmas. Conta isenta não vê texto nem botão de cobrança. A situação é lida de novo a cada troca de página.**
+  Por quê: quem decide o acesso é o servidor, e o relógio do navegador pode estar errado; só o pagamento pendente pede ação urgente, então só ele ganha destaque; o webhook muda a conta por fora, e a próxima página já deve mostrar a situação nova.
+  <!-- TESTE-21 -->
+- **Assinar e gerenciar não pedem confirmação (nada é cobrado antes da tela da Stripe). Há um pedido por vez em toda a tela: o botão do menu e o do aviso dividem a trava e ficam desabilitados enquanto o pedido anda. Na falha (503, rede) a mensagem aparece junto do botão, que volta a funcionar; no 409 a situação é lida de novo.**
+  Por quê: dois cliques ou dois botões não podem abrir duas sessões de pagamento; a falha da Stripe não pode deixar a pessoa sem saída.
+  <!-- TESTE-21 -->
+- **Conta com pagamento pendente vê, no topo do conteúdo de toda página do app, o aviso "Pagamento pendente: atualize o cartão" com "Gerenciar assinatura".**
+  Por quê: o menu fica fechado; quem está pendente precisa saber antes de perder o acesso.
+  <!-- TESTE-21 -->
+- **Conta em modo leitura (`leitura`, não isenta) vê, como primeira coisa do conteúdo de toda página do app, o aviso "Seu período grátis acabou. Seus dados estão aqui: assine para voltar a editar." (com assinatura encerrada: "Sua assinatura acabou. Seus dados estão aqui: assine para voltar a editar.") e o botão "Assinar por R$ 9,90/mês" no bloco `--color-primary`, à direita. Ele fica preso (`sticky`) logo abaixo do cabeçalho ao rolar, no fundo `--color-surface` com texto `--color-ink`, raio de 6 px e sem vermelho; no celular o botão desce, na largura toda. Nas outras situações o aviso não aparece.**
+  Por quê: quem perdeu a edição precisa entender o motivo e ter a saída à mão em qualquer ponto da página; vermelho diria "erro", e o app não falhou, a conta é que venceu.
+  <!-- TESTE-21 -->
+- **Em modo leitura o que mostra estado ou cria fica à vista e desabilitado (campo de nova tarefa, data, importância, "Adicionar", caixas de concluir, seletores de importância das linhas, "Novo recado", "Nova raia", "Novo cartão", "Novo projeto" na lista e no estado vazio); o que só age some (lixeira, "Editar", ⋯ de recado, cartão, raia e projeto, lixeira do projeto, alça de redimensionar). Nada se arrasta. O desabilitado usa texto `--color-muted` e `cursor: not-allowed`, sem `opacity`, com contraste de pelo menos 3:1 (o "Adicionar" e o "Novo projeto" do bloco de destaque trocam o fundo por `--color-surface`). Navegar (dia, visão, filtros, busca, projetos) segue igual.**
+  Por quê: esconder o que cria faria a pessoa achar que perdeu os dados ou o recurso, e desabilitado diz "existe, mas agora não"; o que só age não tem estado para mostrar, então sai e não deixa um botão que não faz nada. Sem `opacity`, o contraste não cai abaixo de 3:1.
+  <!-- TESTE-21 -->
+- **Em modo leitura, clicar num recado abre o texto inteiro num diálogo "Recado" só para leitura (sem campo, barra de edição ou excluir, "Fechar" devolve o foco ao recado), e o cartão do Kanban abre com título e descrição somente leitura, sem Salvar, Excluir nem Cancelar (o ✕ fecha).**
+  Por quê: os dados são da pessoa e ela precisa lê-los inteiros (o recado é cortado na borda do papel); editar fica de fora porque a API recusaria.
+  <!-- TESTE-21 -->
+- **Escrita recusada com 402 (a conta venceu com a tela aberta) desfaz a mudança otimista e mostra a mensagem do servidor ("Assine para voltar a editar"), nunca o erro genérico; a conta é lida de novo na hora, e o aviso e as travas aparecem sem recarregar a página. Se a conta voltar a ter acesso, o aviso e as travas somem na próxima leitura de `eu` (troca de página).**
+  Por quê: o erro genérico ("tente novamente") faria a pessoa repetir a ação sem saber por quê; ler a conta de novo evita esperar a próxima troca de página para explicar o que aconteceu.
+  <!-- TESTE-21 -->
+- **`/assinatura?retorno=ok|cancelado` (a volta da Stripe) não tem cabeçalho nem barra lateral: um cartão centralizado, como o de `/entrar`, com título "Assinatura", a mensagem e "Voltar ao app" (que leva a `/tarefas`; a página não redireciona sozinha). No `ok` consulta `eu` a cada 2 s, mostra "Confirmando pagamento…" e, ao virar ativa (ou pendente, cancelando), "Assinatura confirmada."; em 30 s sem confirmação (também com `eu` falhando) diz "Ainda não recebemos a confirmação. Ela pode levar alguns minutos." e para. No `cancelado`: "Assinatura não concluída. Nada foi cobrado.", sem consultar.**
+  Por quê: o webhook pode demorar mais que a volta do navegador, e afirmar uma cobrança que ainda não consta (ou o contrário) deixaria a pessoa insegura; desistir em 30 s evita consultar para sempre.
+  <!-- TESTE-21 -->
 - **"Sair" não pede confirmação. Enquanto envia, fica desabilitado em `--color-muted`; se falhar, a pessoa continua no app e o menu mostra "Não foi possível sair. Tente novamente.". Saindo, a página é substituída no histórico.**
   Por quê: sair não perde nada gravado; dizer que saiu sem ter encerrado a sessão no servidor deixaria a conta aberta; "voltar" não pode mostrar os dados.
   <!-- TESTE-20 -->

@@ -6,6 +6,7 @@ import {
   EMAIL_TAKEN_MESSAGE, MAX_EMAIL_LENGTH, WRONG_CREDENTIALS_MESSAGE,
   type Conta,
 } from '@lista-tarefas/contracts';
+import { situacaoDe } from '../assinatura/situacao.js';
 import type { Prisma, User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SESSION_DURATION_MS } from './cookie.js';
@@ -33,7 +34,15 @@ export interface SessaoAtiva {
 }
 
 function toConta(user: User): Conta {
-  return { id: user.id, nome: user.nome, email: user.email, gratisAte: user.gratisAte.toISOString() };
+  return {
+    id: user.id,
+    nome: user.nome,
+    email: user.email,
+    gratisAte: user.gratisAte.toISOString(),
+    situacao: situacaoDe(user, new Date()),
+    assinaturaAte: user.assinaturaAte?.toISOString() ?? null,
+    isento: user.isento,
+  };
 }
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { KanbanLane } from '@lista-tarefas/contracts';
+import { useModoLeitura } from '@/domains/conta';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { CardInfo, DragState } from '../arrastar/use-card-drag';
 import { CardItem } from '../cartao/card-item';
@@ -24,6 +25,7 @@ export function Lane({ lane, lanes, flow, drag, locked, onCardPointerDown, onOpe
   onOpenCard: (cardId: number) => void;
   onMoveCard: (request: MoveRequest) => void;
 }) {
+  const leitura = useModoLeitura();
   const titleId = useId();
   const countId = useId();
   const total = lane.cards.length;
@@ -33,7 +35,7 @@ export function Lane({ lane, lanes, flow, drag, locked, onCardPointerDown, onOpe
   const otherLanes = others.map((other) => ({ id: other.id, name: other.name, count: other.cards.length }));
   const mode = flow.mode?.laneId === lane.id ? flow.mode.kind : null;
   const slot = drag?.slot?.laneId === lane.id ? drag.slot.index : null;
-  const canDrag = mode === null && !locked && lane.id > 0;
+  const canDrag = mode === null && !locked && lane.id > 0 && !leitura;
   return (
     <section
       className="kanban-lane"
@@ -55,7 +57,7 @@ export function Lane({ lane, lanes, flow, drag, locked, onCardPointerDown, onOpe
           {countFormat.format(total)}{' '}
           <span className="sr-only">{total === 1 ? 'cartão' : 'cartões'}</span>
         </span>
-        {lane.id > 0 && mode !== 'rename' && (
+        {lane.id > 0 && mode !== 'rename' && !leitura && (
           <LaneMenu
             laneId={lane.id}
             canMoveLeft={index > 0}

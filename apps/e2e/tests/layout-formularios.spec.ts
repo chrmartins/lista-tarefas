@@ -10,7 +10,10 @@ for (const largura of [1280, 375]) {
     await page.setViewportSize({ width: largura, height: 800 });
     const titulo = `Layout ${randomUUID()}`;
     await page.goto('/');
-    const hoje = (await page.getByRole('navigation', { name: 'Navegação do dia' }).locator('time').getAttribute('datetime'))!;
+    // A data de hoje entra depois da hidratação: espera ela existir antes de lê-la.
+    const dia = page.getByRole('navigation', { name: 'Navegação do dia' }).locator('time');
+    await expect(dia).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+    const hoje = (await dia.getAttribute('datetime'))!;
     const resposta = await page.request.post('/api/todos', { data: { title: titulo, plannedDate: hoje } });
     expect(resposta.ok()).toBeTruthy();
     await page.reload();
