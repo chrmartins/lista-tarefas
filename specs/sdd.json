@@ -8,11 +8,15 @@
     "pastaBuild": "apps/api/dist"
   },
   "teste": {
+    "isolamento": "copia",
     "portas": {
       "web": 3100,
       "api": 3101
     },
-    "pastaBuild": ".sdd-build",
+    "pastaBuild": "../.sdd-copias/lista-tarefas",
+    "copia": {
+      "instalar": "pnpm install --frozen-lockfile --prefer-offline"
+    },
     "observacao": "Os scripts do projeto não leem pasta de build por variável (nest build apaga apps/api/dist; next usa apps/web/.next). Para não derrubar o dev, o fluxo compila e roda os testes numa cópia do repositório fora da pasta do dono. Os bancos de teste já são separados do de dev (lista_tarefas_test e lista_tarefas_e2e); a trava de test-db.mjs só aceita nomes terminados em _test ou _e2e, então o prefixo sdd_ do modelo não vale aqui. O servidor Postgres é o mesmo do dev (porta em POSTGRES_PORT no .env do dono, que o fluxo não lê): passe a mesma POSTGRES_PORT nos comandos de teste, como o dono já indicou nos cards.",
     "env": {
       "WEB_PORT": "{web}",
