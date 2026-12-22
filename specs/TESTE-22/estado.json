@@ -54,8 +54,8 @@
     },
     {
       "nome": "test:qa",
-      "status": "nao-rodou",
-      "motivo": "a jornada rodou pelo test:e2e (jornada-tarefas.spec.ts, 2 de 2 com --repeat-each=2); o test:qa em câmera lenta não foi rodado",
+      "status": "passou",
+      "resultado": "9 testes (agenda, kanban, mural, conta), rodado pelo desenvolvedor com POSTGRES_PORT=5433",
       "obrigatoria": true
     },
     {
@@ -71,5 +71,5 @@
     "visuais": 1
   },
   "parado": null,
-  "atualizado": "2026-12-22T15:14:59Z"
+  "atualizado": "2026-12-22T15:43:16Z"
 }

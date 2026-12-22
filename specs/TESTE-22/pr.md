@@ -1,5 +1,3 @@
-PR BLOQUEADO: test:qa (obrigatória, não rodou: o test:qa não foi executado; a jornada de tarefas (CA-13) passou só pelo test:e2e)
-
 ## Commit
 
 feat(todos): limpar concluídas de uma vez (TESTE-22)
@@ -23,14 +21,13 @@ feat(todos): limpar concluídas de uma vez (TESTE-22)
 ### Provas
 
 Provas: 13 de 13 critérios provados, 1 visual para conferir (14 no total).
-Tabela em specs/TESTE-22/evidencias.md. Ninguém conferiu o visual do botão (CA-14) no navegador: cor, estado desabilitado e 44 px no toque seguem sem prova visual; o contraste foi conferido só pelos valores dos tokens, sem ferramenta de medição.
+Tabela em specs/TESTE-22/evidencias.md. Ninguém provou o CA-14 (visual) no navegador: cor, estado desabilitado, 44 px no toque e a busca seguem para o desenvolvedor conferir no localhost. O contraste foi conferido só pelos valores dos tokens, sem ferramenta de medição.
+Depois do ajuste visual do botão, não rodaram de novo a suíte inteira nem o e2e: rodaram só o vitest do web (21 testes), o typecheck e o oxlint do web. A jornada do botão passou no e2e (2 de 2 com `--repeat-each=2`), antes do ajuste.
 
 ### Suítes
 
-- Rodaram: testes (contracts 63, api 295, web 705), e2e (109 testes).
-- Não rodaram: test:qa (obrigatória; falta rodar, com o pnpm dev desligado ou numa cópia, pois ele compila e usa o build do dev), test:telas (não pedido).
-
-Os testes e o e2e rodaram antes do ajuste visual do botão. Depois dele rodaram só o vitest do web (`limpar-concluidas.test.tsx` e `estrutura.test.ts`, 21 testes), o typecheck e o oxlint do web. A suíte inteira e o e2e rodam de novo quando o desenvolvedor encerrar os ajustes.
+- Rodaram: testes (contracts 63, api 295, web 705), e2e (109 testes), test:qa (9 testes: agenda, kanban, mural e conta).
+- Não rodaram: test:telas (telas não pedidas).
 
 ### Conferir na tela
 
