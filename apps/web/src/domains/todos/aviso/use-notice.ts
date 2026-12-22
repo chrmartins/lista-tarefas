@@ -6,7 +6,7 @@ export const NOTICE_MS = 8000;
 export const UNDO_MAX_MS = 50_000;
 
 /** Aviso do painel: a última exclusão desfazível, a confirmação do desfazer ou um erro do servidor. */
-export type Notice = { kind: 'deleted'; id: number; title: string } | { kind: 'restored' } | { kind: 'error'; text: string };
+export type Notice = { kind: 'deleted'; id: number; title: string } | { kind: 'restored' } | { kind: 'cleared'; count: number } | { kind: 'error'; text: string };
 
 /** Aviso do painel e o relógio que o apaga: 8 s com pausa por hover/foco e teto de 50 s para desfazer. */
 export function useNotice() {

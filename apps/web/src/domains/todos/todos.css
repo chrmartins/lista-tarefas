@@ -629,6 +629,51 @@
   font-weight: 600;
 }
 
+/* "Limpar concluídas": botão com texto normal e borda fina (não um bloco cheio), à direita de "Minha lista", afastado da contagem; a confirmação ocupa a linha de baixo. */
+.list-heading {
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
+.list-heading h3 {
+  margin-right: auto;
+}
+
+.clear-completed {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+}
+
+.clear-completed:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.clear-completed:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.clear-completed-confirm {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .clear-completed {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .clear-completed:not(:disabled):hover {
+    background: var(--color-surface-hover);
+    text-decoration: underline;
+  }
+}
+
 .todo-filters {
   display: flex;
   flex-wrap: wrap;

@@ -96,3 +96,13 @@ export const todoSearchResponseSchema = z.object({
   total: z.number().int().nonnegative(),
 });
 export type TodoSearchResponse = { items: Todo[]; total: number };
+
+export const MAX_CLEAR_COMPLETED_IDS = 500;
+export const INVALID_CLEAR_COMPLETED_MESSAGE = 'ids deve ser uma lista de 1 a 500 inteiros positivos';
+
+/** Maior valor do `Int` do PostgreSQL: ids acima dele nunca existem. */
+export const clearCompletedSchema = z.strictObject({
+  ids: z.array(z.number().int().positive().max(2147483647)).min(1).max(MAX_CLEAR_COMPLETED_IDS),
+});
+export type ClearCompletedInput = z.infer<typeof clearCompletedSchema>;
+export type ClearCompletedResponse = { removed: Todo[] };

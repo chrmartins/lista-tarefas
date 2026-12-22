@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import type { Todo, TodoSearchResponse } from '@lista-tarefas/contracts';
+import type { ClearCompletedResponse, Todo, TodoSearchResponse } from '@lista-tarefas/contracts';
 import type { SessaoAtiva } from '../auth/auth.service.js';
 import { SessaoAtual } from '../auth/sessao.guard.js';
 import { TodosService } from './todos.service.js';
@@ -22,6 +22,13 @@ export class TodosController {
   @Post()
   create(@SessaoAtual() sessao: SessaoAtiva, @Body() body: unknown): Promise<Todo> {
     return this.todos.create(sessao.conta.id, body);
+  }
+
+  // Antes das rotas com :id.
+  @Post('clear-completed')
+  @HttpCode(200)
+  clearCompleted(@SessaoAtual() sessao: SessaoAtiva, @Body() body: unknown): Promise<ClearCompletedResponse> {
+    return this.todos.clearCompleted(sessao.conta.id, body);
   }
 
   @Patch(':id')

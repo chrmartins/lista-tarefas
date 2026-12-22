@@ -1,0 +1,75 @@
+{
+  "card": "TESTE-22",
+  "base": "e85e3d75444eddb2392213e0aa1d964eb25349e8",
+  "specs": [
+    "."
+  ],
+  "spec": ".",
+  "passo": "fechar",
+  "tentativas": 0,
+  "voltas": 0,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "comandos": {
+      "build": "pnpm build",
+      "lint": "pnpm lint",
+      "tipos": "pnpm typecheck",
+      "testes": "pnpm test",
+      "e2e": "pnpm test:e2e"
+    },
+    "portas": {
+      "web": 3100,
+      "api": 3101
+    },
+    "pastaBuild": "../.sdd-copias/lista-tarefas/TESTE-22",
+    "banco": null,
+    "env": {
+      "WEB_PORT": "3100",
+      "API_PORT": "3101",
+      "POSTGRES_PORT": "5433"
+    },
+    "isolamento": "copia",
+    "e2e": "playwright"
+  },
+  "criados": [
+    {
+      "tipo": "pasta",
+      "nome": "../.sdd-copias/lista-tarefas/TESTE-22",
+      "removido": true,
+      "removidoEm": "2026-12-22T15:14:59Z"
+    }
+  ],
+  "suites": [
+    {
+      "nome": "testes",
+      "status": "passou",
+      "resultado": "contracts 63, api 295, web 705",
+      "obrigatoria": true
+    },
+    {
+      "nome": "e2e",
+      "status": "passou",
+      "resultado": "109 testes",
+      "obrigatoria": true
+    },
+    {
+      "nome": "test:qa",
+      "status": "nao-rodou",
+      "motivo": "a jornada rodou pelo test:e2e (jornada-tarefas.spec.ts, 2 de 2 com --repeat-each=2); o test:qa em câmera lenta não foi rodado",
+      "obrigatoria": true
+    },
+    {
+      "nome": "test:telas",
+      "status": "nao-rodou",
+      "motivo": "telas não pedidas",
+      "obrigatoria": false
+    }
+  ],
+  "numeros": {
+    "criterios": 13,
+    "provados": 13,
+    "visuais": 1
+  },
+  "parado": null,
+  "atualizado": "2026-12-22T15:14:59Z"
+}
