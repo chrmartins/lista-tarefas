@@ -37,6 +37,9 @@ Todos abaixo rodam da raiz:
 - Se as portas padrão do Playwright estiverem ocupadas, use portas livres nos dois serviços, por exemplo: `WEB_PORT=3100 API_PORT=3101 pnpm test:acceptance:e2e`. Defina `API_PORT` na execução do Turbo, pois o rewrite do Next é incorporado ao build da web.
 - Banco: `pnpm db:up` sobe o Postgres (`docker-compose.yml`, projeto `lista-tarefas`), `pnpm db:down` o para, `pnpm db:migrate` roda `prisma migrate dev` (cria/aplica migração no banco de desenvolvimento), `pnpm db:reset` recria só o banco de desenvolvimento. Copie `.env.example` para `.env` (ignorado pelo git; agentes não o leem) e ajuste `DATABASE_URL`/`POSTGRES_PORT`; a API falha ao subir sem `DATABASE_URL` e responde 503 se o banco cair.
 - Testes com banco: rode `pnpm db:up` antes (os scripts de teste não sobem o Docker; com o banco parado a preparação falha com "rode `pnpm db:up`"). Há dois bancos de teste no mesmo servidor, nunca o de desenvolvimento: `lista_tarefas_test` (Vitest da API) e `lista_tarefas_e2e` (Playwright), porque `pnpm test` roda os dois em paralelo. `pnpm db:test:prepare <test|e2e>` cria o banco, aplica as migrações e, no `e2e`, esvazia as tabelas de tarefas, quadro e recados; o Vitest e os scripts `test:e2e*`, `test:qa` e `test:telas` chamam isso sozinhos. Porta do banco ocupada: `POSTGRES_PORT=5433 pnpm db:up` e a mesma variável nos comandos de teste (`TEST_DATABASE_URL`/`E2E_DATABASE_URL` sobrescrevem as URLs).
+- Build e dev: `nest build` apaga `apps/api/dist` e o web grava em `apps/web/.next`, as mesmas pastas do `pnpm dev`. Depois de `pnpm build` ou de qualquer `test:e2e*`/`test:qa`/`test:telas` com o dev ligado, a API em 3001 cai (ou serve versão antiga): reinicie o `pnpm dev` e recarregue sem cache. Para testar sem tocar no dev, compile e rode os testes numa cópia do repositório.
+- Migração nova: os testes migram só os bancos `_test` e `_e2e`. O banco de desenvolvimento a recebe quando o `pnpm dev` sobe (`prisma migrate deploy`); lembre de rodar o `prisma generate` antes.
+- Variáveis da assinatura (Stripe), todas só por nome, em `.env.example`: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `APP_URL`. Sem elas a API sobe e as rotas de assinatura respondem 503; nos testes a Stripe é falsa (`apps/api/test/support/stripe-falso.ts`, `servidor-e2e.mjs`), sem rede.
 - Em máquina nova, instale Chromium com `pnpm --filter @lista-tarefas/e2e exec playwright install chromium`.
 
 Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contracts, API e web antes de subir os servidores.
@@ -50,6 +53,10 @@ Não execute Playwright de aceite isoladamente: o Turbo precisa compilar contrac
 - CSS web: `globals.css` só com tokens, base e o compartilhado entre domínios (`.icon-button`, `.empty-state`, `.loading-*`, `.skeleton-row`); o CSS de um componente de `components/` fica ao lado dele (`components/menu-button.css`, `components/estado-de-erro.css` com `.load-error` e `.update-error`, importados pelo `.tsx`; o `estado-de-erro.css` é importado por `components/ui/alert.tsx` e precisa vir depois do `todos.css` por causa do `.todo-error`, então a ordem de import importa) e começa com `@reference "tailwindcss/theme.css";` como o dos domínios; um domínio nunca define seletor de outro nem importa o CSS de outro; o CSS de cada domínio fica em `domains/<d>/<d>.css`, importado pelo próprio domínio e começando com `@reference "tailwindcss/theme.css";` (sem a diretiva o Tailwind não processa o arquivo e as alternativas `@supports` de `color-mix` somem do build), com `./globals.css` antes de `./providers` no `layout.tsx` (cascata sem camada, vale a ordem); blocos de toque (`pointer: coarse`) vêm depois das bases.
 - Compartilhe tipos de request/response via `@lista-tarefas/contracts`; valide entradas em runtime na API.
 - Mantenha nomes e mensagens de interface em português. Use testes próximos à unidade em `src/` e testes HTTP em `test/`.
+
+## Projetos relacionados
+
+Nenhum: o repositório não depende de outro. O repositório `tag-sdd` ao lado guarda as skills e os agentes do fluxo SDD, mas não é dependência do código.
 
 ## Padrões atuais a não replicar sem necessidade
 

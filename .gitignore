@@ -15,3 +15,6 @@ specs/*/telas/
 specs/*/*/telas/
 
 **/src/generated/
+
+.claude/settings.local.json
+.claude/tag-sdd.local.json
