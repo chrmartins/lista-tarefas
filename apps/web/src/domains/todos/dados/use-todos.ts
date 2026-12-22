@@ -112,6 +112,6 @@ export function useTodos({ includeOverdue = false, range }: { includeOverdue?: b
   const overdueIds = new Set(
     isCurrentPeriod ? selectedTodos.filter((todo) => todo.plannedDate < today && !todo.done).map((todo) => todo.id) : [],
   );
-  const { submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, updatingIds, updateError } = actions;
-  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, updatingIds, updateError };
+  const { submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, clearCompleted, updatingIds, updateError } = actions;
+  return { todos: selectedTodos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, clearCompleted, updatingIds, updateError };
 }

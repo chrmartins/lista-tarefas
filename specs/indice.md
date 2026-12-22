@@ -22,3 +22,4 @@
 | TESTE-19 | Vários projetos no Kanban: a migração transforma o quadro atual em "Meu quadro", lista na barra lateral, rotas `/kanban/<id>`, criar, renomear e excluir projeto | migracao, endpoint, contrato, componente, tela-nova, estilo-visual, jornada-e2e |
 | TESTE-20 | Contas de usuário: cadastro, entrar e sair, sessão em cookie, tarefas, mural e Kanban por conta (um mês grátis só gravado) | endpoint, migracao, contrato, autenticacao, tela-nova, componente, jornada-e2e |
 | TESTE-21 | Assinatura de R$ 9,90/mês com Stripe (checkout, portal e webhook) e modo leitura quando o grátis acaba: a API barra escritas com 402, e o web mostra o aviso e trava os controles | migracao, endpoint, contrato, integracao-externa, componente, tela-nova, jornada-e2e |
+| TESTE-22 | Limpar concluídas: botão que apaga de uma vez as tarefas concluídas à vista, com confirmação e aviso; trava no modo leitura | contrato, endpoint, componente, estilo-visual, jornada-e2e |

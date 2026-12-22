@@ -1,4 +1,4 @@
-import { plannedDateSchema, todoPrioritySchema, type CreateTodoInput, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
+import { plannedDateSchema, todoPrioritySchema, type ClearCompletedInput, type CreateTodoInput, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
 import { apiFetch } from '@/lib/api-fetch';
 
 export const TODOS_URL = '/api/todos';
@@ -6,6 +6,7 @@ export const LOAD_ERROR = 'Não foi possível carregar as tarefas.';
 export const SUBMIT_ERROR = 'Não foi possível adicionar a tarefa. Tente novamente.';
 export const UPDATE_ERROR = 'Não foi possível atualizar a tarefa. Tente novamente.';
 export const DELETE_ERROR = 'Não foi possível excluir a tarefa. Tente novamente.';
+export const CLEAR_ERROR = 'Não foi possível limpar as tarefas concluídas. Tente novamente.';
 export const RESTORE_ERROR = 'Não foi possível desfazer a exclusão. Tente novamente.';
 
 export function isTodo(value: unknown): value is Todo {
@@ -104,6 +105,22 @@ export async function postTodo(input: CreateTodoInput): Promise<Todo> {
 export async function deleteTodoRequest(id: number): Promise<void> {
   const response = await apiFetch(`${TODOS_URL}/${id}`, { method: 'DELETE' });
   if (!response.ok && response.status !== 404) throw new SubmitResponseError(await readErrorMessage(response, DELETE_ERROR));
+}
+
+/** Devolve as tarefas que o servidor apagou de fato (ele ignora o que já não está concluído ou não é da conta). */
+export async function clearCompletedRequest(ids: number[]): Promise<Todo[]> {
+  const input: ClearCompletedInput = { ids };
+  const response = await apiFetch(`${TODOS_URL}/clear-completed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new SubmitResponseError(await readErrorMessage(response, CLEAR_ERROR));
+  const body: unknown = await response.json();
+  if (typeof body !== 'object' || body === null || !('removed' in body) || !Array.isArray(body.removed) || !body.removed.every(isTodo)) {
+    throw new Error(CLEAR_ERROR);
+  }
+  return body.removed;
 }
 
 /** Erro 4xx do restore: a mensagem é do servidor e o aviso de desfazer deve ser encerrado. */

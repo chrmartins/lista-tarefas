@@ -35,6 +35,11 @@ export function applyDelete(client: QueryClient, id: number) {
   }
 }
 
+/** `applyDelete` para várias tarefas de uma vez. */
+export function applyDeleteMany(client: QueryClient, ids: number[]) {
+  for (const id of ids) applyDelete(client, id);
+}
+
 /** Chave de cache de uma sessão (`__all__`, um dia ou `início:fim`). */
 export function sessionQueryKey(name: string): readonly string[] {
   if (name === '__all__') return ['todos', 'all'];

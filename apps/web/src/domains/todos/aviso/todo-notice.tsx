@@ -3,6 +3,12 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { Notice } from './use-notice';
 
+function noticeText(notice: Exclude<Notice, { kind: 'error' }>): string {
+  if (notice.kind === 'deleted') return 'Tarefa excluída.';
+  if (notice.kind === 'restored') return 'Tarefa restaurada.';
+  return notice.count === 1 ? '1 tarefa concluída removida.' : `${notice.count} tarefas concluídas removidas.`;
+}
+
 /** Aviso de exclusão (com Desfazer), de restauração ou de erro do servidor. */
 export function TodoNotice({ notice, restoreError, updatingIds, undoRef, onHover, onFocus, onUndo }: {
   notice: Notice | null;
@@ -25,7 +31,7 @@ export function TodoNotice({ notice, restoreError, updatingIds, undoRef, onHover
           onFocus={() => onFocus(true)}
           onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onFocus(false); }}
         >
-          {notice.kind === 'deleted' ? 'Tarefa excluída.' : 'Tarefa restaurada.'}
+          {noticeText(notice)}
           {notice.kind === 'deleted' && (
             <Button
               variant="ghost"

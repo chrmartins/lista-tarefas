@@ -1,8 +1,8 @@
 import { BadRequestException, ConflictException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  createTodoSchema, editTodoSchema, todoDateRangeSchema, todoSearchQuerySchema, updateTodoSchema, EDIT_TODO_KEYS,
-  INVALID_DESCRIPTION_MESSAGE, INVALID_PRIORITY_MESSAGE, INVALID_SEARCH_MESSAGE, INVALID_STATUS_MESSAGE, INVALID_TITLE_MESSAGE, SEARCH_LIMIT,
-  type Todo, type TodoSearchResponse,
+  clearCompletedSchema, createTodoSchema, editTodoSchema, todoDateRangeSchema, todoSearchQuerySchema, updateTodoSchema, EDIT_TODO_KEYS,
+  INVALID_CLEAR_COMPLETED_MESSAGE, INVALID_DESCRIPTION_MESSAGE, INVALID_PRIORITY_MESSAGE, INVALID_SEARCH_MESSAGE, INVALID_STATUS_MESSAGE, INVALID_TITLE_MESSAGE, SEARCH_LIMIT,
+  type ClearCompletedResponse, type Todo, type TodoSearchResponse,
 } from '@lista-tarefas/contracts';
 import { Prisma } from '../generated/prisma/client.js';
 import type { Todo as TodoRow } from '../generated/prisma/client.js';
@@ -144,6 +144,19 @@ export class TodosService {
     });
     if (count === 0) throw new NotFoundException('Tarefa não encontrada');
     await this.purgeExpired();
+  }
+
+  async clearCompleted(userId: number, input: unknown): Promise<ClearCompletedResponse> {
+    const parsed = clearCompletedSchema.safeParse(input);
+    if (!parsed.success) throw new BadRequestException(INVALID_CLEAR_COMPLETED_MESSAGE);
+    const ids = [...new Set(parsed.data.ids)];
+    const rows = await this.prisma.todo.updateManyAndReturn({
+      where: { id: { in: ids }, userId, done: true, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    const removed = rows.sort((a, b) => a.id - b.id);
+    await this.purgeExpired();
+    return { removed: removed.map(toTodo) };
   }
 
   async restore(userId: number, id: string): Promise<Todo> {

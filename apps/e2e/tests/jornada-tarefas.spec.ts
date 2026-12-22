@@ -8,10 +8,11 @@ import { abrirMenu } from './menus.js';
 // Para assistir em câmera lenta: pnpm test:qa
 
 test.describe('jornada da lista de tarefas', () => {
-  test('QA: cria pelo Enter e pelo botão, conclui, filtra, reabre e valida o campo', async ({ page }) => {
+  test('QA: cria pelo Enter e pelo botão, conclui, filtra, reabre, valida o campo e limpa as concluídas', async ({ page }) => {
     const sufixo = Date.now();
     const primeira = `Comprar pão ${sufixo}`;
     const segunda = `Pagar a conta de luz ${sufixo}`;
+    const terceira = `Regar as plantas ${sufixo}`;
 
     const campo = page.getByRole('textbox', { name: 'Nova tarefa' });
     const tarefas = page.getByRole('list', { name: 'Tarefas' }).getByRole('listitem');
@@ -92,6 +93,41 @@ test.describe('jornada da lista de tarefas', () => {
       await campo.press('Enter');
       await expect(page.getByRole('alert').filter({ hasText: 'title é obrigatório' })).toBeVisible();
       await expect(tarefas).toHaveCount(antes);
+    });
+
+    await test.step('cria uma terceira tarefa e conclui as duas primeiras', async () => {
+      await campo.fill('');
+      await campo.pressSequentially(terceira, { delay: 60 });
+      await campo.press('Enter');
+      await expect(tarefa(terceira)).toBeVisible();
+      for (const titulo of [primeira, segunda]) {
+        const caixa = page.getByRole('checkbox', { name: titulo });
+        await caixa.click();
+        await expect(caixa).toBeChecked();
+      }
+    });
+
+    await test.step('limpa as concluídas e confirma', async () => {
+      await page.getByRole('button', { name: 'Limpar concluídas' }).click();
+      await expect(page.getByText('Limpar 2 tarefas concluídas?')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+      await page.getByRole('button', { name: 'Limpar', exact: true }).click();
+    });
+
+    await test.step('o aviso diz quantas saíram e ficam só as pendentes', async () => {
+      await expect(page.getByRole('status').filter({ hasText: '2 tarefas concluídas removidas.' })).toBeVisible();
+      await expect(tarefa(primeira)).toHaveCount(0);
+      await expect(tarefa(segunda)).toHaveCount(0);
+      await expect(tarefa(terceira)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Limpar concluídas' })).toHaveCount(0);
+      await expect(campo).toBeFocused();
+    });
+
+    await test.step('recarrega a página e só a pendente continua', async () => {
+      await page.reload();
+      await expect(tarefa(terceira)).toBeVisible();
+      await expect(tarefas).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'Limpar concluídas' })).toHaveCount(0);
     });
   });
 });

@@ -10,6 +10,7 @@ import { AgendaContent } from './agenda/agenda-content';
 import { NewTodoForm } from './criar/new-todo-form';
 import { SearchResults } from './busca/search-results';
 import { TodoDragChip } from './arrastar/todo-drag-chip';
+import { LimparConcluidas } from './tarefa/limpar-concluidas';
 import { TodoItem, type TodoItemContext } from './tarefa/todo-item';
 import { TodoNotice } from './aviso/todo-notice';
 import { byImportance, formatCount, matchesFilter, monthTitle } from './lib/todo-utils';
@@ -27,7 +28,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   const { date, today, view, setDate, setView, filter, setFilter, priorityFilter, setPriorityFilter } = useTodoFilter();
   const isMonth = view === 'Mês';
   const range = date ? (view === 'Semana' ? weekRange(date) : isMonth ? monthRange(date) : undefined) : undefined;
-  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
+  const { todos, overdueIds, status, submitting, error, addTodo, updateTodo, removeTodo, restoreTodo, clearCompleted, updatingIds, updateError } = useTodos({ includeOverdue: includeOverdue && !isMonth, range });
   const weekTodos = useWeekTodos(view === 'Dia');
   const currentWeek = Boolean(range && today && range.start <= today && today <= range.end);
   const blockPartialList = includeOverdue && !isMonth && (view === 'Semana' ? currentWeek : date === today) && status !== 'ready';
@@ -270,6 +271,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
       {!isMonth && <div className="list-heading">
         <h3>Minha lista</h3>
         {!blockPartialList && todos.length > 0 && <span className="task-count">{formatCount(todos.length)} {todos.length === 1 ? 'tarefa' : 'tarefas'}</span>}
+        <LimparConcluidas todos={status === 'ready' && !blockPartialList ? filteredTodos.filter((todo) => todo.done) : []} clear={clearCompleted}
+          onCleared={(count) => { if (count > 0) setNotice({ kind: 'cleared', count }); document.getElementById(inputId)?.focus(); }} />
       </div>}
 
       <TodoNotice

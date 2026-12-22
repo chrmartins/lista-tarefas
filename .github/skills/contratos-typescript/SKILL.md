@@ -11,6 +11,7 @@ description: Explica como definir e publicar tipos compartilhados entre API e we
 4. Use os contratos para tipagem estática da API e web; valide em runtime todo dado que chega por HTTP.
 5. Atualize testes da API e web quando mudar a forma ou semântica de um contrato.
 6. Rode `pnpm typecheck`, `pnpm test` e `pnpm build` da raiz.
+7. O pacote aponta para `dist/` (`main` e `types`): API e web leem o build, não o `src`. Ao rodar o teste de um pacote sozinho (`pnpm --filter @lista-tarefas/api test`), compile antes com `pnpm --filter @lista-tarefas/contracts build`, senão o teste usa um contrato antigo. O `pnpm test` da raiz já faz isso (o Turbo roda `^build`).
 
 ## Referências e exemplo
 

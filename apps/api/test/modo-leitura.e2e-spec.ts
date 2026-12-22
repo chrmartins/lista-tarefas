@@ -65,6 +65,8 @@ describe('modo leitura (TESTE-21)', () => {
   /** Uma de cada coisa (e uma excluída de cada tipo restaurável), criadas ainda no grátis. */
   const semear = async (quem: Quem) => {
     const todo = (await tarefa(quem, 'ativa').expect(201)).body as Todo;
+    const todoConcluida = (await tarefa(quem, 'concluída').expect(201)).body as Todo;
+    await quem.enviar('patch', `/api/todos/${todoConcluida.id}`, { done: true }).expect(200);
     const todoExcluida = (await tarefa(quem, 'excluída').expect(201)).body as Todo;
     await quem.enviar('delete', `/api/todos/${todoExcluida.id}`).expect(204);
     const recado = async (text: string) => (await quem.enviar('post', '/api/notes', { text, x: 1, y: 1 }).expect(201)).body as Note;
@@ -75,7 +77,7 @@ describe('modo leitura (TESTE-21)', () => {
     const quadro = (await quem.enviar('get', `/api/kanban/boards/${projeto.id}`).expect(200)).body as KanbanBoard;
     const [primeira, segunda] = quadro.lanes;
     const card = (await quem.enviar('post', `/api/kanban/lanes/${primeira!.id}/cards`, { title: 'cartão' }).expect(201)).body as { id: number };
-    return { todo, todoExcluida, note, noteExcluida, projeto, primeira: primeira!, segunda: segunda!, card };
+    return { todo, todoConcluida, todoExcluida, note, noteExcluida, projeto, primeira: primeira!, segunda: segunda!, card };
   };
 
   /** Cada escrita com um pedido válido: sem o guard, todas mudariam o banco. */
@@ -84,6 +86,7 @@ describe('modo leitura (TESTE-21)', () => {
     'PATCH /api/todos/:id': [`/api/todos/${d.todo.id}`, { done: true }],
     'POST /api/todos/:id/restore': [`/api/todos/${d.todoExcluida.id}/restore`],
     'DELETE /api/todos/:id': [`/api/todos/${d.todo.id}`],
+    'POST /api/todos/clear-completed': ['/api/todos/clear-completed', { ids: [d.todoConcluida.id] }],
     'POST /api/notes': ['/api/notes', { text: 'novo', x: 1, y: 1 }],
     'PATCH /api/notes/:id': [`/api/notes/${d.note.id}`, { text: 'mudado' }],
     'POST /api/notes/:id/move': [`/api/notes/${d.note.id}/move`, { position: 0 }],
@@ -151,6 +154,18 @@ describe('modo leitura (TESTE-21)', () => {
       const response = await ana.enviar(rota.split(' ')[0]!.toLowerCase() as Metodo, url, body);
       expect.soft({ rota, status: response.status, body: response.body as unknown }).toEqual({ rota, status: 402, body: BLOQUEADA });
     }
+    expect(await banco()).toEqual(antes);
+  });
+
+  it('CA-4: modo leitura barra a limpeza das concluídas', async () => {
+    const ana = await conta();
+    const { todoConcluida } = await semear(ana);
+    await vencer(ana);
+    const antes = await banco();
+
+    const response = await ana.enviar('post', '/api/todos/clear-completed', { ids: [todoConcluida.id] });
+
+    expect({ status: response.status, body: response.body as unknown }).toEqual({ status: 402, body: BLOQUEADA });
     expect(await banco()).toEqual(antes);
   });
 

@@ -3,10 +3,10 @@ import { useMutation, type QueryClient } from '@tanstack/react-query';
 import type { CreateTodoInput, Todo, UpdateTodoInput } from '@lista-tarefas/contracts';
 import { weekRange } from '@/lib/dates';
 import {
-  DELETE_ERROR, RESTORE_ERROR, RestoreRejectedError, SUBMIT_ERROR, SubmitResponseError, UPDATE_ERROR,
-  deleteTodoRequest, patchTodo, postTodo, restoreTodoRequest,
+  CLEAR_ERROR, DELETE_ERROR, RESTORE_ERROR, RestoreRejectedError, SUBMIT_ERROR, SubmitResponseError, UPDATE_ERROR,
+  clearCompletedRequest, deleteTodoRequest, patchTodo, postTodo, restoreTodoRequest,
 } from './todos-api';
-import { applyDelete, applyRestore, applyToCaches, getSession, type Session, type TodoRange } from './todos-cache';
+import { applyDelete, applyDeleteMany, applyRestore, applyToCaches, getSession, type Session, type TodoRange } from './todos-cache';
 
 type Scope = {
   client: QueryClient;
@@ -30,6 +30,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
   const updatingRef = useRef(new Set<number>());
   // Trava síncrona: o estado `submitting` só muda no re-render, tarde para um Enter/clique duplo.
   const sendingRef = useRef(false);
+  const clearingRef = useRef(false);
 
   /** Devolve a tarefa criada; em falha, `error` traz a mensagem. */
   const addTodo = useCallback(async (input: CreateTodoInput, beforeConfirm?: (created: Todo) => void): Promise<Todo | null> => {
@@ -153,6 +154,22 @@ export function useTodoActions({ client, date, range, session, allSession, todos
     }
   }, [client]);
 
+  /** Apaga de uma vez as concluídas dos `ids`; devolve as que o servidor apagou ou `null` (a falha vai para `onError`). */
+  const clearCompleted = useCallback(async (ids: number[], onError: (message: string) => void): Promise<Todo[] | null> => {
+    if (clearingRef.current) return null;
+    clearingRef.current = true;
+    try {
+      const removed = await clearCompletedRequest(ids);
+      applyDeleteMany(client, removed.map((todo) => todo.id));
+      return removed;
+    } catch (failure) {
+      onError(failure instanceof SubmitResponseError ? failure.message : CLEAR_ERROR);
+      return null;
+    } finally {
+      clearingRef.current = false;
+    }
+  }, [client]);
+
   /**
    * Desfaz a exclusão. `onError(mensagem, encerra)`: `encerra` é verdadeiro no 4xx (o servidor recusou:
    * não adianta tentar de novo). Devolve a tarefa restaurada ou `null`.
@@ -175,5 +192,5 @@ export function useTodoActions({ client, date, range, session, allSession, todos
     }
   }, [client]);
 
-  return { submitting, error, updateError, updatingIds, addTodo, updateTodo, removeTodo, restoreTodo };
+  return { submitting, error, updateError, updatingIds, addTodo, updateTodo, removeTodo, restoreTodo, clearCompleted };
 }
