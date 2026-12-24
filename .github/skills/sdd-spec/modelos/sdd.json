@@ -1,0 +1,32 @@
+{
+  "dev": {
+    "portas": { "web": 3000, "api": 3001 },
+    "banco": "localhost:5432/meuapp",
+    "pastaBuild": "dist"
+  },
+  "teste": {
+    "portas": { "web": 43000, "api": 43001 },
+    "pastaBuild": ".sdd-build",
+    "banco": {
+      "prefixo": "sdd_",
+      "criar": "createdb -h localhost -p 5432 {nome}",
+      "remover": "dropdb -h localhost -p 5432 --if-exists {nome}",
+      "listar": "psql -h localhost -p 5432 -Atc \"select datname from pg_database where datname like '{prefixo}%'\""
+    },
+    "env": {
+      "WEB_PORT": "{web}",
+      "API_PORT": "{api}",
+      "DIST_DIR": "{pastaBuild}/{card}",
+      "DATABASE_URL": "postgresql://localhost:5432/{banco}"
+    }
+  },
+  "suites": [
+    { "nome": "testes", "comando": "pnpm test", "quando": "sempre" },
+    { "nome": "integração", "comando": "pnpm test:integracao", "quando": "sempre" }
+  ],
+  "sensiveis": {
+    "dependencia": ["package.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "pom.xml", "build.gradle*", "requirements*.txt", "pyproject.toml", "go.mod"],
+    "fixture": ["**/fixtures/**", "**/seed*", "**/seeds/**", "**/__fixtures__/**", "**/test-data/**"],
+    "config-global": ["tsconfig*.json", ".eslintrc*", "eslint.config.*", "vitest.config.*", "jest.config.*", ".github/workflows/**", ".env.example", "next.config.*", "angular.json", "nest-cli.json"]
+  }
+}

@@ -4,45 +4,79 @@
       "web": 3000,
       "api": 3001
     },
-    "banco": "lista_tarefas",
+    "banco": "localhost:5433/lista_tarefas",
     "pastaBuild": "apps/api/dist"
   },
   "teste": {
-    "isolamento": "copia",
     "portas": {
       "web": 3100,
       "api": 3101
     },
-    "pastaBuild": "../.sdd-copias/lista-tarefas",
-    "copia": {
-      "instalar": "pnpm install --frozen-lockfile --prefer-offline"
+    "pastaBuild": ".sdd-build",
+    "banco": {
+      "prefixo": "sdd_",
+      "sufixo": "_test",
+      "criar": "docker exec lista-tarefas-db psql -U postgres -c 'CREATE DATABASE \"{nome}\"'",
+      "remover": "docker exec lista-tarefas-db psql -U postgres -c 'DROP DATABASE IF EXISTS \"{nome}\"'",
+      "listar": "docker exec lista-tarefas-db psql -U postgres -Atc \"select datname from pg_database where datname like '{prefixo}%'\"",
+      "porta": "docker port lista-tarefas-db 5432/tcp | head -1 | sed 's/.*://'"
     },
-    "observacao": "Os scripts do projeto não leem pasta de build por variável (nest build apaga apps/api/dist; next usa apps/web/.next). Para não derrubar o dev, o fluxo compila e roda os testes numa cópia do repositório fora da pasta do dono. Os bancos de teste já são separados do de dev (lista_tarefas_test e lista_tarefas_e2e); a trava de test-db.mjs só aceita nomes terminados em _test ou _e2e, então o prefixo sdd_ do modelo não vale aqui. O servidor Postgres é o mesmo do dev (porta em POSTGRES_PORT no .env do dono, que o fluxo não lê): passe a mesma POSTGRES_PORT nos comandos de teste, como o dono já indicou nos cards.",
     "env": {
       "WEB_PORT": "{web}",
-      "API_PORT": "{api}"
-    }
+      "API_PORT": "{api}",
+      "POSTGRES_PORT": "{portaBanco}",
+      "TEST_DATABASE_URL": "postgresql://postgres:postgres@localhost:{portaBanco}/{banco}"
+    },
+    "observacao": "O Postgres do projeto é o container lista-tarefas-db. A porta dele muda de máquina para máquina (a 5432 pode ser de outro projeto), então o orquestrador a descobre com `teste.banco.porta` (docker port) e a passa como POSTGRES_PORT em todo comando de teste; os scripts usam 5432 se a variável faltar. Os testes da API usam TEST_DATABASE_URL; o nome do banco precisa terminar em _test (scripts/test-db.mjs recusa o resto), por isso o sufixo. O Vitest cria o banco sozinho, e o orquestrador o registra em `criados` antes e o remove depois. NÃO rode `pnpm build`, `pnpm dev`, `next build`, `next typegen` nem Playwright: o build grava em apps/api/dist e apps/web/.next, as pastas do servidor de desenvolvimento do dono, e os scripts não deixam trocar isso por variável; a mudança que permitiria (variável para outDir do Nest e distDir do Next) é uma alteração de configuração do projeto e só entra por um card, com a sua aprovação. O typecheck do web roda `tsc --noEmit` direto (sem typegen) e lê os tipos que o dev já gerou em .next/types; sem eles (clone novo), a suíte `tipos-web` fica como não rodou."
   },
   "suites": [
     {
+      "nome": "tipos",
+      "comando": "pnpm turbo run typecheck --filter=@lista-tarefas/contracts --filter=@lista-tarefas/api",
+      "quando": "sempre"
+    },
+    {
+      "nome": "tipos-web",
+      "comando": "pnpm --filter @lista-tarefas/web exec tsc --noEmit",
+      "quando": "sempre"
+    },
+    {
+      "nome": "lint",
+      "comando": "pnpm turbo run lint --filter=@lista-tarefas/contracts --filter=@lista-tarefas/api --filter=@lista-tarefas/web",
+      "quando": "sempre"
+    },
+    {
       "nome": "testes",
-      "comando": "pnpm test",
+      "comando": "pnpm turbo run test --filter=@lista-tarefas/contracts --filter=@lista-tarefas/api --filter=@lista-tarefas/web",
       "quando": "sempre"
-    },
-    {
-      "nome": "e2e",
-      "comando": "pnpm test:e2e",
-      "quando": "sempre"
-    },
-    {
-      "nome": "test:qa",
-      "comando": "pnpm test:qa",
-      "quando": "com-tela"
-    },
-    {
-      "nome": "test:telas",
-      "comando": "TELAS_DIR=<caminho absoluto de specs/<card>/telas> pnpm test:telas",
-      "quando": "telas-pedidas"
     }
-  ]
+  ],
+  "sensiveis": {
+    "dependencia": [
+      "package.json",
+      "**/package.json",
+      "pnpm-lock.yaml"
+    ],
+    "fixture": [
+      "**/fixtures/**",
+      "**/support/**",
+      "apps/api/prisma/seed*",
+      "apps/api/scripts/**"
+    ],
+    "config-global": [
+      "tsconfig*.json",
+      "**/tsconfig*.json",
+      ".oxlintrc.json",
+      "**/vitest.config.*",
+      "**/vitest.setup.*",
+      "turbo.json",
+      "pnpm-workspace.yaml",
+      ".github/workflows/**",
+      ".env.example",
+      "docker-compose.yml",
+      "**/next.config.*",
+      "**/nest-cli.json",
+      "apps/api/prisma/schema.prisma"
+    ]
+  }
 }

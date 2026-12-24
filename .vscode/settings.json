@@ -1,0 +1,23 @@
+{
+  "python.terminal.useEnvFile": true,
+  "chat.tools.terminal.autoApprove": {
+    "git commit": false,
+    "git push": false,
+    "git checkout": false,
+    "git switch": false,
+    "git merge": false,
+    "git rebase": false,
+    "git reset": false,
+    "git stash": false,
+    "git clean": false,
+    "rm -rf": false,
+    "kill": false,
+    "dropdb": false,
+    "git branch -d": false,
+    "git branch -D": false,
+    "git branch --delete": false,
+    "git push --delete": false,
+    "git push origin --delete": false,
+    "git push origin :": false
+  }
+}
