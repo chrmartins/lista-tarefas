@@ -41,3 +41,11 @@ it('sem matchMedia vale falso', () => {
   const { result } = renderHook(() => useMediaQuery('(min-width: 768px)'));
   expect(result.current).toBe(false);
 });
+
+// Se o primeiro desenho dissesse falso, o recado apareceria um instante sem arrasto (e o teste do mural falhava às vezes).
+it('já vale no primeiro desenho', () => {
+  midiaFalsa(true);
+  const valores: boolean[] = [];
+  renderHook(() => valores.push(useMediaQuery('(min-width: 768px)')));
+  expect(valores[0]).toBe(true);
+});
