@@ -1,0 +1,68 @@
+{
+  "card": "TESTE-23",
+  "spec": "TESTE-23",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "reparos": {
+    "planejar": 0,
+    "revisar": 0,
+    "fechar": 0
+  },
+  "chamadas": 6,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "portas": {
+      "web": 3100,
+      "api": 3101
+    },
+    "pastaBuild": ".sdd-build",
+    "banco": "sdd_teste_23_test",
+    "portaBanco": 5433,
+    "env": {
+      "WEB_PORT": "3100",
+      "API_PORT": "3101",
+      "POSTGRES_PORT": "5433",
+      "TEST_DATABASE_URL": "postgresql://postgres:postgres@localhost:5433/sdd_teste_23_test"
+    }
+  },
+  "criados": [
+    {
+      "tipo": "banco",
+      "nome": "sdd_teste_23_test",
+      "removido": true
+    }
+  ],
+  "suites": [
+    {
+      "nome": "tipos",
+      "status": "passou",
+      "obrigatoria": true,
+      "detalhe": "contracts e api"
+    },
+    {
+      "nome": "tipos-web",
+      "status": "passou",
+      "obrigatoria": true
+    },
+    {
+      "nome": "lint",
+      "status": "passou",
+      "obrigatoria": true,
+      "detalhe": "contracts, api e web"
+    },
+    {
+      "nome": "testes",
+      "status": "passou",
+      "obrigatoria": true,
+      "detalhe": "contracts 63, web 696, api 321 (api rodada 2 vezes seguidas)"
+    }
+  ],
+  "numeros": {
+    "criterios": 7,
+    "provados": 7,
+    "visuais": 0
+  },
+  "parado": null,
+  "atualizado": "2026-12-24T18:10:13Z"
+}
