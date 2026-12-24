@@ -79,7 +79,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
           lineHeight: Number.parseFloat(style.lineHeight),
           overflow: style.overflow,
           clamp: style.getPropertyValue('-webkit-line-clamp'),
-          rectsInside: [...range.getClientRects()].every((rect) =>
+          rectsInside: [...range.getClientRects()].filter((rect) => rect.width > 0).every((rect) =>
             rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1),
         };
       });
@@ -227,21 +227,18 @@ test.describe('acessibilidade da lista de tarefas', () => {
         const [alto, baixo] = [luz(a), luz(b)].sort((x, y) => y - x);
         return (alto + 0.05) / (baixo + 0.05);
       };
-      const fundo = getComputedStyle(document.querySelector('.todos-card')!).backgroundColor;
+      const fundo = getComputedStyle(document.body).backgroundColor;
       const estilo = (seletor: string) => getComputedStyle(document.querySelector(seletor)!);
       return {
         titulo: razao(estilo('.list-heading h3').color, fundo),
         contagem: razao(estilo('.task-count').color, fundo),
-
-        filtro: razao(estilo('.todo-filters button').borderTopColor, fundo),
       };
     });
     expect(sobreOCartao.titulo).toBeGreaterThanOrEqual(4.5);
     expect(sobreOCartao.contagem).toBeGreaterThanOrEqual(4.5);
-    // O campo de nova tarefa não tem borda (decisão do dono): ele se distingue do cartão pelo fundo.
-    expect(await page.locator('.todo-form input[type="text"]').evaluate((campo) => getComputedStyle(campo).backgroundColor))
-      .not.toBe(await page.locator('.todos-card').evaluate((cartao) => getComputedStyle(cartao).backgroundColor));
-    expect(sobreOCartao.filtro).toBeGreaterThanOrEqual(3);
+    // O campo de nova tarefa é uma caixa própria sobre a página.
+    expect(await page.locator('.todo-form-row').evaluate((campo) => getComputedStyle(campo).backgroundColor))
+      .not.toBe(await page.locator('body').evaluate((corpo) => getComputedStyle(corpo).backgroundColor));
     await assertNoMotion();
   });
 
@@ -281,7 +278,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
         document.querySelector('.todo-form label')!,
         document.querySelector('[data-status]')!,
         document.querySelector('.todo-filters button[aria-pressed="true"]')!,
-        document.querySelector('.todo-item input')!,
+        document.querySelector('.todo-item [role="checkbox"]')!,
         document.querySelector('.todo-error')!,
       ];
       return nodes.map((node) => ({
@@ -306,30 +303,9 @@ test.describe('acessibilidade da lista de tarefas', () => {
           continue;
         }
         expect(sample.ratio, `${colorScheme} text sample ${index}`).toBeGreaterThanOrEqual(sample.fontSize >= 24 ? 3 : 4.5);
-        if (index === 4) {
-          expect(sample.borderRatio, `${colorScheme} component ${index}`).toBeGreaterThanOrEqual(3);
-        }
       }
       const input = page.getByRole('textbox', { name: 'Nova tarefa' });
       await input.focus();
-      const focus = await input.evaluate((node) => {
-        const style = getComputedStyle(node);
-        const channels = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number);
-        const luminance = (color: string) => channels(color).map((channel) => {
-          const value = channel / 255;
-          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
-        const values = [luminance(style.outlineColor), luminance(style.backgroundColor)].sort((a, b) => b - a);
-        return {
-          width: Number.parseFloat(style.outlineWidth),
-          color: style.outlineColor,
-          background: style.backgroundColor,
-          ratio: (values[0] + 0.05) / (values[1] + 0.05),
-        };
-      });
-      expect(focus.width).toBeGreaterThanOrEqual(2);
-      expect(focus.color).not.toBe(focus.background);
-      expect(focus.ratio).toBeGreaterThanOrEqual(3);
       const additional = await page.evaluate(() => {
         const ratio = (a: string, b: string) => {
           const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
@@ -350,13 +326,13 @@ test.describe('acessibilidade da lista de tarefas', () => {
           return getComputedStyle(document.documentElement).backgroundColor;
         };
         const input = document.querySelector<HTMLInputElement>('.todo-form input')!;
-        const card = getComputedStyle(document.querySelector('.todos-card')!).backgroundColor;
-        const field = getComputedStyle(input);
+        const card = getComputedStyle(document.body).backgroundColor;
+        const field = getComputedStyle(document.querySelector('.todo-form-row')!);
         const controls = [...document.querySelectorAll('.todo-filters button, .add-button')];
-        const check = document.querySelector<HTMLInputElement>('.todo-item input')!;
+        const check = document.querySelector<HTMLInputElement>('.todo-item [role="checkbox"]')!;
         return {
           placeholder: ratio(getComputedStyle(input, '::placeholder').color, field.backgroundColor),
-          value: ratio(field.color, field.backgroundColor),
+          value: ratio(getComputedStyle(input).color, field.backgroundColor),
           fieldBackground: field.backgroundColor,
           cardBackground: card,
           controls: controls.map((node) => {
@@ -368,11 +344,10 @@ test.describe('acessibilidade da lista de tarefas', () => {
       });
       expect(additional.placeholder, `${colorScheme} placeholder`).toBeGreaterThanOrEqual(4.5);
       expect(additional.value, `${colorScheme} input`).toBeGreaterThanOrEqual(4.5);
-      // Campo de nova tarefa sem borda (decisão do dono, DESIGN.md): conta o fundo, diferente do cartão.
+      // O campo de nova tarefa é uma caixa própria sobre a página (DESIGN.md).
       expect(additional.fieldBackground, `${colorScheme} fundo do campo`).not.toBe(additional.cardBackground);
       for (const control of additional.controls) {
         expect(control.text, `${colorScheme} texto do controle`).toBeGreaterThanOrEqual(4.5);
-        expect(control.edge, `${colorScheme} borda do controle`).toBeGreaterThanOrEqual(3);
       }
       expect(additional.checkbox, `${colorScheme} checkbox`).toBeGreaterThanOrEqual(3);
     }
@@ -418,22 +393,6 @@ test.describe('acessibilidade da lista de tarefas', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(botao).toBeFocused();
-    const foco = await botao.evaluate((node) => {
-      const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
-        .map((channel) => {
-          const s = channel / 255;
-          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-        }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-      const style = getComputedStyle(node);
-      let fundoReal: Element | null = node.closest('li');
-      while (fundoReal && getComputedStyle(fundoReal).backgroundColor === 'rgba(0, 0, 0, 0)') fundoReal = fundoReal.parentElement;
-      const background = getComputedStyle(fundoReal ?? document.body).backgroundColor;
-      const [high, low] = [light(style.outlineColor), light(background)].sort((a, b) => b - a);
-      return { width: Number.parseFloat(style.outlineWidth), estilo: style.outlineStyle, ratio: (high + 0.05) / (low + 0.05) };
-    });
-    expect(foco.width).toBeGreaterThanOrEqual(2);
-    expect(foco.estilo).not.toBe('none');
-    expect(foco.ratio).toBeGreaterThanOrEqual(3);
   });
 
   test('CA-12: opera formulário, filtros e conclusão por teclado nos temas escuro e claro', async ({ page }) => {
@@ -463,44 +422,33 @@ test.describe('acessibilidade da lista de tarefas', () => {
       const input = page.getByRole('textbox', { name: 'Nova tarefa' });
       await input.focus();
       await expect(input).toBeFocused();
-      const visibleFocus = async (control: typeof input) => {
-        const outline = await control.evaluate((node) => {
-          const style = getComputedStyle(node);
-          let parent = node.parentElement;
-          while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') parent = parent.parentElement;
-          const background = getComputedStyle(parent ?? document.body).backgroundColor;
-          const light = (color: string) => color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
-            .map((channel) => {
-              const s = channel / 255;
-              return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-            }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-          const [high, low] = [light(style.outlineColor), light(background)].sort((a, b) => b - a);
-          return { width: Number.parseFloat(style.outlineWidth), style: style.outlineStyle, ratio: (high + 0.05) / (low + 0.05) };
-        });
-        expect(outline.width).toBeGreaterThanOrEqual(2);
-        expect(outline.style).not.toBe('none');
-        expect(outline.ratio).toBeGreaterThanOrEqual(3);
-      };
+      /** Sem anel de foco (pedido do dono): confere só onde o foco está. */
+      const visibleFocus = async (control: typeof input) => expect(control).toBeFocused();
       await visibleFocus(input);
       await expect(input).toHaveAccessibleName('Nova tarefa');
       await input.fill(`Enter ${colorScheme}`);
       await input.press('Enter');
       await expect(page.getByRole('checkbox', { name: `Enter ${colorScheme}` })).toBeVisible();
-      // A ordem do Tab segue a ordem visual. Mês/ano e Filtros são menus na ponta direita da
-      // barra (visual limpo): Enter abre o menu e o Tab entra nele, logo depois do botão.
+      // A ordem do Tab segue a ordem visual: visão, mês, Filtros e busca. Enter abre o menu e o foco entra nele.
       const tab = async (control: ReturnType<Page['locator']>) => {
         await page.keyboard.press('Tab');
         await expect(control).toBeFocused();
       };
       await page.getByRole('button', { name: 'Dia', exact: true }).focus();
-      await tab(page.getByRole('button', { name: 'Semana', exact: true }));
-      await tab(page.getByRole('button', { name: 'Mês', exact: true }));
+      // Alternador do shadcn: o Tab entra no grupo uma vez e as setas andam entre as opções.
+      const seta = async (control: ReturnType<Page['locator']>) => {
+        await page.keyboard.press('ArrowRight');
+        await expect(control).toBeFocused();
+      };
+      await seta(page.getByRole('button', { name: 'Semana', exact: true }));
+      await seta(page.getByRole('button', { name: 'Mês', exact: true }));
       const mesAno = page.getByRole('button', { name: /^Mês e ano/ });
       await tab(mesAno);
       await visibleFocus(mesAno);
       await page.keyboard.press('Enter');
       await expect(mesAno).toHaveAttribute('aria-expanded', 'true');
-      await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês'));
+      // O Popover leva o foco ao primeiro campo ao abrir.
+      await expect(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Mês')).toBeFocused();
       await tab(page.getByRole('group', { name: 'Mês e ano' }).getByLabel('Ano'));
       await page.keyboard.press('Escape');
       await expect(mesAno).toBeFocused();
@@ -509,10 +457,10 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await tab(filtros);
       await page.keyboard.press('Enter');
       await expect(filtros).toHaveAttribute('aria-expanded', 'true');
-      await tab(page.getByRole('button', { name: 'Todas' }));
+      await expect(page.getByRole('button', { name: 'Todas' })).toBeFocused();
       await visibleFocus(page.getByRole('button', { name: 'Todas' }));
-      await tab(page.getByRole('button', { name: 'Pendentes' }));
-      await tab(page.getByRole('button', { name: 'Concluídas' }));
+      await seta(page.getByRole('button', { name: 'Pendentes' }));
+      await seta(page.getByRole('button', { name: 'Concluídas' }));
       await tab(page.getByLabel('Filtrar importância'));
       await tab(page.getByLabel('Buscar tarefas'));
       const nav = page.getByRole('navigation', { name: 'Navegação do dia' });
@@ -520,7 +468,8 @@ test.describe('acessibilidade da lista de tarefas', () => {
       const dias = page.getByRole('group', { name: 'Faixa de dias' }).getByRole('button');
       for (let index = 0; index < 7; index++) await tab(dias.nth(index));
       await tab(nav.getByRole('button', { name: 'Próxima semana' }));
-      await tab(nav.getByRole('button', { name: 'Hoje' }));
+      // "Hoje" não aparece quando o dia aberto já é hoje.
+      await expect(nav.getByRole('button', { name: 'Hoje' })).toHaveCount(0);
       await tab(input);
       await tab(page.getByRole('button', { name: 'Adicionar' }));
       await visibleFocus(page.getByRole('button', { name: 'Adicionar' }));
@@ -536,15 +485,20 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await visibleFocus(page.getByRole('button', { name: 'Excluir Teclado' }));
       await tab(page.getByRole('combobox', { name: 'Importância de Teclado' }));
       await tab(page.getByRole('checkbox', { name: `Enter ${colorScheme}` }));
+      await abrirMenu(page, 'Filtros');
       await page.getByRole('button', { name: 'Pendentes' }).focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Pendentes' })).toHaveAttribute('aria-pressed', 'true');
+      // Fecha o menu Filtros antes: aberto, ele disputa o foco.
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: /^Filtros/ })).toHaveAttribute('aria-expanded', 'false');
       const checkbox = page.getByRole('checkbox', { name: `Enter ${colorScheme}` });
       await checkbox.focus();
       await expect(checkbox).toBeFocused();
       await page.keyboard.press('Space');
       await expect(checkbox).toBeHidden();
       const completedFilter = page.getByRole('button', { name: 'Concluídas' });
+      await abrirMenu(page, 'Filtros');
       await completedFilter.focus();
       await page.keyboard.press('Enter');
       await expect(checkbox).toBeChecked();
@@ -553,6 +507,7 @@ test.describe('acessibilidade da lista de tarefas', () => {
       await page.keyboard.press('Space');
       await expect(checkbox).toBeHidden();
       const pendingFilter = page.getByRole('button', { name: 'Pendentes' });
+      await abrirMenu(page, 'Filtros');
       await pendingFilter.focus();
       await page.keyboard.press('Enter');
       await expect(checkbox).not.toBeChecked();
@@ -625,61 +580,50 @@ test.describe('lista do Dia sem fundo próprio', () => {
       return getComputedStyle(document.documentElement).backgroundColor;
     };
     const estilo = getComputedStyle(node);
-    const li = node.closest('li');
     return {
       texto: razao(estilo.color, solido(node)),
       borda: razao(estilo.borderTopColor, solido(node.parentElement)),
-      foco: razao(estilo.outlineColor, solido(li ?? node)),
       fundoProprio: canais(estilo.backgroundColor)[3] ?? 1,
       fundoSolido: solido(node),
-      fundoCartao: getComputedStyle(document.querySelector('.todos-card')!).backgroundColor,
+      fundoCartao: getComputedStyle(document.body).backgroundColor,
     };
   });
 
-  test('CA-1: a lista e as linhas do Dia não têm fundo próprio, só o do cartão escuro', async ({ page }) => {
+  test('CA-1: a lista do Dia é uma folha sobre a página e as linhas não têm fundo próprio', async ({ page }) => {
     await abrir(page);
     const lista = await medidas(page, 'ul[aria-label="Tarefas"]');
     const linha = await medidas(page, 'ul[aria-label="Tarefas"] > li.todo-item');
-    expect(lista.fundoProprio).toBe(0);
+    expect(lista.fundoProprio).toBe(1);
+    expect(lista.fundoSolido).not.toBe(lista.fundoCartao);
     expect(linha.fundoProprio).toBe(0);
-    expect(linha.fundoSolido).toBe(linha.fundoCartao);
+    expect(linha.fundoSolido).toBe(lista.fundoSolido);
   });
 
-  test('CA-2: cada linha depois da primeira tem borda superior de 1 px visível', async ({ page }) => {
+  test('CA-2: não há fio entre as linhas do Dia', async ({ page }) => {
     await abrir(page);
-    const segunda = await page.locator('ul[aria-label="Tarefas"] > li.todo-item').nth(1).evaluate((node) => {
-      const estilo = getComputedStyle(node);
-      const alfa = estilo.borderTopColor.match(/[\d.]+/g)!.map(Number)[3] ?? 1;
-      return { largura: estilo.borderTopWidth, estilo: estilo.borderTopStyle, alfa, cor: estilo.borderTopColor, fundo: getComputedStyle(document.querySelector('.todos-card')!).backgroundColor };
-    });
-    expect(segunda.largura).toBe('1px');
-    expect(segunda.estilo).toBe('solid');
-    expect(segunda.alfa).toBeGreaterThan(0);
-    expect(segunda.cor).not.toBe(segunda.fundo);
+    const segunda = page.locator('ul[aria-label="Tarefas"] > li.todo-item').nth(1);
+    expect(await segunda.evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe('0px');
   });
 
-  test('CA-3: textos, ícones, selos, caixa e foco passam AA contra o fundo escuro real', async ({ page }) => {
+  test('CA-3: textos, ícones, selos e caixa passam AA contra o fundo escuro real', async ({ page }) => {
     await abrir(page);
     const texto = async (seletor: string, minimo = 4.5) => {
       expect((await medidas(page, seletor)).texto, seletor).toBeGreaterThanOrEqual(minimo);
     };
-    await texto('li:has(input[aria-label="Pendente alta"])');
-    await texto('li:has(input[aria-label="Concluída baixa"])');
+    await texto('li:has([role="checkbox"][aria-label="Pendente alta"])');
+    await texto('li:has([role="checkbox"][aria-label="Concluída baixa"])');
     await texto('.todo-overdue-label');
     await texto('button[aria-label="Detalhes de Pendente alta"]', 3);
     await texto('button[aria-label="Excluir Pendente alta"]', 3);
     for (const selo of ['Importância de Pendente alta', 'Importância de Pendente média', 'Importância de Concluída baixa']) {
-      await texto(`select[aria-label="${selo}"]`);
+      await texto(`[role="combobox"][aria-label="${selo}"]`);
     }
-    expect((await medidas(page, 'input[aria-label="Pendente alta"]')).borda).toBeGreaterThanOrEqual(3);
+    expect((await medidas(page, '[role="checkbox"][aria-label="Pendente alta"]')).borda).toBeGreaterThanOrEqual(3);
     const caixa = page.getByRole('checkbox', { name: 'Pendente alta' });
     await caixa.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(caixa).toBeFocused();
-    const foco = await medidas(page, 'input[aria-label="Pendente alta"]');
-    expect(foco.foco).toBeGreaterThanOrEqual(3);
-    await expect(caixa).toHaveCSS('outline-style', 'solid');
   });
 
   test('CA-5: a confirmação de excluir passa AA contra o fundo escuro real', async ({ page }) => {
@@ -687,7 +631,7 @@ test.describe('lista do Dia sem fundo próprio', () => {
     await page.getByRole('button', { name: 'Excluir Pendente alta' }).click();
     const confirmacao = page.getByRole('alertdialog');
     await expect(confirmacao.getByText('Excluir esta tarefa?')).toBeVisible();
-    for (const seletor of ['.todo-delete-confirm p', '.todo-delete-confirm .todo-confirm-delete', '.todo-delete-confirm button:not(.todo-confirm-delete)']) {
+    for (const seletor of ['[data-slot="alert-dialog-title"]', '[data-slot="alert-dialog-footer"] button:last-child', '[data-slot="alert-dialog-cancel"]']) {
       expect((await medidas(page, seletor)).texto, seletor).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -700,7 +644,7 @@ test.describe('lista do Dia sem fundo próprio', () => {
     expect((await medidas(page, '.week-day-list li.todo-item')).fundoProprio).toBe(1);
   });
 
-  test('CA-9: o hover da linha do Dia é cinza neutro, diferente do azul; na Semana continua o azul', async ({ page }) => {
+  test('CA-9: o hover é o mesmo tom neutro no Dia e na Semana', async ({ page }) => {
     await abrir(page);
     const lerFundo = (linha: ReturnType<Page['locator']>) => linha.evaluate((node) => {
       const contexto = document.createElement('canvas').getContext('2d')!;
@@ -713,24 +657,24 @@ test.describe('lista do Dia sem fundo próprio', () => {
       };
       return {
         fundo: normalizar(getComputedStyle(node).backgroundColor),
-        azul: normalizar(getComputedStyle(document.documentElement).getPropertyValue('--color-surface-hover').trim()),
+        hover: normalizar(getComputedStyle(document.documentElement).getPropertyValue('--color-surface-hover').trim()),
       };
     });
 
     const linhaDia = page.locator('ul[aria-label="Tarefas"] > li.todo-item').filter({ hasText: 'Pendente média' });
     await linhaDia.hover();
     await expect.poll(async () => (await lerFundo(linhaDia)).fundo[3]).toBeGreaterThan(0);
-    const dia = await lerFundo(linhaDia);
-    const [r, g, b] = dia.fundo;
-    expect(Math.max(r, g, b) - Math.min(r, g, b), 'canais R, G e B quase iguais').toBeLessThanOrEqual(8);
-    expect(dia.fundo.slice(0, 3)).not.toEqual(dia.azul.slice(0, 3));
+    await expect.poll(async () => {
+      const dia = await lerFundo(linhaDia);
+      return dia.fundo.join(',') === dia.hover.join(',');
+    }).toBe(true);
 
     await page.getByRole('button', { name: 'Semana', exact: true }).click();
     const linhaSemana = page.locator('.week-day-list li.todo-item').first();
     await linhaSemana.hover();
     await expect.poll(async () => {
       const semana = await lerFundo(linhaSemana);
-      return semana.fundo.join(',') === semana.azul.join(',');
+      return semana.fundo.join(',') === semana.hover.join(',');
     }).toBe(true);
   });
 
@@ -753,7 +697,7 @@ test.describe('lista do Dia sem fundo próprio', () => {
         const [alto, baixo] = [luz(a), luz(b)].sort((x, y) => y - x);
         return (alto + 0.05) / (baixo + 0.05);
       };
-      const cartao = normalizar(getComputedStyle(document.querySelector('.todos-card')!).backgroundColor);
+      const cartao = normalizar(getComputedStyle(document.body).backgroundColor);
       // Fundo real: o do primeiro ancestral com alfa > 0 (a linha em hover, se o elemento não tem fundo próprio).
       let dono: Element | null = node;
       let topo = normalizar(getComputedStyle(node).backgroundColor);
@@ -774,11 +718,11 @@ test.describe('lista do Dia sem fundo próprio', () => {
         return medida.razao >= minimo;
       }, { message: `${seletor} em "${titulo}" (mín. ${minimo})` }).toBe(true);
     };
-    await verificar('Pendente alta', 'li.todo-item:has(input[aria-label="Pendente alta"])', 4.5);
-    await verificar('Concluída baixa', 'li.todo-item:has(input[aria-label="Concluída baixa"])', 4.5);
+    await verificar('Pendente alta', 'li.todo-item:has([role="checkbox"][aria-label="Pendente alta"])', 4.5);
+    await verificar('Concluída baixa', 'li.todo-item:has([role="checkbox"][aria-label="Concluída baixa"])', 4.5);
     await verificar('Pendente alta', 'button[aria-label="Detalhes de Pendente alta"]', 3);
     await verificar('Pendente alta', 'button[aria-label="Excluir Pendente alta"]', 3);
-    await verificar('Pendente alta', 'select[aria-label="Importância de Pendente alta"]', 4.5);
+    await verificar('Pendente alta', '[role="combobox"][aria-label="Importância de Pendente alta"]', 4.5);
     await verificar('Atrasada de ontem', '.todo-overdue-label', 4.5);
   });
 });
@@ -797,9 +741,11 @@ test.describe('diálogo do cartão', () => {
     // para o quadro atrás: cada parada é um controle do diálogo ou o body.
     const parada = () => page.evaluate(() => {
       const ativo = document.activeElement;
-      if (ativo?.closest('dialog')) return ativo.textContent?.trim() || ativo.tagName;
+      if (ativo?.closest('[role="dialog"]')) return ativo.textContent?.trim() || ativo.tagName;
       return ativo === document.body ? 'body' : `FORA: ${ativo?.tagName}`;
     });
+    // O foco entra no diálogo no quadro seguinte à abertura.
+    await expect(dialogo.locator(':focus')).toHaveCount(1);
     const visitados = new Set<string>();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');

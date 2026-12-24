@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { render } from '@/test-utils';
+import { render, escolher } from '@/test-utils';
 import { localDate } from '@/lib/dates';
 import { TodosPanel } from '../todos-panel';
 
@@ -26,9 +26,9 @@ it('CA-3: ordena importâncias e datas de criação e reordena após confirmaç�
     .getAllByRole('checkbox').map((item) => item.getAttribute('aria-label'));
   expect(names()).toEqual(['Alta', 'Média antiga', 'Média nova', 'Baixa']);
   const priority = screen.getByRole('combobox', { name: 'Importância de Baixa' });
-  expect(priority).toHaveDisplayValue('Baixa');
-  fireEvent.change(priority, { target: { value: 'alta' } });
-  await waitFor(() => expect(priority).toHaveDisplayValue('Alta'));
+  expect(priority).toHaveTextContent('Baixa');
+  await escolher(priority, 'Alta');
+  await waitFor(() => expect(priority).toHaveTextContent('Alta'));
   expect(names()).toEqual(['Baixa', 'Alta', 'Média antiga', 'Média nova']);
 });
 
@@ -44,13 +44,13 @@ it('CA-5: bloqueia alteração pendente e preserva importância confirmada quand
   }));
   render(<TodosPanel />);
   const select = await screen.findByRole('combobox', { name: 'Importância de Tarefa' });
-  fireEvent.change(select, { target: { value: 'alta' } });
+  await escolher(select, 'Alta');
   expect(select).toBeDisabled();
-  expect(select).toHaveDisplayValue('Média');
+  expect(select).toHaveTextContent('Média');
   expect(screen.getByRole('checkbox', { name: 'Tarefa' })).toBeDisabled();
   expect(patches).toBe(1);
   await act(async () => resolve(new Response(null, { status: 400 })));
   expect(select).toBeEnabled();
-  expect(select).toHaveDisplayValue('Média');
+  expect(select).toHaveTextContent('Média');
   expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível atualizar a tarefa');
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from '@/test-utils';
 import { KanbanInicio, ProjectList, QuadroDoProjeto } from '..';
-import { botaoNovoProjeto, campoNovoProjeto, escritas, JA_EXISTE, nomesNaLista, projeto, servidorDeProjetos } from './projetos-api';
+import { abrirKanban, campoNovoProjeto, escritas, JA_EXISTE, nomesNaLista, projeto, servidorDeProjetos } from './projetos-api';
 
 const navigation = vi.hoisted(() => ({ pathname: '/kanban/1', push: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -27,22 +27,23 @@ const enviar = () => fireEvent.submit(campoNovoProjeto().closest('form')!);
 const digitar = (texto: string) => fireEvent.change(campoNovoProjeto(), { target: { value: texto } });
 
 async function abrirCampo() {
-  fireEvent.click(await screen.findByRole('button', { name: '+ Novo projeto' }));
+  await screen.findByRole('button', { name: 'Kanban' });
+  abrirKanban();
+  fireEvent.click(await screen.findByRole('menuitem', { name: '+ Novo projeto' }));
+  await waitFor(() => expect(campoNovoProjeto()).toHaveFocus());
   return campoNovoProjeto();
 }
 
-it('CA-1: "+ Novo projeto" vira o campo com foco e limite de 50; Esc fecha sem criar e o foco volta ao botão', async () => {
+it('CA-1: "+ Novo projeto" abre o diálogo com foco e limite de 50; Esc fecha sem criar e o foco volta ao "Kanban"', async () => {
   const api = servidorDeProjetos(lista());
   render(<ProjectList />);
   const campo = await abrirCampo();
-  expect(campo).toHaveFocus();
   expect(campo).toHaveAttribute('maxlength', '50');
   expect(campo).toHaveAttribute('placeholder', 'Nome do projeto');
-  expect(screen.queryByRole('button', { name: '+ Novo projeto' })).not.toBeInTheDocument();
   digitar('Rascunho');
   fireEvent.keyDown(campo, { key: 'Escape' });
-  expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '+ Novo projeto' })).toHaveFocus();
+  await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Kanban' })).toHaveFocus());
   expect(escritas(api)).toEqual([]);
   // reabrir começa vazio
   expect(await abrirCampo()).toHaveValue('');
@@ -84,13 +85,17 @@ it('CA-3: Enter cria com o nome aparado, navega ao projeto novo, fecha o campo, 
   expect(escritas(api)).toEqual([{ method: 'POST', url: '/api/kanban/boards', body: { name: 'Mudança' } }]);
   expect(aoCriar).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
-  const novo = await screen.findByRole('link', { name: /Mudança/ });
+  abrirKanban();
+  const novo = await screen.findByRole('menuitem', { name: /Mudança/ });
   expect(novo).toHaveAttribute('href', '/kanban/100');
+  fireEvent.keyDown(novo, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
   // a navegação do Next troca o quadro: o do projeto novo cumpre o pedido de foco no título
   rerender(<><ProjectList onCreated={aoCriar} /><QuadroDoProjeto id="100" /></>);
   await screen.findByRole('region', { name: 'A fazer' });
-  expect(screen.getByRole('heading', { level: 2, name: 'Mudança' })).toHaveFocus();
-  expect(await screen.findByRole('link', { name: /Mudança/ })).toHaveAttribute('aria-current', 'page');
+  await waitFor(() => expect(screen.getByRole('heading', { level: 2, name: 'Mudança' })).toHaveFocus());
+  abrirKanban();
+  expect(await screen.findByRole('menuitem', { name: /Mudança/ })).toHaveAttribute('aria-current', 'page');
 });
 
 it('CA-4: Enter de novo durante o envio cria um projeto só', async () => {
@@ -131,7 +136,7 @@ it.each([
   expect(escritas(api)).toHaveLength(2);
 });
 
-it('CA-12: "Novo projeto" do estado vazio abre o campo da barra lateral com o foco nele', async () => {
+it('CA-12: "Novo projeto" do estado vazio abre o diálogo com o foco no campo', async () => {
   servidorDeProjetos([]);
   navigation.pathname = '/kanban';
   render(<><ProjectList /><KanbanInicio /></>);
@@ -139,14 +144,4 @@ it('CA-12: "Novo projeto" do estado vazio abre o campo da barra lateral com o fo
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   fireEvent.click(botao);
   await waitFor(() => expect(campoNovoProjeto()).toHaveFocus());
-});
-
-it('CA-12: o pedido do estado vazio avisa a barra para abrir a gaveta antes de abrir o campo', async () => {
-  servidorDeProjetos([]);
-  navigation.pathname = '/kanban';
-  const abrirGaveta = vi.fn();
-  render(<><ProjectList onRequestOpen={abrirGaveta} /><KanbanInicio /></>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Novo projeto' }));
-  expect(abrirGaveta).toHaveBeenCalledTimes(1);
-  expect(botaoNovoProjeto).toThrow();
 });

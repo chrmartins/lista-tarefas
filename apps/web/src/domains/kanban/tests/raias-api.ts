@@ -45,7 +45,7 @@ export function servidorDeRaias(board: Quadro, extra?: Extra) {
 
 export const nomesDasRaias = () => screen.getAllByRole('region').map((regiao) => regiao.querySelector('h3')?.textContent);
 export const menuDaRaia = (nome: string) => within(raia(nome)).getByRole('button', { name: 'Ações da raia' });
-export const itemDoMenu = (nome: string) => screen.getByRole('button', { name: nome });
+export const itemDoMenu = (nome: string) => screen.getByRole('menuitem', { name: nome });
 
 /** Espera o quadro, abre o menu da raia e escolhe o item. */
 export async function escolher(nomeDaRaia: string, item: string) {

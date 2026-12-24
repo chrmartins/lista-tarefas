@@ -2,19 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { AvisoDeLeitura, AvisoDePagamento, MenuDaConta, useModoLeitura } from '@/domains/conta';
 import { ApiStatus } from '@/domains/health';
 import { ProjectList } from '@/domains/kanban';
+import { ContagemDeHoje } from '@/domains/todos';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ThemeMenu } from '@/components/theme-menu';
 import { LogoFluxo } from '@/components/logo-fluxo';
 
 const ITEMS = [
   { href: '/tarefas', label: 'Tarefas' },
   { href: '/mural', label: 'Mural' },
-  { href: '/kanban', label: 'Kanban' },
 ] as const;
 
 /** A seção está ativa na própria página e nas de dentro dela (`/kanban/2` mantém "Kanban" ativo). */
@@ -25,11 +24,14 @@ const SEM_MOLDURA = ['/entrar', '/cadastro', '/assinatura'];
 
 const MOBILE_QUERY = '(max-width: 767px)';
 
-/** Verdadeiro no celular (< 768 px). Sem `matchMedia` (testes, servidor) vale falso. */
+/**
+ * Verdadeiro no celular (< 768 px); sem `matchMedia` (testes) vale falso. `null` antes de saber (servidor e primeiro
+ * quadro): aí saem o cabeçalho e o rodapé da barra, e o CSS mostra só o que cabe na largura.
+ */
 function useIsMobile() {
-  const [mobile, setMobile] = useState(false);
+  const [mobile, setMobile] = useState<boolean | null>(null);
   useEffect(() => {
-    if (typeof matchMedia !== 'function') return;
+    if (typeof matchMedia !== 'function') { setMobile(false); return; }
     const query = matchMedia(MOBILE_QUERY);
     const sync = () => setMobile(query.matches);
     sync();
@@ -40,8 +42,8 @@ function useIsMobile() {
 }
 
 /**
- * Cabeçalho, barra lateral e área central. No desktop a barra fica sempre à vista; no celular
- * ela vira uma gaveta aberta pelo botão do cabeçalho (Esc e toque fora fecham, o foco volta ao botão).
+ * Barra lateral e área central. No desktop a barra fica sempre à vista, com a marca no topo e o tema e a conta no pé;
+ * no celular há um cabeçalho e a barra vira uma gaveta aberta pelo botão do cabeçalho (Esc e toque fora fecham, o foco volta ao botão).
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -51,25 +53,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const navId = useId();
-  const drawerOpen = open && mobile;
-  // Submenu de projetos (Collapsible do shadcn): aberto dentro do Kanban e fechado fora dele; a seta abre e fecha em qualquer página.
-  const inKanban = isCurrent(pathname, '/kanban');
-  const [projectsOpen, setProjectsOpen] = useState(inKanban);
-  useEffect(() => {
-    setProjectsOpen(inKanban);
-  }, [inKanban]);
-
+  const drawerOpen = open && mobile === true;
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false);
     if (returnFocus) buttonRef.current?.focus();
   }, []);
   // Projeto criado: a gaveta fecha sem puxar o foco ao botão, porque o foco vai ao título do projeto novo.
   const closeDrawer = useCallback(() => close(false), [close]);
-  // O "Novo projeto" do estado vazio abre a gaveta (no celular) e o submenu, onde fica o campo.
-  const openDrawer = useCallback(() => {
-    setOpen(true);
-    setProjectsOpen(true);
-  }, []);
   const chooseLink = (href: string) => {
     if (!drawerOpen) return;
     refocusAfterNavigation.current = href !== pathname;
@@ -104,25 +94,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell" data-leitura={leitura || undefined}>
-      <header className="app-header">
-        <Button
-          ref={buttonRef}
-          variant="ghost"
-          aria-label="Abrir menu"
-          className="app-menu-toggle"
-          aria-expanded={drawerOpen}
-          aria-controls={navId}
-          onClick={() => setOpen((current) => !current)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            {/* Ícone Menu do lucide (três linhas), como os demais ícones do projeto: SVG em linha. */}
-            <path d="M4 5h16M4 12h16M4 19h16" />
-          </svg>
-        </Button>
-        <h1 className="app-title"><LogoFluxo className="app-logo" /></h1>
-        <ApiStatus />
-        <ThemeMenu />
-      </header>
+      {mobile !== false && (
+        <header className="app-header">
+          <Button
+            ref={buttonRef}
+            variant="ghost"
+            aria-label="Abrir menu"
+            className="app-menu-toggle"
+            aria-expanded={drawerOpen}
+            aria-controls={navId}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              {/* Ícone Menu do lucide (três linhas), como os demais ícones do projeto: SVG em linha. */}
+              <path d="M4 5h16M4 12h16M4 19h16" />
+            </svg>
+          </Button>
+          <h1 className="app-title"><LogoFluxo /></h1>
+          <ThemeMenu />
+        </header>
+      )}
       <div className="app-body">
         <nav
           ref={navRef}
@@ -130,43 +121,36 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="app-sidebar"
           aria-label="Principal"
           data-open={drawerOpen}
-          inert={mobile && !drawerOpen}
+          inert={mobile === true && !drawerOpen}
         >
-          {ITEMS.map((item) => {
-            const link = (
-              <Link
-                href={item.href}
-                className="app-nav-link"
-                aria-current={isCurrent(pathname, item.href) ? 'page' : undefined}
-                onClick={() => chooseLink(item.href)}
-              >
-                {item.label}
-              </Link>
-            );
-            if (item.href !== '/kanban') return <Fragment key={item.href}>{link}</Fragment>;
-            return (
-              <Collapsible key={item.href} open={projectsOpen} onOpenChange={setProjectsOpen} className="app-nav-group">
-                <div className="app-nav-row">
-                  {link}
-                  <CollapsibleTrigger className="app-nav-toggle" aria-label="Projetos">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      {/* ChevronRight do lucide; gira 90° aberto. */}
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </CollapsibleTrigger>
-                </div>
-                <CollapsibleContent className="app-nav-sub">
-                  <ProjectList onNavigate={chooseLink} onCreated={closeDrawer} onRequestOpen={openDrawer} />
-                </CollapsibleContent>
-              </Collapsible>
-            );
-          })}
-          <MenuDaConta />
+          {/* No celular o título da página é o do cabeçalho; na gaveta a marca é só desenho. */}
+          {mobile === true
+            ? <div className="app-brand" aria-hidden="true"><LogoFluxo /></div>
+            : <h1 className="app-brand"><LogoFluxo /></h1>}
+          {ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="app-nav-link"
+              aria-current={isCurrent(pathname, item.href) ? 'page' : undefined}
+              onClick={() => chooseLink(item.href)}
+            >
+              {item.label}
+              {item.href === '/tarefas' && <ContagemDeHoje className="app-nav-count" />}
+            </Link>
+          ))}
+          {/* Kanban é um menu: os projetos e "+ Novo projeto". */}
+          <ProjectList onNavigate={chooseLink} onCreated={closeDrawer} />
+          <div className="app-sidebar-foot">
+            {mobile !== true && <ThemeMenu showLabel />}
+            <MenuDaConta />
+          </div>
         </nav>
         {drawerOpen && <div className="app-backdrop" aria-hidden="true" onClick={() => close(true)} />}
         <main className="app-main">
           <AvisoDeLeitura />
           <AvisoDePagamento />
+          <ApiStatus />
           {children}
         </main>
       </div>

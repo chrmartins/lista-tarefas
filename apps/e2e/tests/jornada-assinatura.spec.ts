@@ -19,6 +19,8 @@ const assinar = (payload: string) => {
 
 test('Jornada: assinatura', async ({ page, baseURL }) => {
   const barra = page.getByRole('navigation', { name: 'Principal' });
+  // O painel do menu da conta é um portal (`role="menu"`), fora da barra.
+  const menu = page.getByRole('menu');
   // As páginas da Stripe não existem nos testes: o navegador chega a elas e recebe uma página qualquer.
   await page.route('https://checkout.stripe.test/**', (rota) => rota.fulfill({ contentType: 'text/html', body: '<h1>Checkout da Stripe</h1>' }));
   await page.route('https://portal.stripe.test/**', (rota) => rota.fulfill({ contentType: 'text/html', body: '<h1>Portal da Stripe</h1>' }));
@@ -29,8 +31,8 @@ test('Jornada: assinatura', async ({ page, baseURL }) => {
 
   await test.step('CA-1: a conta nova vê o prazo grátis e o botão de assinar no menu', async () => {
     await barra.getByRole('button', { name: conta.nome }).click();
-    await expect(barra.getByText(/^Grátis até \d{2}\/\d{2}$/)).toBeVisible();
-    await expect(barra.getByRole('button', { name: 'Gerenciar assinatura' })).toHaveCount(0);
+    await expect(menu.getByText(/^Grátis até \d{2}\/\d{2}$/)).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Gerenciar assinatura' })).toHaveCount(0);
   });
 
   const titulo = `Tarefa que já existia ${Date.now()}`;
@@ -62,7 +64,7 @@ test('Jornada: assinatura', async ({ page, baseURL }) => {
   await test.step('CA-3: "Assinar por R$ 9,90/mês" leva à página do checkout', async () => {
     // A página foi recarregada: o menu da conta voltou fechado.
     await barra.getByRole('button', { name: conta.nome }).click();
-    await barra.getByRole('button', { name: 'Assinar por R$ 9,90/mês' }).click();
+    await menu.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' }).click();
     await expect(page).toHaveURL(`https://checkout.stripe.test/c?cliente=${cliente}`);
     await expect(page.getByRole('heading', { name: 'Checkout da Stripe' })).toBeVisible();
   });
@@ -92,8 +94,8 @@ test('Jornada: assinatura', async ({ page, baseURL }) => {
     await page.getByRole('link', { name: 'Voltar ao app' }).click();
     await expect(page).toHaveURL(/\/tarefas$/);
     await barra.getByRole('button', { name: conta.nome }).click();
-    await expect(barra.getByText(/^Assinatura ativa · renova em \d{2}\/\d{2}$/)).toBeVisible();
-    await expect(barra.getByRole('button', { name: /^Assinar/ })).toHaveCount(0);
+    await expect(menu.getByText(/^Assinatura ativa · renova em \d{2}\/\d{2}$/)).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /^Assinar/ })).toHaveCount(0);
   });
 
   await test.step('CA-6: com a assinatura ativa o aviso some, os controles voltam e uma tarefa nova entra', async () => {
@@ -108,7 +110,7 @@ test('Jornada: assinatura', async ({ page, baseURL }) => {
   });
 
   await test.step('CA-4: "Gerenciar assinatura" leva ao portal', async () => {
-    await barra.getByRole('button', { name: 'Gerenciar assinatura' }).click();
+    await menu.getByRole('menuitem', { name: 'Gerenciar assinatura' }).click();
     await expect(page).toHaveURL(`https://portal.stripe.test/p?cliente=${cliente}`);
     await expect(page.getByRole('heading', { name: 'Portal da Stripe' })).toBeVisible();
   });

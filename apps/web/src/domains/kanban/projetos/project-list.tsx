@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { useEffect, useRef, useState } from 'react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useModoLeitura } from '@/domains/conta';
 import { PROJECTS_LOAD_ERROR } from '../dados/kanban-api';
 import { pedirFocoNoTitulo } from './foco-titulo';
 import { NovoProjeto } from './novo-projeto';
@@ -18,34 +19,44 @@ function openProjectId(pathname: string): number | null {
 }
 
 /**
- * Os projetos embaixo de "Kanban" na barra lateral: um link por projeto, na ordem de criação, com o nome e a quantidade de
- * cartões. O aberto leva `aria-current="page"`. `onNavigate` avisa a barra (no celular ela fecha a gaveta); `onCreated`, que um
- * projeto novo abriu (a barra fecha a gaveta sem tirar o foco do título); `onRequestOpen`, que o estado vazio pediu o campo
- * de novo projeto (no celular a barra abre a gaveta antes).
+ * O menu "Kanban" da barra lateral (`DropdownMenu`): um item com link por projeto, na ordem de criação, com o nome e a
+ * quantidade de cartões (o aberto leva `aria-current="page"`), e "+ Novo projeto", que abre o diálogo do nome. Fica sempre
+ * montado: o estado vazio da página pede o diálogo por evento. `onNavigate` avisa a barra (no celular ela fecha a gaveta);
+ * `onCreated`, que um projeto novo abriu (a barra fecha a gaveta sem tirar o foco do título).
  */
-export function ProjectList({ onNavigate, onCreated, onRequestOpen }: {
+export function ProjectList({ onNavigate, onCreated }: {
   onNavigate?: (href: string) => void;
   onCreated?: () => void;
-  onRequestOpen?: () => void;
 }) {
   const { projects, status, reload } = useProjects();
-  const openId = openProjectId(usePathname());
+  const pathname = usePathname();
+  const openId = openProjectId(pathname);
+  const current = pathname === '/kanban' || pathname.startsWith('/kanban/');
   const router = useRouter();
   const actions = useProjectActions();
+  const leitura = useModoLeitura();
   const [adding, setAdding] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // O foco volta ao "Kanban" quando o diálogo foi aberto pelo menu; pelo estado vazio, ao botão de lá.
+  const fromMenu = useRef(false);
+  const created = useRef(false);
+
+  function openDialog(menu: boolean) {
+    fromMenu.current = menu;
+    created.current = false;
+    setAdding(true);
+  }
 
   useEffect(() => {
-    const open = () => {
-      setAdding(true);
-      onRequestOpen?.();
-    };
+    const open = () => openDialog(false);
     window.addEventListener(NEW_PROJECT_EVENT, open);
     return () => window.removeEventListener(NEW_PROJECT_EVENT, open);
-  }, [onRequestOpen]);
+  }, []);
 
   async function create(name: string): Promise<ProjectResult> {
     const result = await actions.create(name);
     if (result.ok) {
+      created.current = true;
       pedirFocoNoTitulo(result.project.id);
       onCreated?.();
       router.push(`/kanban/${result.project.id}`);
@@ -54,28 +65,54 @@ export function ProjectList({ onNavigate, onCreated, onRequestOpen }: {
   }
 
   return (
-    <div className="project-list">
-      {status === 'loading' && <p className="project-list-note">Carregando projetos…</p>}
-      {status === 'error' && (
-        <div role="alert" className="project-list-note">
-          <p>{PROJECTS_LOAD_ERROR}</p>
-          <Button variant="ghost" className="project-list-retry" onClick={reload}>Tentar de novo</Button>
-        </div>
-      )}
-      {projects?.map((project) => (
-        <Link
-          key={project.id}
-          href={`/kanban/${project.id}`}
-          title={project.name}
-          className="project-link"
-          aria-current={openId === project.id ? 'page' : undefined}
-          onClick={() => onNavigate?.(`/kanban/${project.id}`)}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<button ref={trigger} type="button" />}
+          className="app-nav-link app-nav-menu"
+          aria-current={current ? 'page' : undefined}
         >
-          <span className="project-link-name">{project.name}</span>
-          <span className="project-link-count">{project.cardCount}</span>
-        </Link>
-      ))}
-      {status === 'ready' && <NovoProjeto open={adding} onOpenChange={setAdding} onCreate={create} />}
-    </div>
+          Kanban
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            {/* ChevronRight do lucide; gira 90° aberto. */}
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="project-menu">
+          {status === 'loading' && <p className="project-list-note">Carregando projetos…</p>}
+          {status === 'error' && (
+            <>
+              <p role="alert" className="project-list-note">{PROJECTS_LOAD_ERROR}</p>
+              <DropdownMenuItem className="project-list-retry" closeOnClick={false} onClick={reload}>Tentar de novo</DropdownMenuItem>
+            </>
+          )}
+          {projects?.map((project) => (
+            <DropdownMenuItem
+              key={project.id}
+              className="project-link"
+              render={<Link href={`/kanban/${project.id}`} />}
+              title={project.name}
+              aria-current={openId === project.id ? 'page' : undefined}
+              onClick={() => onNavigate?.(`/kanban/${project.id}`)}
+            >
+              <span className="project-link-name">{project.name}</span>
+              <span className="project-link-count">{project.cardCount}</span>
+            </DropdownMenuItem>
+          ))}
+          {status === 'ready' && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="project-new" disabled={leitura} onClick={() => openDialog(true)}>+ Novo projeto</DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <NovoProjeto
+        open={adding}
+        onOpenChange={setAdding}
+        onCreate={create}
+        finalFocus={() => (created.current ? false : fromMenu.current ? trigger.current : true)}
+      />
+    </>
   );
 }

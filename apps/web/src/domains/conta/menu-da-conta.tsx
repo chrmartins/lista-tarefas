@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { MenuButton } from '@/components/menu-button';
+import '@/components/menu-button.css';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { podeAssinar, podeGerenciar, textoDaSituacao } from './situacao';
 import { usePedidoDeAssinatura } from './use-pedido-de-assinatura';
 import { useSessao } from './use-sessao';
@@ -12,38 +14,43 @@ import { useSessao } from './use-sessao';
 export function MenuDaConta() {
   const { conta, saindo, erro, sair } = useSessao();
   const pedido = usePedidoDeAssinatura();
-  const sairRef = useRef<HTMLButtonElement>(null);
-
-  // O botão desabilitado perdeu o foco: na falha ele volta, para tentar de novo pelo teclado.
-  useEffect(() => {
-    if (erro && document.activeElement === document.body) sairRef.current?.focus();
-  }, [erro]);
-
   const texto = conta && textoDaSituacao(conta);
 
+  // `closeOnClick={false}` nos itens: o menu fica aberto enquanto o pedido anda e, na falha, mostra o erro.
   return (
-    <MenuButton className="conta-menu" label={<span className="conta-menu-nome">{conta?.nome ?? 'Conta'}</span>}>
-      {() => (
-        <>
-          {texto && <p className="conta-menu-prazo">{texto}</p>}
+    <div className="menu conta-menu">
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" className="menu-button" />}>
+          <span className="conta-menu-nome">{conta?.nome ?? 'Conta'}</span>
+          <svg className="menu-chevron" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+            <path d="m2 3.5 3 3 3-3" />
+          </svg>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" className="conta-menu-painel">
+          {texto && (
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{texto}</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+            </DropdownMenuGroup>
+          )}
           {conta && podeAssinar(conta) && (
-            <Button variant="ghost" className="conta-menu-sair" disabled={pedido.pedindo} onClick={pedido.assinar}>Assinar por R$ 9,90/mês</Button>
+            <DropdownMenuItem closeOnClick={false} disabled={pedido.pedindo} onClick={pedido.assinar}>Assinar por R$ 9,90/mês</DropdownMenuItem>
           )}
           {conta && podeGerenciar(conta) && (
-            <Button
-              variant={conta.situacao === 'pendente' ? 'add' : 'ghost'}
-              className="conta-menu-sair conta-menu-gerenciar"
+            <DropdownMenuItem
+              className={conta.situacao === 'pendente' ? 'conta-menu-destaque' : undefined}
+              closeOnClick={false}
               disabled={pedido.pedindo}
               onClick={pedido.gerenciar}
             >
               Gerenciar assinatura
-            </Button>
+            </DropdownMenuItem>
           )}
-          {pedido.erro && <Alert as="p" role="alert" className="conta-erro">{pedido.erro}</Alert>}
-          <Button ref={sairRef} variant="ghost" className="conta-menu-sair" disabled={saindo} onClick={sair}>Sair</Button>
-          {erro && <Alert as="p" role="alert" className="conta-erro">{erro}</Alert>}
-        </>
-      )}
-    </MenuButton>
+          {pedido.erro && <Alert role="alert" className="conta-erro">{pedido.erro}</Alert>}
+          <DropdownMenuItem closeOnClick={false} disabled={saindo} onClick={sair}>Sair</DropdownMenuItem>
+          {erro && <Alert role="alert" className="conta-erro">{erro}</Alert>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }

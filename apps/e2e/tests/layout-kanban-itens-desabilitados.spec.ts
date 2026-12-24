@@ -56,10 +56,11 @@ test.describe('itens desabilitados dos menus do quadro', () => {
     ]);
     const cartao = (titulo: string) => page.getByRole('listitem').filter({ hasText: titulo }).getByRole('button', { name: 'Ações do cartão' });
     await cartao('Primeiro').click();
-    await conferir(page.getByRole('button', { name: 'Descer' }), page.getByRole('button', { name: 'Subir' }));
+    await conferir(page.getByRole('menuitem', { name: 'Descer' }), page.getByRole('menuitem', { name: 'Subir' }));
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await cartao('Último').click();
-    await conferir(page.getByRole('button', { name: 'Subir' }), page.getByRole('button', { name: 'Descer' }));
+    await conferir(page.getByRole('menuitem', { name: 'Subir' }), page.getByRole('menuitem', { name: 'Descer' }));
   });
 
   test('CA-11: no menu da raia, Mover para a esquerda e para a direita nas pontas parecem desabilitados', async ({ page }) => {
@@ -69,15 +70,16 @@ test.describe('itens desabilitados dos menus do quadro', () => {
     ]);
     const raia = (nome: string) => page.getByRole('region', { name: nome }).getByRole('button', { name: 'Ações da raia' });
     await raia('Esquerda').click();
-    await conferir(page.getByRole('button', { name: 'Mover para a direita' }), page.getByRole('button', { name: 'Mover para a esquerda' }));
+    await conferir(page.getByRole('menuitem', { name: 'Mover para a direita' }), page.getByRole('menuitem', { name: 'Mover para a esquerda' }));
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
     await raia('Direita').click();
-    await conferir(page.getByRole('button', { name: 'Mover para a esquerda' }), page.getByRole('button', { name: 'Mover para a direita' }));
+    await conferir(page.getByRole('menuitem', { name: 'Mover para a esquerda' }), page.getByRole('menuitem', { name: 'Mover para a direita' }));
   });
 
   test('CA-11: na única raia, Apagar raia parece desabilitado', async ({ page }) => {
     await quadro(page, [{ id: 1, name: 'Sozinha', cards: [] }]);
     await page.getByRole('region', { name: 'Sozinha' }).getByRole('button', { name: 'Ações da raia' }).click();
-    await conferir(page.getByRole('button', { name: 'Renomear' }), page.getByRole('button', { name: 'Apagar raia' }));
+    await conferir(page.getByRole('menuitem', { name: 'Renomear' }), page.getByRole('menuitem', { name: 'Apagar raia' }));
   });
 });

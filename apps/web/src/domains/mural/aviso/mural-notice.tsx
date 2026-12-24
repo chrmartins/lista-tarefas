@@ -25,7 +25,7 @@ export function MuralNotice({ notice, onHover, onFocus, onUndo }: {
           Desfazer
         </Button>
       )}
-      {notice.error && <Alert as="span" role="alert" className="mural-notice-error">{notice.error}</Alert>}
+      {notice.error && <Alert role="alert" className="mural-notice-error">{notice.error}</Alert>}
     </Alert>
   );
 }

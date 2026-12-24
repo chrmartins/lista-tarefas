@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MutableRefObject, type RefObject } from 'react';
-import { finalCreateTodoSchema, INVALID_TITLE_MESSAGE, type Todo, type UpdateTodoInput } from '@lista-tarefas/contracts';
-import { changesOf, draftOf, INVALID_DATE_MESSAGE, type Draft, type SaveResult } from './todo-draft';
+import type { Todo, UpdateTodoInput } from '@lista-tarefas/contracts';
+import { changesOf, draftOf, type Draft, type SaveResult } from './todo-draft';
 
 /** Estado e regras da edição inline do painel de detalhes (rascunho, validação, envio, Esc, foco). */
 export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEditing, onSave }: {
@@ -14,11 +14,10 @@ export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEdit
   const [editing, setEditing] = useState(false);
   const [original, setOriginal] = useState<Draft>(() => draftOf(todo));
   const [draft, setDraft] = useState<Draft>(() => draftOf(todo));
-  const [fieldErrors, setFieldErrors] = useState<{ title?: string; plannedDate?: string }>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const sendingRef = useRef(false);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const focusPanel = useRef(false);
   const dirty = editing && Object.keys(changesOf(original, draft)).length > 0;
@@ -31,7 +30,10 @@ export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEdit
   }, [dirtyRef]);
 
   useEffect(() => {
-    if (editing) titleRef.current?.focus();
+    const field = fieldRef.current;
+    if (!editing || !field) return;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
   }, [editing]);
 
   useEffect(() => {
@@ -49,7 +51,6 @@ export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEdit
     const initial = draftOf(todo);
     setOriginal(initial);
     setDraft(initial);
-    setFieldErrors({});
     setSaveError(null);
     setEditing(true);
   }
@@ -61,18 +62,12 @@ export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEdit
 
   function keepEditing() {
     onKeepEditing();
-    titleRef.current?.focus();
+    fieldRef.current?.focus();
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
     if (sendingRef.current) return;
-    const parsed = finalCreateTodoSchema.shape;
-    const errors: { title?: string; plannedDate?: string } = {};
-    if (!parsed.title.safeParse(draft.title).success) errors.title = INVALID_TITLE_MESSAGE;
-    if (!parsed.plannedDate.safeParse(draft.plannedDate).success) errors.plannedDate = INVALID_DATE_MESSAGE;
-    setFieldErrors(errors);
-    if (errors.title || errors.plannedDate) return;
     setSaveError(null);
     const changes = changesOf(original, draft);
     if (Object.keys(changes).length === 0) {
@@ -96,5 +91,5 @@ export function useDetailsEdit({ todo, sectionRef, dirtyRef, leaving, onKeepEdit
     else if (!saving) stopEditing();
   }
 
-  return { editing, draft, setDraft, fieldErrors, saveError, saving, titleRef, keepRef, startEditing, stopEditing, keepEditing, save, onKeyDown };
+  return { editing, draft, setDraft, saveError, saving, fieldRef, keepRef, startEditing, stopEditing, keepEditing, save, onKeyDown };
 }

@@ -18,19 +18,9 @@ for (const largura of [1280, 375]) {
     expect(resposta.ok()).toBeTruthy();
     await page.reload();
 
-    await test.step('no painel de edição, Título e Data planejada têm altura normal', async () => {
-      await page.getByRole('button', { name: new RegExp(`^Detalhes de ${titulo}`) }).click();
-      const painel = page.getByRole('region', { name: `Detalhes de ${titulo}` });
-      await painel.getByRole('button', { name: 'Editar' }).click();
-      for (const nome of ['Título', 'Data planejada']) {
-        const caixa = await painel.getByLabel(nome).boundingBox();
-        expect(caixa, nome).not.toBeNull();
-        expect(caixa!.height, nome).toBeLessThan(60);
-      }
-      await painel.getByRole('button', { name: 'Cancelar' }).click();
-    });
-
     await test.step('no formulário de nova tarefa, Data planejada e Importância ficam na mesma linha', async () => {
+      // No celular, data e importância aparecem quando o campo ganha o foco.
+      await page.getByRole('textbox', { name: 'Nova tarefa' }).focus();
       const data = await page.getByLabel('Data planejada').first().boundingBox();
       const importancia = await page.getByLabel('Importância').first().boundingBox();
       expect(data).not.toBeNull();

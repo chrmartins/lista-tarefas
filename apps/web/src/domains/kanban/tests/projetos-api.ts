@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { quadro } from './cartoes-api';
 
@@ -55,6 +55,15 @@ export const escritas = (fetchMock: ReturnType<typeof servidorDeProjetos>) =>
     .map(([url, init]) => ({ method: init!.method!, url, body: init!.body ? (JSON.parse(init!.body as string) as Record<string, unknown>) : undefined }));
 
 export const campoNovoProjeto = () => screen.getByRole('textbox', { name: 'Nome do projeto' });
-export const botaoNovoProjeto = () => screen.getByRole('button', { name: '+ Novo projeto' });
-export const menuDoProjeto = () => screen.getByRole('button', { name: 'Ações do projeto' });
-export const nomesNaLista = () => screen.queryAllByRole('link').map((link) => link.getAttribute('title'));
+export const botaoNovoProjeto = () => screen.getByRole('menuitem', { name: '+ Novo projeto' });
+
+/** Abre o menu "Kanban" da barra (projetos e "+ Novo projeto"), se ele estiver fechado. */
+export function abrirKanban() {
+  const gatilho = screen.getByRole('button', { name: 'Kanban', hidden: true });
+  if (gatilho.getAttribute('aria-expanded') !== 'true') fireEvent.click(gatilho);
+}
+export const menuDoProjeto = () => screen.getByRole('button', { name: 'Renomear projeto' });
+export const nomesNaLista = () => {
+  abrirKanban();
+  return screen.queryAllByRole('menuitem').map((item) => item.getAttribute('title')).filter((nome) => nome !== null);
+};

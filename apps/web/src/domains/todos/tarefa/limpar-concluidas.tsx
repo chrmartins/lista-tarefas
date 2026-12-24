@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
 import type { Todo } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useModoLeitura } from '@/domains/conta';
 import { formatCount } from '../lib/todo-utils';
@@ -16,7 +19,7 @@ type Props = {
   onCleared: (count: number) => void;
 };
 
-/** Botão "Limpar concluídas" na linha de "Minha lista" e a confirmação inline: foco em Cancelar, Esc cancela. */
+/** Botão "Limpar concluídas" na linha de "Minha lista" e a confirmação num AlertDialog: foco em Cancelar, Esc cancela. */
 export function LimparConcluidas({ todos, clear, onCleared }: Props) {
   const leitura = useModoLeitura();
   const [open, setOpen] = useState(false);
@@ -25,12 +28,8 @@ export function LimparConcluidas({ todos, clear, onCleared }: Props) {
   const sendingRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const uid = useId();
+  const clearedRef = useRef(false);
   const count = todos.length;
-
-  useEffect(() => {
-    if (open) cancelRef.current?.focus();
-  }, [open]);
 
   if (count === 0) return null;
 
@@ -38,12 +37,12 @@ export function LimparConcluidas({ todos, clear, onCleared }: Props) {
     if (sendingRef.current) return;
     setOpen(false);
     setError(null);
-    buttonRef.current?.focus();
   }
 
   async function confirm() {
     if (sendingRef.current) return;
     sendingRef.current = true;
+    clearedRef.current = false;
     setSending(true);
     setError(null);
     let message: string | null = null;
@@ -51,6 +50,7 @@ export function LimparConcluidas({ todos, clear, onCleared }: Props) {
     sendingRef.current = false;
     setSending(false);
     if (removed) {
+      clearedRef.current = true;
       setOpen(false);
       onCleared(removed.length);
     } else if (message) {
@@ -58,27 +58,24 @@ export function LimparConcluidas({ todos, clear, onCleared }: Props) {
     }
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.stopPropagation();
-    cancel();
-  }
-
   return (
     <>
       <Button variant="ghost" ref={buttonRef} className="clear-completed" disabled={leitura} aria-expanded={open} onClick={() => setOpen(true)}>
         Limpar concluídas
       </Button>
-      {open && !leitura && (
-        <Alert role="alertdialog" aria-labelledby={`${uid}-clear`} className="todo-discard clear-completed-confirm rounded-none" onKeyDown={onKeyDown}>
-          <p id={`${uid}-clear`}>Limpar {formatCount(count)} {count === 1 ? 'tarefa concluída' : 'tarefas concluídas'}?</p>
-          {error && <Alert as="p" role="alert" className="todo-edit-error">{error}</Alert>}
-          <div className="todo-edit-actions">
-            <Button variant="destructive" className="todo-confirm-delete" disabled={sending} onClick={() => void confirm()}>{sending ? 'Limpando…' : 'Limpar'}</Button>
-            <Button variant="ghost" ref={cancelRef} disabled={sending} onClick={cancel}>Cancelar</Button>
-          </div>
-        </Alert>
-      )}
+      <AlertDialog open={open && !leitura} onOpenChange={(next) => { if (!next) cancel(); }}>
+        {/* Depois de limpar, quem chama leva o foco ao campo de nova tarefa; cancelar o devolve ao botão. */}
+        <AlertDialogContent aria-modal="true" initialFocus={cancelRef} finalFocus={() => (clearedRef.current ? false : buttonRef.current)}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Limpar {formatCount(count)} {count === 1 ? 'tarefa concluída' : 'tarefas concluídas'}?</AlertDialogTitle>
+          </AlertDialogHeader>
+          {error && <Alert role="alert" className="todo-edit-error">{error}</Alert>}
+          <AlertDialogFooter>
+            <AlertDialogCancel ref={cancelRef} disabled={sending}>Cancelar</AlertDialogCancel>
+            <Button variant="destructive" disabled={sending} onClick={() => void confirm()}>{sending ? 'Limpando…' : 'Limpar'}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

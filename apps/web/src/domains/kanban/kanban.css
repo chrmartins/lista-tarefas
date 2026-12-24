@@ -4,25 +4,22 @@
 .kanban-board {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
-  margin-block: var(--space-4);
+  gap: 24px;
+  margin-block: 28px var(--space-4);
   padding-bottom: var(--space-2);
   overflow-x: auto;
 }
 
 .kanban-lane {
   display: flex;
-  /* Esticam na largura do quadro; abaixo de 20rem (no celular, 85vw) não encolhem e o quadro rola. */
   flex: 1 1 0;
   min-width: min(20rem, 85vw);
   flex-direction: column;
-  gap: var(--space-3);
-  /* Contém o texto `sr-only` (absoluto): sem isso ele fica fora da faixa e a página ganha rolagem de lado. */
+  gap: 8px;
   position: relative;
   min-height: 8rem;
-  padding: var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
 }
 
 /* Faixa de destaque: o cabeçalho ocupa a largura toda da raia, um tom acima do corpo, com linha fina embaixo. */
@@ -30,27 +27,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
-  padding: var(--space-1) var(--space-3);
-  border-bottom: 1px solid var(--color-divider);
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  /* Faixa escura nos dois temas (pedido do dono): #45404f no escuro, #292531 no claro, com texto #e2dde7 (7,5:1 e 11,2:1). */
-  background: var(--color-lane-header);
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 4px;
 }
 
 .kanban-lane-name {
   margin: 0;
   min-width: 0;
-  color: var(--color-lane-header-ink);
-  font-size: var(--type-body);
-  font-weight: var(--weight-strong);
+  color: var(--color-ink);
+  font-size: 1.09375rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .kanban-lane-count {
-  /* Acento lilás vivo sobre a faixa escura do cabeçalho, nos dois temas (4,7:1 no escuro, 6,4:1 no claro). */
-  color: var(--color-lane-count);
+  color: var(--color-muted);
   font-size: var(--type-small);
   font-variant-numeric: tabular-nums;
 }
@@ -72,18 +64,20 @@
 /* O cartão é um botão que ocupa a largura da raia; o título quebra em qualquer ponto (palavra longa sem espaço). */
 .kanban-card {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: 8px;
   width: 100%;
-  /* Pelo menos o dobro da altura de uma linha (pedido do dono: ~41 px pareciam tira, não cartão); 6.5rem = 83 px. */
-  min-height: 6.5rem;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-md);
   color: var(--color-ink);
-  background: var(--color-canvas);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   font: inherit;
+  font-size: 1.09375rem;
+  line-height: 20px;
   text-align: left;
   cursor: pointer;
 }
@@ -99,9 +93,8 @@
 
 .kanban-card-note {
   flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: 0.15rem;
+  width: 14px;
+  height: 14px;
   color: var(--color-muted);
 }
 
@@ -113,7 +106,7 @@
   color: var(--color-danger);
   background: var(--color-danger-surface);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 
@@ -121,9 +114,30 @@
   margin: var(--space-3) 0 0;
 }
 
-/* Diálogo do cartão em tela quase cheia (o painel e o fundo vêm de `.ui-dialog` e `.ui-dialog-fullscreen`, no globals.css),
+/* Diálogo do cartão em tela quase cheia (o painel e o fundo são os do `Dialog` do shadcn/ui),
    no padrão dos apps de quadro: barra fina no topo, uma coluna de leitura centralizada com título e descrição sem caixa,
    a raia como propriedade em pílula e o rodapé com as ações à direita. */
+/* O `DialogContent` do shadcn/ui em tela quase cheia (no celular, a tela toda). Dois seletores de classe para
+   valerem sobre as classes utilitárias dele. */
+.kanban-dialog[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  width: calc(100vw - 48px);
+  max-width: none;
+  height: calc(100dvh - 48px);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 700px) {
+  .kanban-dialog[data-slot="dialog-content"] {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
 .kanban-dialog-form {
   display: flex;
   flex: 1;
@@ -185,7 +199,6 @@
   font-family: var(--font-ui);
   font-size: var(--type-heading);
   font-weight: var(--weight-medium);
-  letter-spacing: -0.035em;
 }
 
 .kanban-dialog .kanban-dialog-title-input:focus,
@@ -371,10 +384,12 @@
 /* Botão fantasma da barra (sem borda até o foco): o mesmo que "Novo cartão" e "Nova raia" tinham no quadro. */
 .kanban-toolbar-button {
   justify-content: flex-start;
-  gap: var(--space-2);
-  min-height: 2.75rem;
-  padding-inline: var(--space-3);
-  color: var(--color-muted);
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 10px;
+  color: var(--color-ink);
+  font-size: var(--type-small);
+  font-weight: 500;
 }
 
 @media (max-width: 767px) {
@@ -468,11 +483,6 @@
   display: none;
 }
 
-.kanban-menu-items {
-  display: grid;
-  gap: var(--space-1);
-}
-
 .kanban-menu-item {
   justify-content: flex-start;
   min-height: 2.75rem;
@@ -481,7 +491,7 @@
 
 /* Desabilitado: texto esmaecido com o token `muted` (não `opacity`, que derrubaria o contraste) e cursor de bloqueio; o hover do destrutivo não o avermelha. */
 .kanban-menu-item:disabled,
-.kanban-menu-item:disabled:hover {
+.kanban-menu-item[data-disabled] {
   color: var(--color-muted);
   cursor: not-allowed;
 }
@@ -580,10 +590,6 @@ body[data-card-dragging="true"] * {
 }
 
 /* A raia sob o ponteiro. */
-.kanban-lane[data-drop-over] {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
 
 /* Durante o arrasto o quadro rola só pela auto-rolagem: sem encaixe nas raias. */
 .kanban-board[data-card-dragging] {
@@ -665,23 +671,9 @@ body[data-card-dragging="true"] * {
   outline-offset: 2px;
 }
 
-/* Lista de projetos na barra lateral (dentro do submenu do Kanban, que dá o recuo e a linha à esquerda), o aberto com o bloco selecionado do item de página. */
-.project-list {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.project-link {
-  display: flex;
-  align-items: center;
+/* O menu "Kanban" da barra lateral: um item por projeto (nome e quantidade de cartões) e "+ Novo projeto". */
+.project-menu .project-link {
   gap: var(--space-2);
-  min-height: 2.1rem;
-  padding: 0.35rem 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--color-muted);
-  font-size: var(--type-body);
-  line-height: 1.3;
-  text-decoration: none;
 }
 
 .project-link-name {
@@ -699,73 +691,16 @@ body[data-card-dragging="true"] * {
   font-size: var(--type-small);
 }
 
-/* Selecionado e hover discretos (pedido do dono: o bloco cheio de --color-primary era exagerado numa lista que pode ser longa):
-   um véu da tinta sobre o fundo, nos dois temas; o aberto ainda se distingue pelo véu mais forte e pelo peso. */
-.project-link[aria-current="page"] {
-  color: var(--color-ink);
+.project-menu .project-link[aria-current="page"] {
   font-weight: var(--weight-medium);
   background: color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
 
-.project-link[aria-current="page"] .project-link-count {
-  color: inherit;
-}
-
-.project-link:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .project-link:not([aria-current="page"]):hover {
-    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-    color: var(--color-ink);
-  }
-
-  .project-link:not([aria-current="page"]):hover .project-link-count {
-    color: var(--color-ink);
-  }
-}
-
 .project-list-note {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
   margin: 0;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.5rem;
   color: var(--color-muted);
   font-size: var(--type-small);
-}
-
-.project-list-note p {
-  margin: 0;
-}
-
-.project-list-retry,
-.project-new {
-  justify-content: flex-start;
-  color: var(--color-muted);
-  font-size: var(--type-small);
-}
-
-/* O texto do botão começa na mesma borda da mensagem de erro: o recuo interno (e a borda de 1 px) sai pela margem negativa. */
-.project-list-retry {
-  padding-inline: 0.75rem;
-  margin-inline-start: calc(-0.75rem - 1px);
-}
-
-.project-new {
-  min-height: 2.1rem;
-  margin-left: 0;
-  padding-inline: 0.75rem;
-}
-
-@media (max-width: 767px) {
-  .project-link,
-  .project-new,
-  .project-list-retry {
-    min-height: 2.75rem;
-  }
 }
 
 /* Projeto: o ⋯ ao lado do nome (alvo de 44 px também no toque), o campo de novo projeto na lista e a confirmação de excluir. */
@@ -784,13 +719,6 @@ body[data-card-dragging="true"] * {
 }
 
 /* 44 px em px: a raiz da página tem font-size 80%, então 2.75rem seriam 35 px. */
-.project-actions .menu-button {
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-  padding-inline: var(--space-2);
-  color: var(--color-muted);
-}
 
 /* Lixeira sempre à vista ao lado do ⋯: o dono não achava o "Excluir projeto" dentro do menu. Abre a mesma confirmação. */
 .project-actions {
@@ -798,12 +726,14 @@ body[data-card-dragging="true"] * {
   align-items: center;
 }
 
+.project-rename-button,
 .project-delete-button {
   min-width: 44px;
   min-height: 44px;
   color: var(--color-muted);
 }
 
+.project-rename-button svg,
 .project-delete-button svg {
   width: 18px;
   height: 18px;
@@ -814,30 +744,17 @@ body[data-card-dragging="true"] * {
   stroke-linejoin: round;
 }
 
-.project-actions .menu-chevron {
-  display: none;
-}
 
 .project-new-form {
   display: grid;
-  gap: var(--space-1);
-  margin: var(--space-1) 0 0;
-}
-
-/* Campo do nome sem a borda clara: véu da tinta como fundo (o campo se vê pelo fundo e pelo placeholder) e o contorno de foco ao digitar. */
-.project-new-form input {
-  min-height: 2.75rem;
-  padding-block: 0.4rem;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  font-size: var(--type-body);
+  gap: var(--space-3);
 }
 
 .kanban-empty-action {
   margin-top: var(--space-3);
 }
 
-/* Modal de excluir projeto: painel e fundo do `.ui-dialog`; o título em vermelho marca a ação destrutiva, o texto segue em tinta. */
+/* Modal de excluir projeto (`AlertDialog`): o título em vermelho marca a ação destrutiva, o texto segue em tinta. */
 .project-delete-title {
   margin: 0;
   color: var(--color-danger);
@@ -852,4 +769,133 @@ body[data-card-dragging="true"] * {
 .project-delete .kanban-dialog-actions {
   flex-direction: row-reverse;
   justify-content: flex-start;
+}
+
+/* Cabeçalho do quadro: lápis e lixeira no eixo do título, sem bloco de cor, e "Kanban" logo abaixo do nome. */
+.kanban-heading .project-actions {
+  height: 2rem;
+  align-self: center;
+}
+
+.project-actions .project-rename-button,
+.project-actions .project-delete-button {
+  border-color: transparent;
+  background: transparent;
+}
+
+.project-actions .project-delete-button:hover:not(:disabled) {
+  background: var(--color-danger-surface);
+}
+
+/* As raias vão até o pé da tela (pedido do dono). Os 14rem são o cabeçalho do quadro mais as margens. */
+.kanban-board {
+  align-items: stretch;
+  min-height: calc(100dvh - var(--app-header-h) - 14rem);
+}
+
+/* Diálogo do cartão numa superfície só, sem faixas no topo e no pé. */
+.kanban-dialog[data-slot="dialog-content"],
+.kanban-dialog .kanban-dialog-bar,
+.kanban-dialog .kanban-dialog-bottom {
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+.kanban-dialog .kanban-dialog-chip,
+.kanban-dialog .kanban-dialog-hint kbd {
+  background: var(--color-surface-hover);
+}
+
+/* Renomear sem saltos (pedido do dono): o campo e os botões ocupam uma linha da mesma altura do título, e nada abaixo se move. */
+.kanban-heading {
+  grid-template-rows: minmax(3rem, auto) auto;
+}
+
+.kanban-heading > .kanban-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 3rem;
+}
+
+.kanban-heading > .kanban-rename [data-slot="input"] {
+  width: 18rem;
+  max-width: 100%;
+  height: 3rem;
+}
+
+/* Campo de renomear sem borda (projeto e raia). */
+.kanban-rename [data-slot="input"] {
+  border-color: transparent;
+  background: var(--color-field);
+}
+
+/* O ⋯ fica dentro do cartão, no canto, e o cartão ocupa a largura da raia (pedido do dono). O menu é irmão do botão do cartão
+   (botão dentro de botão não existe), posto por cima dele. */
+.kanban-card-row {
+  position: relative;
+}
+
+.kanban-card-row .kanban-card {
+  padding-right: 48px;
+}
+
+.kanban-card-row .kanban-card-menu {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
+/* A borda no acento é só da ficha arrastada; a raia de destino não ganha contorno. */
+.kanban-drag-chip-body {
+  border: 2px solid var(--color-primary);
+}
+
+/* "+ Novo cartão" é a ação principal do quadro. */
+.kanban-toolbar-button[data-new-card] {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.kanban-toolbar-button[data-new-card]:disabled {
+  color: var(--color-muted);
+  background: var(--color-surface-hover);
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kanban-toolbar-button[data-new-card]:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+}
+
+@media (max-width: 767px) {
+  .kanban-toolbar {
+    width: 100%;
+  }
+
+  .kanban-toolbar-item {
+    flex: 1 1 0;
+  }
+
+  .kanban-toolbar-button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .kanban-toolbar-button:not([data-new-card]) {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* No celular a raia do desenho tem 316 px, deixando a próxima espiar. */
+@media (max-width: 767px) {
+  .kanban-lane {
+    min-width: min(316px, 85vw);
+    gap: 8px;
+  }
+
+  .kanban-board {
+    gap: 16px;
+  }
 }

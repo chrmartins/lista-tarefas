@@ -36,7 +36,7 @@ const gestos: Array<[string, () => void, string, Partial<ReturnType<typeof caixa
   }, 'Não foi possível mudar o tamanho do recado “Ligar”.', { w: '18rem', h: '17rem' }],
   ['mover para frente', () => {
     fireEvent.click(mais('Ligar'));
-    fireEvent.click(within(recado('Ligar')).getByRole('button', { name: 'Mover para frente' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mover para frente' }));
   }, 'Não foi possível trazer para a frente o recado “Ligar”.', {}],
 ];
 

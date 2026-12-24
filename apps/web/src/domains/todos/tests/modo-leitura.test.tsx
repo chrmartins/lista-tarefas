@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { PAYMENT_REQUIRED_MESSAGE } from '@lista-tarefas/contracts';
-import { render, renderEmLeitura } from '@/test-utils';
+import { render, renderEmLeitura, escolher } from '@/test-utils';
 import { TodosPanel } from '../todos-panel';
 
 // Quinta-feira, 01/01/2026.
@@ -139,12 +139,12 @@ it('CA-5: o 402 ao mudar a importância e ao excluir desfaz e mostra a mensagem 
   await settle();
 
   const importancia = screen.getByRole('combobox', { name: 'Importância de Pagar a luz' });
-  fireEvent.change(importancia, { target: { value: 'alta' } });
+  await escolher(importancia, 'Alta');
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(PAYMENT_REQUIRED_MESSAGE));
-  expect(importancia).toHaveDisplayValue('Média');
+  expect(importancia).toHaveTextContent('Média');
 
   fireEvent.click(screen.getByRole('button', { name: 'Excluir Pagar a luz' }));
   fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).getByRole('button', { name: 'Excluir' }));
   await waitFor(() => expect(screen.getAllByRole('alert').some((alerta) => alerta.textContent?.includes(PAYMENT_REQUIRED_MESSAGE))).toBe(true));
-  expect(screen.getByRole('checkbox', { name: 'Pagar a luz' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Pagar a luz', hidden: true })).toBeInTheDocument();
 });

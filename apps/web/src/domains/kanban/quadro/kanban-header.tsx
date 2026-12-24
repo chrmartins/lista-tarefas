@@ -16,7 +16,7 @@ export function KanbanHeader({ name, menu, editor, below, children }: { name?: s
               {menu}
             </>
           )}
-          {name !== undefined && !editor && <p className="kanban-section-hint">Kanban</p>}
+          {name !== undefined && <p className="kanban-section-hint">Kanban</p>}
         </div>
         {children}
       </div>

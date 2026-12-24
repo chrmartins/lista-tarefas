@@ -1,3 +1,4 @@
+import { abrirKanban } from './kanban-menu.js';
 import { expect } from '@playwright/test';
 import { test } from './conta.js';
 import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
@@ -35,61 +36,44 @@ test.describe('desktop (1280 px)', () => {
   test('CA-6: a barra lateral fica visível e não existe o botão de abrir menu', async ({ page }) => {
     await page.goto('/tarefas');
     await expect(menu(page)).toBeVisible();
-    await expect(menu(page).getByRole('link', { name: 'Kanban' })).toBeVisible();
+    await expect(menu(page).getByRole('button', { name: 'Kanban' })).toBeVisible();
     await expect(menu(page).getByRole('link', { name: 'Mural' })).toBeVisible();
     await expect(botao(page)).toHaveCount(0);
     await expect(botao(page)).toBeHidden();
   });
 
   for (const rota of ['/tarefas', '/kanban', '/mural']) {
-    test(`CA-13: em ${rota} a barra vai do fim do cabeçalho ao fim da janela, parada ao rolar, sem cantos arredondados`, async ({ page }) => {
+    test(`CA-13: em ${rota} a barra vai do topo ao fim da janela, parada ao rolar, sem linha nem cantos arredondados`, async ({ page }) => {
       await page.goto(rota);
       await expect(menu(page)).toBeVisible();
-      const altura = (await page.getByRole('banner').boundingBox())!.height;
+      // No desktop não há cabeçalho: a marca e o tema moram na barra.
+      await expect(page.getByRole('banner')).toHaveCount(0);
       const janela = 800;
       const medida = async () => (await menu(page).boundingBox())!;
-
       const antes = await medida();
-      expect(Math.abs(antes.height - (janela - altura)), `altura da barra ${antes.height} (janela − cabeçalho = ${janela - altura})`).toBeLessThanOrEqual(1);
-      expect(Math.abs(antes.y - altura), 'a barra começa no fim do cabeçalho').toBeLessThanOrEqual(1);
+      expect(Math.abs(antes.height - janela), `altura da barra ${antes.height}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(antes.y), 'a barra começa no topo').toBeLessThanOrEqual(1);
 
-      // Rola a página (com espaço de sobra) e a barra continua do tamanho certo, à vista.
-      await page.evaluate(() => {
-        const espaco = document.createElement('div');
-        espaco.style.height = '3000px';
-        document.querySelector('main')!.append(espaco);
-        window.scrollTo(0, 1500);
-      });
+      await rolar(page);
       const depois = await medida();
-      expect(Math.abs(depois.height - (janela - altura)), 'altura depois de rolar').toBeLessThanOrEqual(1);
-      expect(depois.y, 'a barra fica à vista ao rolar').toBeGreaterThanOrEqual(-1);
-      expect(depois.y + depois.height, 'a barra fica à vista ao rolar').toBeLessThanOrEqual(janela + 1);
+      expect(Math.abs(depois.y), 'a barra fica à vista ao rolar').toBeLessThanOrEqual(1);
+      expect(Math.abs(depois.height - janela), 'altura depois de rolar').toBeLessThanOrEqual(1);
 
       const estilo = await menu(page).evaluate((nav) => {
         const cs = getComputedStyle(nav);
         const sonda = document.createElement('div');
-        sonda.style.background = 'var(--color-backdrop)';
-        sonda.style.color = 'var(--color-separator)';
+        sonda.style.background = 'var(--color-nav)';
         document.body.append(sonda);
-        const backdrop = getComputedStyle(sonda).backgroundColor;
-        const surface = getComputedStyle(sonda).color;
+        const nova = getComputedStyle(sonda).backgroundColor;
         sonda.remove();
-        return { position: cs.position, fundo: cs.backgroundColor, backdrop, surface, linha: [cs.borderRightWidth, cs.borderRightColor], raios: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] };
+        return { position: cs.position, fundo: cs.backgroundColor, nova, linha: cs.borderRightWidth, raios: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius] };
       });
       expect(estilo.position).toBe('sticky');
-      expect(estilo.fundo, 'barra com o fundo da página').toBe(estilo.backdrop);
-      expect(estilo.linha, 'linha azul fina separa a barra do conteúdo').toEqual(['1px', estilo.surface]);
+      expect(estilo.fundo, 'barra com o próprio fundo').toBe(estilo.nova);
+      expect(estilo.linha).toBe('0px');
       expect(estilo.raios).toEqual(['0px', '0px', '0px', '0px']);
     });
   }
-
-  test('CA-16: rolado, um ponto sobre o cabeçalho cai no cabeçalho e não no conteúdo', async ({ page }) => {
-    await page.goto('/tarefas');
-    await expect(menu(page)).toBeVisible();
-    await rolar(page);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
-    expect(await noTopo(page, 900, 10)).toMatchObject({ noCabecalho: true });
-  });
 
   test('CA-14: a marca "Fluxo" no título e o texto dos itens da barra começam no mesmo x', async ({ page }) => {
     await page.goto('/tarefas');
@@ -110,21 +94,18 @@ test.describe('janela baixa (1280 x 450)', () => {
   test.use({ viewport: { width: 1280, height: 450 } });
 
   for (const rota of ['/tarefas', '/kanban']) {
-    test(`CA-16: em ${rota}, ao rolar até o fim, o cabeçalho fica em y = 0 e a barra vai do fim do cabeçalho ao fim da janela`, async ({ page }) => {
+    test(`CA-16: em ${rota}, ao rolar até o fim, a barra continua do topo ao fim da janela`, async ({ page }) => {
       await page.goto(rota);
       await expect(menu(page)).toBeVisible();
-      await page.evaluate(() => {
-        const espaco = document.createElement('div');
-        espaco.style.height = '3000px';
-        document.querySelector('main')!.append(espaco);
-        window.scrollTo(0, document.documentElement.scrollHeight);
-      });
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
-      const cabecalho = (await page.getByRole('banner').boundingBox())!;
+      // A área central pode ainda estar sendo montada e levar o espaçador junto: repete até a página rolar.
+      await expect(async () => {
+        await rolar(page);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+      }).toPass();
       const barra = (await menu(page).boundingBox())!;
-      expect(cabecalho.y, 'o cabeçalho fica no topo da janela').toBeCloseTo(0, 0);
-      expect(Math.abs(barra.y - (cabecalho.y + cabecalho.height)), `a barra começa em ${barra.y}, o cabeçalho termina em ${cabecalho.y + cabecalho.height}`).toBeLessThanOrEqual(1);
-      expect(Math.abs(barra.y + barra.height - 450), `a barra termina em ${barra.y + barra.height}, a janela em 450`).toBeLessThanOrEqual(1);
+      expect(Math.abs(barra.y), `a barra começa em ${barra.y}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(barra.y + barra.height - 450), `a barra termina em ${barra.y + barra.height}`).toBeLessThanOrEqual(1);
     });
   }
 });
@@ -168,9 +149,11 @@ test.describe('celular (375 px)', () => {
 
   test('CA-9: escolher "Kanban" na gaveta fecha e abre /kanban', async ({ page, request }) => {
     await criarProjeto(request);
+    // A lista de projetos é lida uma vez: recarrega para incluir o novo.
+    await page.reload();
     await botao(page).click();
-    await menu(page).getByRole('link', { name: 'Kanban', exact: true }).click();
-    // `/kanban` abre o primeiro projeto.
+    await abrirKanban(page);
+    await page.locator('a.project-link').first().click();
     await expect(page).toHaveURL(/\/kanban\/\d+$/);
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toBeVisible();
     await expect(menu(page)).toBeHidden();
@@ -181,8 +164,8 @@ test.describe('celular (375 px)', () => {
     const projeto = await criarProjeto(request, 'Gaveta');
     await page.reload();
     await botao(page).click();
-    await menu(page).getByRole('button', { name: 'Projetos' }).click();
-    await menu(page).getByRole('link', { name: projeto.name }).click();
+    await abrirKanban(page);
+    await page.getByRole('menuitem', { name: projeto.name }).click();
     await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
     await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
     await expect(menu(page)).toBeHidden();
@@ -360,7 +343,7 @@ test.describe('arrastar cartão no celular (375 px, toque por CDP)', () => {
 test.describe('esqueleto do quadro (1280 px)', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('CA-14: carregando, os três blocos têm a largura e a altura mínima de uma raia real', async ({ page, request }) => {
+  test('CA-14: carregando, os três blocos têm a largura e a altura de uma raia real', async ({ page, request }) => {
     const projeto = await criarProjeto(request);
     let liberar: () => void = () => {};
     const segurar = new Promise<void>((resolve) => { liberar = resolve; });
@@ -376,10 +359,10 @@ test.describe('esqueleto do quadro (1280 px)', () => {
     const raia = page.getByRole('region').first();
     await expect(raia).toBeVisible();
     const real = (await raia.boundingBox())!;
-    const minimaReal = await raia.evaluate((el) => parseFloat(getComputedStyle(el).minHeight));
     for (const bloco of esqueleto) {
       expect(Math.abs(bloco.w - real.width), `largura ${bloco.w} x ${real.width}`).toBeLessThanOrEqual(1);
-      expect(Math.abs(bloco.h - minimaReal), `altura ${bloco.h} x mínima da raia ${minimaReal}`).toBeLessThanOrEqual(1);
+      // As raias vão até o pé da tela (pedido do dono), e o esqueleto também.
+      expect(Math.abs(bloco.h - real.height), `altura ${bloco.h} x ${real.height}`).toBeLessThanOrEqual(1);
     }
   });
 });
@@ -438,12 +421,12 @@ test.describe('menu e confirmação da raia (375 px, toque)', () => {
       await expect(menu).toBeVisible();
       await botoesComAlvo(raia.locator('.kanban-lane-header'), 'cabeçalho da raia');
       await menu.click();
-      const painel = raia.locator('.menu-panel');
+      const painel = page.locator('.menu-panel');
       await expect(painel).toBeVisible();
       await dentroDaTela(painel, 'menu da raia');
-      await botoesComAlvo(painel, 'menu da raia');
+      for (const item of await painel.getByRole('menuitem').all()) expect((await item.boundingBox())!.height, 'item do menu da raia').toBeGreaterThanOrEqual(32);
 
-      await raia.getByRole('button', { name: 'Apagar raia' }).click();
+      await page.getByRole('menuitem', { name: 'Apagar raia' }).click();
       const confirmacao = raia.getByRole('alertdialog');
       await expect(confirmacao).toBeVisible();
       await dentroDaTela(confirmacao, 'confirmação');

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/select';
+import { SelectField } from '@/components/select-field';
 
 export type LaneTarget = { id: number; name: string };
 
@@ -46,9 +46,7 @@ export function DeleteLaneConfirm({ name, count, targets, onConfirm, onCancel }:
       {withCards && (
         <div className="kanban-prompt-target">
           <label htmlFor={selectId}>Mover todos para</label>
-          <Select id={selectId} value={target} onChange={(event) => setTarget(event.target.value)}>
-            {targets.map((lane) => <option key={lane.id} value={lane.id}>{lane.name}</option>)}
-          </Select>
+          <SelectField id={selectId} value={target} options={targets.map((lane) => ({ value: String(lane.id), label: lane.name }))} onValueChange={setTarget} />
         </div>
       )}
       <div className="kanban-dialog-actions">

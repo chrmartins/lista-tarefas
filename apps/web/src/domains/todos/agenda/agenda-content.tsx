@@ -44,7 +44,7 @@ export function AgendaContent({
           <LoadingSkeleton />
         </div>
       )}
-      {status === 'error' && <Alert as="p" role="alert" className="todo-error load-error">{LOAD_ERROR}</Alert>}
+      {status === 'error' && <Alert role="alert" className="todo-error load-error">{LOAD_ERROR}</Alert>}
       {view === 'Dia' && status === 'ready' && todos.length === 0 && (
         <div className="empty-state">
           <EmptyIllustration />
@@ -88,7 +88,7 @@ export function AgendaContent({
       {view === 'Semana' && status === 'ready' && todos.length === 0 && (
         <p className="week-empty-note">Nenhuma tarefa ainda nesta semana.</p>
       )}
-      {updateError && <Alert as="p" role="alert" className="todo-error update-error">{updateError}</Alert>}
+      {updateError && <Alert role="alert" className="todo-error update-error">{updateError}</Alert>}
     </>
   );
 }

@@ -49,8 +49,11 @@ it('CA-3: os botões de ação vêm do Button e mantêm nome acessível e aria-*
   const detalhes = await screen.findByRole('button', { name: 'Detalhes de Tarefa A' });
   const lixeira = screen.getByRole('button', { name: 'Excluir Tarefa A' });
   expect(detalhes).toHaveAttribute('aria-expanded', 'false');
-  for (const nome of ['Semana anterior', 'Próxima semana', 'Hoje', /^Mês e ano/, 'Filtros']) {
+  for (const nome of ['Semana anterior', 'Próxima semana', 'Hoje', ]) {
     expect(slot(screen.getByRole('button', { name: nome }))).toBe('button');
+  }
+  for (const nome of [/^Mês e ano/, 'Filtros']) {
+    expect(slot(screen.getByRole('button', { name: nome }))).toBe('popover-trigger');
   }
   expect(slot(detalhes)).toBe('button');
   expect(slot(lixeira)).toBe('button');
@@ -79,7 +82,7 @@ it('CA-3: Limpar busca e Desfazer também vêm do Button', async () => {
   expect(slot(await screen.findByRole('button', { name: 'Desfazer' }))).toBe('button');
 });
 
-it('CA-4: os campos vêm de Input, Select e Textarea nativos e mantêm rótulo, aria-invalid e aria-describedby', async () => {
+it('CA-4: os campos vêm de Input, Select e Textarea do shadcn e mantêm rótulo, aria-invalid e aria-describedby', async () => {
   api([todo(1, 'Tarefa A')]);
   render(<TodosPanel />);
   await screen.findByRole('button', { name: 'Detalhes de Tarefa A' });
@@ -91,16 +94,16 @@ it('CA-4: os campos vêm de Input, Select e Textarea nativos e mantêm rótulo, 
   expect(data).toHaveAttribute('type', 'date');
   expect(slot(data)).toBe('input');
   const importancia = screen.getByLabelText('Importância');
-  expect(importancia.tagName).toBe('SELECT');
-  expect(slot(importancia)).toBe('select');
+  expect(importancia.tagName).toBe('BUTTON');
+  expect(slot(importancia)).toBe('select-trigger');
   const linha = screen.getByRole('combobox', { name: 'Importância de Tarefa A' });
-  expect(linha.tagName).toBe('SELECT');
-  expect(slot(linha)).toBe('select');
+  expect(linha.tagName).toBe('BUTTON');
+  expect(slot(linha)).toBe('select-trigger');
 
   fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
   const filtro = screen.getByLabelText('Filtrar importância');
-  expect(filtro.tagName).toBe('SELECT');
-  expect(slot(filtro)).toBe('select');
+  expect(filtro.tagName).toBe('BUTTON');
+  expect(slot(filtro)).toBe('select-trigger');
 
   // título vazio: aria-invalid e aria-describedby apontam para o alerta
   const titulo = screen.getByLabelText('Nova tarefa');
@@ -114,26 +117,18 @@ it('CA-4: os campos vêm de Input, Select e Textarea nativos e mantêm rótulo, 
   fireEvent.click(screen.getByRole('button', { name: 'Detalhes de Tarefa A' }));
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
   const painel = screen.getByRole('region', { name: 'Detalhes de Tarefa A' });
-  expect(slot(within(painel).getByLabelText('Título'))).toBe('input');
-  expect(slot(within(painel).getByLabelText('Data planejada'))).toBe('input');
-  expect(slot(within(painel).getByLabelText('Importância'))).toBe('select');
   const descricao = within(painel).getByLabelText('Descrição');
   expect(descricao.tagName).toBe('TEXTAREA');
   expect(slot(descricao)).toBe('textarea');
   expect(descricao).toHaveAttribute('aria-describedby');
-  fireEvent.change(within(painel).getByLabelText('Título'), { target: { value: '' } });
-  fireEvent.click(within(painel).getByRole('button', { name: 'Salvar' }));
-  const tituloEdicao = within(painel).getByLabelText('Título');
-  await waitFor(() => expect(tituloEdicao).toHaveAttribute('aria-invalid', 'true'));
-  expect(document.getElementById(tituloEdicao.getAttribute('aria-describedby')!)).toHaveAttribute('role', 'alert');
 });
 
-it('CA-5: a caixa da tarefa é um input checkbox nativo do Checkbox, com o título como nome, focável e marcada por clique', async () => {
+it('CA-5: a caixa da tarefa é o Checkbox do shadcn (um botão), com o título como nome, focável e marcada por clique', async () => {
   api([todo(1, 'Tarefa A')]);
   render(<TodosPanel />);
   const caixa = await screen.findByRole('checkbox', { name: 'Tarefa A' });
-  expect(caixa.tagName).toBe('INPUT');
-  expect(caixa).toHaveAttribute('type', 'checkbox');
+  expect(caixa.tagName).toBe('BUTTON');
+  expect(caixa).toHaveAttribute('type', 'button');
   expect(slot(caixa)).toBe('checkbox');
   expect(caixa.closest('.todo-item')).not.toBeNull();
   expect(caixa).not.toBeChecked();
@@ -147,7 +142,7 @@ it('CA-5: a caixa da tarefa é um input checkbox nativo do Checkbox, com o títu
   await waitFor(() => expect(caixa).not.toBeChecked());
 });
 
-it('CA-6: o aviso de exclusão é status, o erro é alert e as confirmações são alertdialog inline, todos Alert', async () => {
+it('CA-6: o aviso de exclusão é status, o erro é alert e as confirmações são o AlertDialog', async () => {
   api([todo(1, 'Tarefa A'), todo(2, 'Tarefa B')], { restoreFails: true });
   render(<TodosPanel />);
   await screen.findByRole('button', { name: 'Detalhes de Tarefa A' });
@@ -155,12 +150,7 @@ it('CA-6: o aviso de exclusão é status, o erro é alert e as confirmações s�
   // confirmação de exclusão: inline, nada fica inert nem aria-hidden
   fireEvent.click(screen.getByRole('button', { name: 'Excluir Tarefa A' }));
   const exclusao = screen.getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
-  expect(slot(exclusao)).toBe('alert');
-  expect(exclusao.closest('.todo-item')).not.toBeNull();
-  expect(document.querySelectorAll('[inert]')).toHaveLength(0);
-  expect(document.querySelectorAll('.todo-item[aria-hidden], main[aria-hidden], body > [aria-hidden="true"]')).toHaveLength(0);
-  expect(exclusao.closest('[aria-hidden="true"]')).toBeNull();
-  expect(exclusao).not.toHaveAttribute('aria-modal');
+  expect(slot(exclusao)).toBe('alert-dialog-content');
 
   fireEvent.click(within(exclusao).getByRole('button', { name: 'Excluir' }));
   const status = (await screen.findAllByRole('status')).find((item) => item.textContent?.includes('Tarefa excluída.'))!;
@@ -175,26 +165,25 @@ it('CA-6: o aviso de exclusão é status, o erro é alert e as confirmações s�
   fireEvent.click(screen.getByRole('button', { name: 'Detalhes de Tarefa B' }));
   fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
   const painel = screen.getByRole('region', { name: 'Detalhes de Tarefa B' });
-  fireEvent.change(within(painel).getByLabelText('Título'), { target: { value: 'Outro' } });
+  fireEvent.change(within(painel).getByLabelText('Descrição'), { target: { value: 'Outro' } });
   fireEvent.click(screen.getByRole('button', { name: 'Detalhes de Tarefa B' }));
-  const descarte = within(painel).getByRole('alertdialog', { name: 'Descartar alterações?' });
-  expect(slot(descarte)).toBe('alert');
-  expect(document.querySelectorAll('[inert]')).toHaveLength(0);
-  expect(screen.getByRole('checkbox', { name: 'Tarefa B' })).toBeVisible();
+  const descarte = await screen.findByRole('alertdialog', { name: 'Descartar alterações?' });
+  expect(slot(descarte)).toBe('alert-dialog-content');
 });
 
-it('CA-7: os gatilhos dos menus são Button e o painel vem logo depois do gatilho', async () => {
+it('CA-7: os gatilhos dos menus abrem um Popover e Esc devolve o foco', async () => {
   api([todo(1, 'Tarefa A')]);
   render(<TodosPanel />);
   await screen.findByRole('button', { name: 'Detalhes de Tarefa A' });
   for (const nome of [/^Mês e ano/, 'Filtros']) {
     const gatilho = screen.getByRole('button', { name: nome });
-    expect(slot(gatilho)).toBe('button');
+    expect(slot(gatilho)).toBe('popover-trigger');
     fireEvent.click(gatilho);
     expect(gatilho).toHaveAttribute('aria-expanded', 'true');
-    expect(gatilho.nextElementSibling).toHaveAttribute('id', gatilho.getAttribute('aria-controls'));
-    fireEvent.keyDown(gatilho.nextElementSibling!, { key: 'Escape' });
-    expect(gatilho).toHaveFocus();
+    const painel = await screen.findByRole('dialog');
+    await waitFor(() => expect(painel).toContainElement(document.activeElement as HTMLElement));
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(gatilho).toHaveFocus());
     expect(gatilho).toHaveAttribute('aria-expanded', 'false');
   }
 });

@@ -71,35 +71,10 @@
   }
 
   /* O ⋯ ocupa a largura do papel (o painel se alinha às bordas dele), mas só o botão e o painel recebem o toque. */
-  .note .note-menu {
-    top: 0;
-    right: 0;
-    left: 0;
-    display: flex;
-    justify-content: flex-end;
-    pointer-events: none;
-  }
-
-  .note-menu .menu-button,
-  .note-menu .menu-panel {
-    pointer-events: auto;
-  }
-
   .note-menu .menu-button {
     width: 44px;
     height: 44px;
     min-height: 44px;
-  }
-
-  /* O painel do ⋯ abre para dentro da janela: na coluna da esquerda, a partir da borda esquerda do recado. */
-  .note-menu .menu-panel {
-    top: 44px;
-    right: 0;
-  }
-
-  .note:nth-child(odd of .note) .note-menu .menu-panel {
-    right: auto;
-    left: 0;
   }
 
   /* A barra de edição quebra a linha e encosta no lado do recado que fica para dentro da janela. */

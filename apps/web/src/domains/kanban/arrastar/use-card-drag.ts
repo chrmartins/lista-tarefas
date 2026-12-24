@@ -26,7 +26,7 @@ export type DragState = {
 
 /** Campos, links, o ⋯ com o menu aberto e o diálogo mantêm clique e seleção próprios: não iniciam arrasto. */
 export function isDragBlockedTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest('input, select, textarea, a, .kanban-card-menu, dialog, [role="dialog"], [role="alertdialog"]'));
+  return target instanceof Element && Boolean(target.closest('input, select, textarea, a, [role="combobox"], [role="listbox"], [role="menu"], .kanban-card-menu, dialog, [role="dialog"], [role="alertdialog"]'));
 }
 
 type Gesture = {

@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import type { SaveResult } from './todo-draft';
@@ -8,53 +11,47 @@ import type { SaveResult } from './todo-draft';
 type Props = {
   /** Exclui a tarefa; em sucesso quem chama desmonta a confirmação. */
   onConfirm: () => Promise<SaveResult>;
-  /** Fecha sem excluir; quem chama devolve o foco ao botão que abriu. */
+  /** Fecha sem excluir; o foco volta ao botão que abriu. */
   onCancel: () => void;
-  className?: string;
 };
 
-/** Confirmação inline "Excluir esta tarefa?", no padrão do aviso de descarte: foco em Cancelar, Esc cancela. */
-export function DeleteConfirm({ onConfirm, onCancel, className = '' }: Props) {
+/** Confirmação "Excluir esta tarefa?" num AlertDialog: foco em Cancelar, Esc cancela. */
+export function DeleteConfirm({ onConfirm, onCancel }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const deletingRef = useRef(false);
+  const deletedRef = useRef(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const uid = useId();
-
-  useEffect(() => {
-    cancelRef.current?.focus();
-  }, []);
-
-  function cancel() {
-    if (deletingRef.current) return;
-    onCancel();
-  }
 
   async function confirm() {
     if (deletingRef.current) return;
     deletingRef.current = true;
+    deletedRef.current = true;
     setDeleting(true);
     setError(null);
     const result = await onConfirm();
     deletingRef.current = false;
     setDeleting(false);
-    if (!result.ok) setError(result.message);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.stopPropagation();
-    cancel();
+    if (!result.ok) {
+      deletedRef.current = false;
+      setError(result.message);
+    }
   }
 
   return (
-    <Alert role="alertdialog" aria-labelledby={`${uid}-delete`} className={`todo-discard todo-delete-confirm rounded-none ${className}`.trim()} onKeyDown={onKeyDown}>
-      <p id={`${uid}-delete`}>Excluir esta tarefa?</p>
-      {error && <Alert as="p" role="alert" className="todo-edit-error">{error}</Alert>}
-      <div className="todo-edit-actions">
-        <Button variant="destructive" className="todo-confirm-delete" disabled={deleting} onClick={() => void confirm()}>Excluir</Button>
-        <Button variant="ghost" ref={cancelRef} disabled={deleting} onClick={cancel}>Cancelar</Button>
-      </div>
-    </Alert>
+    <AlertDialog open onOpenChange={(open) => { if (!open && !deletingRef.current) onCancel(); }}>
+      {/* Excluída a tarefa, quem chama decide o foco. */}
+      <AlertDialogContent aria-modal="true" initialFocus={cancelRef} finalFocus={() => !deletedRef.current}
+        onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir esta tarefa?</AlertDialogTitle>
+        </AlertDialogHeader>
+        {error && <Alert role="alert" className="todo-edit-error">{error}</Alert>}
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={cancelRef} disabled={deleting}>Cancelar</AlertDialogCancel>
+          <Button variant="destructive" disabled={deleting} onClick={() => void confirm()}>Excluir</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

@@ -52,3 +52,11 @@ export function formatPlannedDate(date: string) {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('pt-BR');
 }
+
+/** Data curta do atraso, como no desenho: "ter, 22/12"; o ano só entra quando não é o corrente. */
+export function formatOverdueDate(date: string, today = new Date()): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const weekday = new Date(year, month - 1, day).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+  const short = `${weekday}, ${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  return year === today.getFullYear() ? short : `${short}/${date.slice(0, 4)}`;
+}

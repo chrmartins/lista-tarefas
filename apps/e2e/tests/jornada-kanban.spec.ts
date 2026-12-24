@@ -1,3 +1,5 @@
+import { abrirKanban, fecharMenu } from './kanban-menu.js';
+import { escolherNaLista } from './select.js';
 import { expect, type Locator } from '@playwright/test';
 import { test } from './conta.js';
 import { criarCartao, criarProjeto, quadroDe } from './projetos.js';
@@ -6,7 +8,7 @@ test.describe('Jornada: kanban', () => {
   test('CA-1: raiz leva a /tarefas; CA-2: menu lateral leva a /kanban e de volta; CA-5: sem recarregar', async ({ page, request }) => {
     const menu = page.getByRole('navigation', { name: 'Principal' });
     const tarefas = menu.getByRole('link', { name: 'Tarefas' });
-    const kanban = menu.getByRole('link', { name: 'Kanban', exact: true });
+    const kanban = menu.getByRole('button', { name: 'Kanban', exact: true });
     // Os projetos existem antes de abrir a página: a lista da barra lateral é lida uma vez, sem sondar o servidor.
     const projeto = await criarProjeto(request, 'Reforma');
     const outro = await criarProjeto(request, 'Viagem');
@@ -18,16 +20,16 @@ test.describe('Jornada: kanban', () => {
       await expect(page).toHaveURL(/\/tarefas$/);
       await expect(page.getByRole('textbox', { name: 'Nova tarefa' })).toBeVisible();
       await expect(page.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeVisible();
-      await expect(page.getByRole('banner').getByRole('status')).toHaveText('API: ok');
+      await expect(page.getByRole('main').getByText('API: ok')).toBeAttached();
       await expect(tarefas).toHaveAttribute('aria-current', 'page');
     });
 
-    const link = (nome: string) => menu.getByRole('link', { name: nome });
+    const link = (nome: string) => page.getByRole('menuitem', { name: nome });
 
     await test.step('vai a /kanban pelo menu lateral e a /tarefas de volta', async () => {
       await page.evaluate(() => { (window as unknown as { marcador: string }).marcador = 'vivo'; });
-      await kanban.click();
-      // `/kanban` abre o primeiro projeto.
+      await abrirKanban(page);
+      await link(projeto.name).click();
       await expect(page).toHaveURL(/\/kanban\/\d+$/);
       await expect(page.getByRole('heading', { level: 1, name: 'Fluxo' })).toBeVisible();
       await expect(menu).toBeVisible();
@@ -45,15 +47,16 @@ test.describe('Jornada: kanban', () => {
 
     await test.step('abre o projeto pela barra lateral: o nome vira o título, "Kanban" fica embaixo e recarregar volta ao mesmo projeto', async () => {
       await page.goto('/tarefas');
-      // Fora do Kanban a lista de projetos fica recolhida: a seta "Projetos" a abre.
-      await menu.getByRole('button', { name: 'Projetos' }).click();
+      await abrirKanban(page);
       await link(projeto.name).click();
       await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
       await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
       await expect(page.getByRole('main').getByText('Kanban', { exact: true })).toBeVisible();
       await expect(kanban).toHaveAttribute('aria-current', 'page');
+      await abrirKanban(page);
       await expect(link(projeto.name)).toHaveAttribute('aria-current', 'page');
       await expect(link(outro.name)).not.toHaveAttribute('aria-current');
+      await fecharMenu(page);
       await page.reload();
       await expect(page).toHaveURL(new RegExp(`/kanban/${projeto.id}$`));
       await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
@@ -72,6 +75,7 @@ test.describe('Jornada: kanban', () => {
     });
 
     await test.step('troca de projeto pela barra lateral: cada quadro mostra os próprios cartões, o número na lista confere e recarregar fica no mesmo projeto', async () => {
+      await abrirKanban(page);
       await expect(link(outro.name)).toHaveText(/1$/);
       await link(outro.name).click();
       await expect(page).toHaveURL(new RegExp(`/kanban/${outro.id}$`));
@@ -80,6 +84,7 @@ test.describe('Jornada: kanban', () => {
       await page.reload();
       await expect(page).toHaveURL(new RegExp(`/kanban/${outro.id}$`));
       await expect(page.getByRole('button', { name: cartaoDoOutro })).toBeVisible();
+      await abrirKanban(page);
       await link(projeto.name).click();
       await expect(page.getByRole('heading', { level: 2, name: projeto.name })).toBeVisible();
       await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
@@ -181,14 +186,14 @@ test.describe('Jornada: kanban', () => {
       await page.keyboard.press('Tab');
       await expect(menuDe(aFazer, a)).toBeFocused();
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('button', { name: 'Mover para Fazendo' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Mover para Fazendo' })).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('button', { name: 'Mover para Fazendo' })).toBeHidden();
+      await expect(page.getByRole('menuitem', { name: 'Mover para Fazendo' })).toBeHidden();
       await expect(menuDe(aFazer, a)).toBeFocused();
 
       // Mover para Fazendo: Enter abre, Tab até o item, Enter escolhe.
       await page.keyboard.press('Enter');
-      await page.getByRole('button', { name: 'Mover para Fazendo' }).focus();
+      await page.getByRole('menuitem', { name: 'Mover para Fazendo' }).focus();
       await page.keyboard.press('Enter');
       await expect(fazendo.getByRole('listitem').filter({ hasText: a })).toBeVisible();
       await expect(aFazer.getByRole('listitem').filter({ hasText: a })).toHaveCount(0);
@@ -202,8 +207,8 @@ test.describe('Jornada: kanban', () => {
       const antes = await titulos(aFazer);
       await menuDe(aFazer, c).focus();
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('button', { name: 'Descer' })).toBeDisabled();
-      await page.getByRole('button', { name: 'Subir' }).focus();
+      await expect(page.getByRole('menuitem', { name: 'Descer' })).toBeDisabled();
+      await page.getByRole('menuitem', { name: 'Subir' }).focus();
       await page.keyboard.press('Enter');
       await expect(menuDe(aFazer, c)).toBeFocused();
       await expect.poll(async () => (await titulos(aFazer)).indexOf(c)).toBe(antes.indexOf(c) - 1);
@@ -213,7 +218,7 @@ test.describe('Jornada: kanban', () => {
       expect(await titulos(aFazer)).toEqual(subiu);
       await menuDe(aFazer, c).focus();
       await page.keyboard.press('Enter');
-      await page.getByRole('button', { name: 'Descer' }).focus();
+      await page.getByRole('menuitem', { name: 'Descer' }).focus();
       await page.keyboard.press('Enter');
       await expect(menuDe(aFazer, c)).toBeFocused();
       await expect.poll(() => titulos(aFazer)).toEqual(antes);
@@ -321,7 +326,7 @@ test.describe('Jornada: kanban', () => {
     const renomeada = `${nome} nova`;
     await test.step('renomeia a raia que criou: Enter salva, o nome muda e continua depois de recarregar', async () => {
       await menuDaRaia(nome).click();
-      await page.getByRole('button', { name: 'Renomear' }).click();
+      await page.getByRole('menuitem', { name: 'Renomear' }).click();
       const campo = page.getByRole('textbox', { name: 'Nome da raia' });
       await expect(campo).toBeFocused();
       await campo.press('End');
@@ -337,7 +342,7 @@ test.describe('Jornada: kanban', () => {
 
     await test.step('move a raia para a esquerda: ela passa à frente de Feito, o foco fica no ⋯ dela e a ordem sobrevive à recarga', async () => {
       await menuDaRaia(renomeada).click();
-      await page.getByRole('button', { name: 'Mover para a esquerda' }).click();
+      await page.getByRole('menuitem', { name: 'Mover para a esquerda' }).click();
       await expect.poll(async () => (await nomesDasRaias()).slice(-2)).toEqual([renomeada, 'Feito']);
       await expect(menuDaRaia(renomeada)).toBeFocused();
       await page.reload();
@@ -350,14 +355,14 @@ test.describe('Jornada: kanban', () => {
       const raia = page.getByRole('region', { name: renomeada });
       // O campo "Raia" começa na primeira; escolher outra (que não é a primeira) cria o cartão no fim dela.
       await novo.click();
-      await expect(dialogo.getByRole('combobox', { name: 'Raia' })).toHaveValue(await page.getByRole('region').first().getAttribute('data-lane-id') ?? '');
-      await dialogo.getByRole('combobox', { name: 'Raia' }).selectOption({ label: renomeada });
+      await expect(dialogo.getByRole('combobox', { name: 'Raia' })).toContainText(await page.locator('.kanban-board section h3').first().textContent() ?? '');
+      await escolherNaLista(page, dialogo.getByRole('combobox', { name: 'Raia' }), renomeada);
       await dialogo.getByRole('textbox', { name: 'Título' }).pressSequentially(cartaoDaRaia, { delay: 30 });
       await dialogo.getByRole('button', { name: 'Salvar' }).click();
       await expect(raia.getByRole('button', { name: cartaoDaRaia })).toBeVisible();
 
       await menuDaRaia(renomeada).click();
-      await page.getByRole('button', { name: 'Apagar raia' }).click();
+      await page.getByRole('menuitem', { name: 'Apagar raia' }).click();
       const confirmacao = page.getByRole('alertdialog');
       await expect(confirmacao).toContainText('tem 1 cartão');
       await expect(confirmacao.getByRole('button', { name: 'Cancelar' })).toBeFocused();
@@ -367,8 +372,8 @@ test.describe('Jornada: kanban', () => {
       await expect(raia.getByRole('button', { name: cartaoDaRaia })).toBeVisible();
 
       await menuDaRaia(renomeada).click();
-      await page.getByRole('button', { name: 'Apagar raia' }).click();
-      await confirmacao.getByRole('combobox', { name: 'Mover todos para' }).selectOption({ label: 'Feito' });
+      await page.getByRole('menuitem', { name: 'Apagar raia' }).click();
+      await escolherNaLista(page, confirmacao.getByRole('combobox', { name: 'Mover todos para' }), 'Feito');
       await confirmacao.getByRole('button', { name: 'Mover e apagar' }).click();
       await expect(page.getByRole('region', { name: renomeada })).toHaveCount(0);
       const feito = page.getByRole('region', { name: 'Feito' });
@@ -386,7 +391,7 @@ test.describe('Jornada: kanban', () => {
       await page.keyboard.press('Enter');
       await expect(page.getByRole('region', { name: vazia })).toBeVisible();
       await menuDaRaia(vazia).click();
-      await page.getByRole('button', { name: 'Apagar raia' }).click();
+      await page.getByRole('menuitem', { name: 'Apagar raia' }).click();
       const confirmacao = page.getByRole('alertdialog', { name: `Apagar a raia “${vazia}”?` });
       await expect(confirmacao.getByRole('combobox')).toHaveCount(0);
       await confirmacao.getByRole('button', { name: 'Apagar' }).click();
@@ -457,8 +462,8 @@ test.describe('Jornada: kanban', () => {
       await dialogo.getByRole('button', { name: 'Fechar' }).click();
       await expect(dialogo).toBeHidden();
       expect(await page.evaluate(() => window.scrollY)).toBe(120);
-      await page.mouse.wheel(0, 200);
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(120);
+      // A trava de rolagem do `Dialog` sai no quadro seguinte ao fechamento: a roda é repetida até valer.
+      await expect.poll(async () => { await page.mouse.wheel(0, 200); return page.evaluate(() => window.scrollY); }).toBeGreaterThan(120);
       await page.evaluate(() => { document.getElementById('espaco-teste')?.remove(); window.scrollTo(0, 0); });
     });
 
@@ -526,22 +531,37 @@ test.describe('Jornada: kanban', () => {
     const nomeB = `Mudança ${sufixo}`;
     const renomeado = `Casa ${sufixo}`;
     const menu = page.getByRole('navigation', { name: 'Principal' });
-    const novoProjeto = menu.getByRole('button', { name: '+ Novo projeto' });
-    const campo = menu.getByRole('textbox', { name: 'Nome do projeto' });
-    const link = (nome: string) => menu.locator('a.project-link', { hasText: nome });
+    const kanban = menu.getByRole('button', { name: 'Kanban', exact: true });
+    const novoProjeto = page.getByRole('menuitem', { name: '+ Novo projeto' });
+    const campo = page.getByRole('dialog').getByRole('textbox', { name: 'Nome do projeto' });
+    const link = (nome: string) => page.locator('a.project-link', { hasText: nome });
+    /** Confere itens do menu "Kanban" e o fecha em seguida. */
+    async function noMenu(conferir: () => Promise<void>) {
+      await abrirKanban(page);
+      await conferir();
+      await fecharMenu(page);
+    }
+    async function irPara(nome: string) {
+      await abrirKanban(page);
+      await link(nome).click();
+    }
+    async function abrirNovoProjeto() {
+      await abrirKanban(page);
+      await novoProjeto.click();
+    }
     const titulo = (nome: string) => page.getByRole('heading', { level: 2, name: nome });
-    const menuDoProjeto = page.getByRole('button', { name: 'Ações do projeto' });
+    const menuDoProjeto = page.getByRole('button', { name: 'Renomear projeto' });
     const idAberto = () => Number(new URL(page.url()).pathname.split('/').pop());
     const ids: number[] = [];
 
     async function criar(nome: string) {
-      await novoProjeto.click();
+      await abrirNovoProjeto();
       await expect(campo).toBeFocused();
       await campo.pressSequentially(nome, { delay: 60 });
       await campo.press('Enter');
       await expect(titulo(nome)).toBeFocused();
       await expect(campo).toBeHidden();
-      await expect(link(nome)).toHaveAttribute('aria-current', 'page');
+      await noMenu(() => expect(link(nome)).toHaveAttribute('aria-current', 'page'));
       ids.push(idAberto());
     }
 
@@ -557,14 +577,13 @@ test.describe('Jornada: kanban', () => {
     try {
       await test.step('"+ Novo projeto" vira o campo com foco; Esc fecha e o foco volta ao botão; vazio mostra o erro', async () => {
         await page.goto('/tarefas');
-        await menu.getByRole('button', { name: 'Projetos' }).click();
-        await novoProjeto.click();
+        await abrirNovoProjeto();
         await expect(campo).toBeFocused();
         await campo.pressSequentially('rascunho', { delay: 30 });
         await campo.press('Escape');
         await expect(campo).toBeHidden();
-        await expect(novoProjeto).toBeFocused();
-        await novoProjeto.click();
+        await expect(kanban).toBeFocused();
+        await abrirNovoProjeto();
         await campo.press('Enter');
         await expect(page.getByRole('alert').filter({ hasText: 'Dê um nome ao projeto' })).toBeVisible();
         await campo.press('Escape');
@@ -577,40 +596,34 @@ test.describe('Jornada: kanban', () => {
       });
 
       await test.step('nome repetido (outra caixa) é recusado pelo servidor e não cria', async () => {
-        await novoProjeto.click();
+        await abrirNovoProjeto();
         await campo.pressSequentially(nomeA.toUpperCase(), { delay: 30 });
         await campo.press('Enter');
         await expect(page.getByRole('alert').filter({ hasText: 'Já existe um projeto com esse nome' })).toBeVisible();
-        await expect(link(nomeA)).toHaveCount(1);
         await campo.press('Escape');
+        await noMenu(() => expect(link(nomeA)).toHaveCount(1));
       });
 
       await test.step('cria o segundo projeto e um cartão em cada um', async () => {
         await criar(nomeB);
         const cartaoB = `Cartão B ${sufixo}`;
         await criarCartao(cartaoB);
-        await link(nomeA).click();
+        await irPara(nomeA);
         await expect(titulo(nomeA)).toBeVisible();
         await criarCartao(`Cartão A ${sufixo}`);
         await expect(page.getByRole('button', { name: cartaoB })).toHaveCount(0);
-        await expect(link(nomeB)).toHaveText(/1$/);
+        await noMenu(() => expect(link(nomeB)).toHaveText(/1$/));
       });
 
-      await test.step('o ⋯ do projeto e a lixeira estão à vista sem hover; o menu tem Renomear; Esc fecha e o foco volta ao ⋯', async () => {
+      await test.step('o lápis e a lixeira do projeto estão à vista sem hover', async () => {
         await page.mouse.move(0, 0);
         await expect(menuDoProjeto).toBeVisible();
         await expect(page.locator('.project-delete-button')).toBeVisible();
-        await menuDoProjeto.click();
-        const itens = page.locator('.kanban-menu-items').getByRole('button');
-        await expect(itens).toHaveText(['Renomear']);
-        await page.keyboard.press('Escape');
-        await expect(itens).toHaveCount(0);
-        await expect(menuDoProjeto).toBeFocused();
+        await expect(menuDoProjeto).toBeEnabled();
       });
 
-      await test.step('renomeia pelo título: o nome muda no título e na lista, o foco volta ao ⋯ e continua depois de recarregar', async () => {
+      await test.step('renomeia pelo título: o nome muda no título e na lista, o foco volta ao lápis e continua depois de recarregar', async () => {
         await menuDoProjeto.click();
-        await page.getByRole('button', { name: 'Renomear' }).click();
         const entrada = page.getByRole('textbox', { name: 'Nome do projeto' });
         await expect(entrada).toBeFocused();
         await entrada.fill('');
@@ -618,17 +631,19 @@ test.describe('Jornada: kanban', () => {
         await entrada.press('Enter');
         await expect(entrada).toBeHidden();
         await expect(titulo(renomeado)).toBeVisible();
-        await expect(link(renomeado)).toBeVisible();
-        await expect(link(nomeA)).toHaveCount(0);
         await expect(menuDoProjeto).toBeFocused();
+        await noMenu(async () => {
+          await expect(link(renomeado)).toBeVisible();
+          await expect(link(nomeA)).toHaveCount(0);
+        });
         await page.reload();
         await expect(titulo(renomeado)).toBeVisible();
-        await expect(link(renomeado)).toHaveAttribute('aria-current', 'page');
+        await noMenu(() => expect(link(renomeado)).toHaveAttribute('aria-current', 'page'));
       });
 
       await test.step('exclui o segundo projeto: o modal diz o que some, Esc cancela e confirmar leva ao projeto anterior com o foco no título', async () => {
         const lixeira = page.locator('.project-delete-button');
-        await link(nomeB).click();
+        await irPara(nomeB);
         await expect(titulo(nomeB)).toBeVisible();
         await lixeira.click();
         const aviso = page.getByRole('alertdialog');
@@ -638,12 +653,12 @@ test.describe('Jornada: kanban', () => {
         await page.keyboard.press('Escape');
         await expect(aviso).toBeHidden();
         await expect(lixeira).toBeFocused();
-        await expect(link(nomeB)).toHaveCount(1);
+        await noMenu(() => expect(link(nomeB)).toHaveCount(1));
         await lixeira.click();
         await aviso.getByRole('button', { name: 'Excluir projeto' }).click();
         await expect(page).toHaveURL(new RegExp(`/kanban/${ids[0]}$`));
         await expect(titulo(renomeado)).toBeFocused();
-        await expect(link(nomeB)).toHaveCount(0);
+        await noMenu(() => expect(link(nomeB)).toHaveCount(0));
         await page.goto(`/kanban/${ids[1]}`);
         await expect(page.getByRole('heading', { name: 'Projeto não encontrado' })).toBeVisible();
       });
@@ -683,9 +698,9 @@ test.describe('Jornada: kanban', () => {
       await expect(page.getByRole('heading', { level: 2, name: 'Kanban' })).toBeFocused();
     });
 
-    await test.step('"Novo projeto" abre o campo da barra com o foco e cria o projeto', async () => {
+    await test.step('"Novo projeto" abre o diálogo com o foco no campo e cria o projeto', async () => {
       await page.getByRole('button', { name: 'Novo projeto', exact: true }).click();
-      const campo = page.getByRole('navigation', { name: 'Principal' }).getByRole('textbox', { name: 'Nome do projeto' });
+      const campo = page.getByRole('dialog').getByRole('textbox', { name: 'Nome do projeto' });
       await expect(campo).toBeFocused();
       await campo.pressSequentially('Recomeço', { delay: 60 });
       await campo.press('Enter');
@@ -706,8 +721,8 @@ test.describe('Jornada: kanban', () => {
         const botaoMenu = page.getByRole('button', { name: 'Abrir menu' });
         await botaoMenu.click();
         await expect(botaoMenu).toHaveAttribute('aria-expanded', 'true');
-        await page.getByRole('button', { name: 'Projetos' }).click();
-        await page.getByRole('button', { name: '+ Novo projeto' }).click();
+        await abrirKanban(page);
+        await page.getByRole('menuitem', { name: '+ Novo projeto' }).click();
         const campo = page.getByRole('textbox', { name: 'Nome do projeto' });
         await expect(campo).toBeFocused();
         await campo.pressSequentially(nome, { delay: 60 });
@@ -716,7 +731,7 @@ test.describe('Jornada: kanban', () => {
         await expect(botaoMenu).toHaveAttribute('aria-expanded', 'false');
         id = Number(new URL(page.url()).pathname.split('/').pop());
         await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
-        const menuDoProjeto = page.getByRole('button', { name: 'Ações do projeto' });
+        const menuDoProjeto = page.getByRole('button', { name: 'Renomear projeto' });
         await expect(menuDoProjeto).toBeVisible();
         const caixa = (await menuDoProjeto.boundingBox())!;
         expect(caixa.width).toBeGreaterThanOrEqual(44);
@@ -726,12 +741,11 @@ test.describe('Jornada: kanban', () => {
       }
     });
 
-    test('CA-12: no estado vazio, "Novo projeto" abre a gaveta com o campo focado', async ({ page }) => {
+    test('CA-12: no estado vazio, "Novo projeto" abre o diálogo com o campo focado', async ({ page }) => {
       await page.route(/\/api\/kanban\/boards$/, (rota) => rota.fulfill({ json: [] }));
       await page.goto('/kanban');
       await expect(page.getByText('Crie seu primeiro projeto')).toBeVisible();
       await page.getByRole('button', { name: 'Novo projeto', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute('aria-expanded', 'true');
       await expect(page.getByRole('textbox', { name: 'Nome do projeto' })).toBeFocused();
     });
   });

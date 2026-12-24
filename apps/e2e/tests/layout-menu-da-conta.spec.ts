@@ -26,14 +26,14 @@ async function confereMenu(page: Page) {
   const caixaBarra = (await barra(page).boundingBox())!;
   expect(Math.abs(caixaBarra.y + caixaBarra.height - (caixaBotao.y + caixaBotao.height))).toBeLessThanOrEqual(24);
   await botao.click();
-  const painel = barra(page).locator('.conta-menu .menu-panel');
+  const painel = page.getByRole('menu');
   await expect(painel).toBeVisible();
   const caixaPainel = (await painel.boundingBox())!;
   expect(caixaPainel.y + caixaPainel.height).toBeLessThanOrEqual(caixaBotao.y);
   expect(caixaPainel.x).toBeGreaterThanOrEqual(caixaBarra.x);
   expect(caixaPainel.x + caixaPainel.width).toBeLessThanOrEqual(caixaBarra.x + caixaBarra.width);
   await inteiroEClicavel(page, painel.getByText(/^Grátis até/));
-  await inteiroEClicavel(page, painel.getByRole('button', { name: 'Sair' }));
+  await inteiroEClicavel(page, painel.getByRole('menuitem', { name: 'Sair' }));
 }
 
 test.describe('desktop (1280 px)', () => {
@@ -67,11 +67,11 @@ test.describe('celular (375 px, toque)', () => {
     await hamburguer.tap();
     await expect.poll(async () => (await barra(page).boundingBox())?.x).toBe(0);
     await confereMenu(page);
-    for (const alvo of [botaoConta(page), barra(page).getByRole('button', { name: 'Sair' })]) {
+    for (const alvo of [botaoConta(page), page.getByRole('menuitem', { name: 'Sair' })]) {
       expect((await alvo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     await page.keyboard.press('Escape');
-    await expect(barra(page).getByRole('button', { name: 'Sair' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Sair' })).toHaveCount(0);
     await expect(hamburguer).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
     await expect(hamburguer).toHaveAttribute('aria-expanded', 'false');

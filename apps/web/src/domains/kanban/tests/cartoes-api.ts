@@ -1,3 +1,4 @@
+import { escolher } from '@/test-utils';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 
@@ -45,7 +46,7 @@ export const writes = (fetchMock: ReturnType<typeof mockApi>) =>
     .filter(([, init]) => init?.method !== undefined && init.method !== 'GET')
     .map(([url, init]) => ({ method: init!.method!, url, body: init!.body ? (JSON.parse(init!.body as string) as Record<string, unknown>) : undefined }));
 
-export const raia = (nome: string) => screen.getByRole('region', { name: nome });
+export const raia = (nome: string) => screen.getByRole('region', { name: nome, hidden: true });
 export const titulosDa = (nome: string) => within(raia(nome)).queryAllByRole('listitem').map((item) => item.querySelector('.kanban-card-title')?.textContent);
 /** O "Novo cartão" da barra do quadro (o único). */
 export const botaoNovo = () => screen.getByRole('button', { name: 'Novo cartão' });
@@ -54,12 +55,9 @@ export const botaoNovo = () => screen.getByRole('button', { name: 'Novo cartão'
 export async function abrirNovo(nome: string) {
   await screen.findByRole('region', { name: nome });
   fireEvent.click(botaoNovo());
-  fireEvent.change(screen.getByRole('combobox', { name: 'Raia' }), { target: { value: String(raiaId(nome)) } });
+  await escolher(screen.getByRole('combobox', { name: 'Raia' }), nome);
   return screen.getByRole('dialog');
 }
-
-/** O id da raia no quadro de teste, lido do `data-lane-id` da região. */
-const raiaId = (nome: string) => raia(nome).getAttribute('data-lane-id');
 
 /** Clica no cartão pelo título e devolve o diálogo. */
 export async function abrirCartao(titulo: string) {
@@ -77,8 +75,9 @@ export const caminhosDeFechar: Array<[string, () => void]> = [
   ['Fechar', () => fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))],
   ['Esc', () => fireEvent.keyDown(screen.getByRole('textbox', { name: 'Título' }), { key: 'Escape' })],
   ['clique fora', () => {
-    const dialogo = screen.getByRole('dialog');
-    fireEvent.mouseDown(dialogo);
-    fireEvent.click(dialogo);
+    const fundo = document.querySelector('[data-slot$="dialog-overlay"]')!;
+    fireEvent.pointerDown(fundo, { pointerType: 'mouse' });
+    fireEvent.mouseDown(fundo);
+    fireEvent.click(fundo);
   }],
 ];

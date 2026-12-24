@@ -174,8 +174,9 @@ it('CA-5: apertar o ⋯ ou um item do menu aberto não inicia arrasto', async ()
   mover(80, 80);
   expect(ficha()).toBeNull();
   soltar(80, 80);
-  fireEvent.click(menu);
-  const item = screen.getByRole('button', { name: 'Mover para Feito' });
+  // O `DropdownMenu` abre no apertar do botão do mouse, como no navegador.
+  fireEvent.mouseDown(menu, { button: 0 });
+  const item = await screen.findByRole('menuitem', { name: 'Mover para Feito' });
   descer(item, 20, 20);
   mover(80, 80);
   expect(ficha()).toBeNull();

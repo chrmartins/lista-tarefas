@@ -36,7 +36,8 @@ it('CA-3: no celular, criar um projeto fecha a gaveta e o foco não volta ao bot
   render(<AppShell><p>conteúdo</p></AppShell>);
   fireEvent.click(botaoMenu());
   expect(botaoMenu()).toHaveAttribute('aria-expanded', 'true');
-  fireEvent.click(await screen.findByRole('button', { name: '+ Novo projeto' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Kanban' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: '+ Novo projeto' }));
   const campo = screen.getByRole('textbox', { name: 'Nome do projeto' });
   fireEvent.change(campo, { target: { value: 'Mudança' } });
   fireEvent.submit(campo.closest('form')!);
@@ -45,11 +46,10 @@ it('CA-3: no celular, criar um projeto fecha a gaveta e o foco não volta ao bot
   expect(botaoMenu()).not.toHaveFocus();
 });
 
-it('CA-12: no celular, "Novo projeto" do estado vazio abre a gaveta e o campo com o foco nele', async () => {
+it('CA-12: no celular, "Novo projeto" do estado vazio abre o diálogo sem abrir a gaveta', async () => {
   servidor([]);
   render(<AppShell><KanbanInicio /></AppShell>);
-  expect(botaoMenu()).toHaveAttribute('aria-expanded', 'false');
   fireEvent.click(await screen.findByRole('button', { name: 'Novo projeto' }));
-  expect(botaoMenu()).toHaveAttribute('aria-expanded', 'true');
   await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nome do projeto' })).toHaveFocus());
+  expect(screen.getByRole('button', { name: 'Abrir menu', hidden: true })).toHaveAttribute('aria-expanded', 'false');
 });

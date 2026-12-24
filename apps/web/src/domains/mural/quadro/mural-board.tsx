@@ -35,7 +35,7 @@ export function MuralBoard() {
         <MuralHeader />
         <Alert role="alert" className="load-error mural-error">
           <p>{LOAD_ERROR}</p>
-          <Button variant="filter" onClick={reload}>Tentar de novo</Button>
+          <Button variant="outline" onClick={reload}>Tentar de novo</Button>
         </Alert>
       </>
     );

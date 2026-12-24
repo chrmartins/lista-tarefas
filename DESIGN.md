@@ -5,6 +5,7 @@ Regras visuais e de interação da lista de tarefas, cada uma com o motivo. Leia
 Origem de cada regra (no comentário abaixo dela):
 
 - **dono**: decisão do dono do projeto.
+- **dono, 2026-12-24**: repaginação desenhada no canvas "Fluxo · Repaginação" do doop e aprovada pelo dono ("quero que seja fiel a repaginação criada"). Onde uma regra antiga de aparência conflitar com ela, vale a repaginação.
 - **dono, 2026-12-04**: pedido do dono depois de ver a primeira revisão ("muito poluído, com muitos botões, queria algo mais clean"), com a escolha de reestruturar a tela. O dono aprovou as telas do visual limpo em 2026-12-04.
 - **revisão 2026-12**: aplicada na revisão de design com as skills `break-ui`, `mobile-native` e `apple-design` (emilkowalski/skills). O motivo dessas é *inferido* da auditoria e precisa da confirmação do dono antes de virar regra fixa.
 
@@ -15,13 +16,13 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Mostre só o que se usa a toda hora; o resto fica a um clique, em menus. Prefira controle fantasma (sem borda nem fundo) quando o texto já diz o que é; borda e fundo ficam para campos e para o que precisa de destaque.**
   Por quê: o dono achou a tela poluída, com botões demais.
   <!-- dono, 2026-12-04: "estou achando muito poluído, com muitos botões, queria algo mais clean" -->
-- **Barra: Dia/Semana/Mês num controle segmentado (um trilho sem borda, só o fundo `--color-surface`; o selecionado no bloco de destaque `--color-primary`); à direita, dois menus fantasmas: "Dezembro 2026" (mês e ano) e "Filtros" (status e importância). Os filtros não ficam soltos na barra.**
-  Por quê: eram oito controles na barra; agora são três à vista.
-  <!-- dono, 2026-12-04: escolheu "Reestruturar" -->
-- **Busca: o campo "Buscar tarefas" fica sempre à vista na barra, fantasma (sem borda até o foco), logo depois do "Filtros" no HTML; no celular desce para uma linha própria, na largura toda. Com texto, os resultados (só leitura: título, data, importância em texto, "Concluída") substituem a agenda; clicar num resultado abre o Dia da tarefa. "×" e Esc limpam e voltam à agenda. Os filtros do menu "Filtros" valem para a busca e são aplicados no servidor (`status` e `priority`), nunca no cliente; com a busca aberta o menu fica à vista mesmo com zero resultados, para a pessoa poder remover o filtro.**
+- **Barra: Dia/Semana/Mês num controle segmentado (trilho `--color-surface-hover`, o selecionado em `--color-surface` com sombra curta e peso 600); logo depois, dois menus fantasmas, o mês e "Filtros"; a busca na ponta direita.**
+  Por quê: o segmentado neutro deixa o acento para ação e para o que está marcado.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Busca: o campo "Buscar tarefas" fica sempre à vista na barra, fantasma, com a lupa (sem borda até o foco), na ponta direita da barra, logo depois do "Filtros" no HTML; no celular desce para uma linha própria, na largura toda. Com texto, os resultados (só leitura: título, data, importância em texto, "Concluída") substituem a agenda; clicar num resultado abre o Dia da tarefa. "×" e Esc limpam e voltam à agenda. Os filtros do menu "Filtros" valem para a busca e são aplicados no servidor (`status` e `priority`), nunca no cliente; com a busca aberta o menu fica à vista mesmo com zero resultados, para a pessoa poder remover o filtro.**
   Por quê: a busca vale para todas as datas, e filtrar no cliente só os 50 carregados esconderia tarefas sem avisar; o resultado só leitura evita repetir no resultado as ações que o Dia já tem.
   <!-- dono, TESTE-11 -->
-- **"Limpar concluídas": botão à direita de "Minha lista", afastado da contagem, com texto `--color-ink` e borda fina de 1px (`--color-line`; não um bloco cheio), no Dia e na Semana, só quando há ao menos uma concluída à vista (respeitados os filtros), com 44 px de altura no toque; não existe no Mês, na busca, carregando nem com erro de carga. Clicar abre a confirmação inline "Limpar N tarefas concluídas?" abaixo da linha (foco em "Cancelar", Esc cancela e devolve o foco ao botão; no envio o botão diz "Limpando…"; falha aparece num `role="alert"` e a confirmação continua aberta). Ao confirmar, o aviso `role="status"` diz "N tarefas concluídas removidas." ("1 tarefa concluída removida."), sem títulos e sem "Desfazer", some em 8 s com pausa por hover ou foco, e o foco vai ao campo "Nova tarefa". Em modo leitura o botão fica à vista e desabilitado (texto `--color-muted`, `cursor: not-allowed`, sem `opacity`, borda igual à normal).**
+- **"Limpar concluídas": botão à direita de "Minha lista", afastado da contagem, com texto `--color-ink`, sem borda e sem bloco cheio, no Dia e na Semana, só quando há ao menos uma concluída à vista (respeitados os filtros), com 44 px de altura no toque; não existe no Mês, na busca, carregando nem com erro de carga. Clicar abre um `AlertDialog` do shadcn/ui "Limpar N tarefas concluídas?", com a página inerte atrás (foco em "Cancelar", Esc cancela e devolve o foco ao botão; no envio o botão diz "Limpando…"; falha aparece num `role="alert"` e a confirmação continua aberta). Ao confirmar, o aviso `role="status"` diz "N tarefas concluídas removidas." ("1 tarefa concluída removida."), sem títulos e sem "Desfazer", some em 8 s com pausa por hover ou foco, e o foco vai ao campo "Nova tarefa". Em modo leitura o botão fica à vista e desabilitado (texto `--color-muted`, `cursor: not-allowed`, sem `opacity`).**
   Por quê: quem acumula concluídas apagava uma a uma, cada uma com a sua confirmação; o botão só aparece quando há o que limpar (menos controles à vista) e limita-se ao que a pessoa vê, para ela nunca apagar o que não está olhando; a confirmação diz o número para ela saber o tamanho do gesto, e o aviso só com a contagem confirma sem repetir dezenas de títulos. Não há "Desfazer" porque a restauração é por tarefa e o lote não tem caminho na interface. O botão tem borda e texto normal porque, como texto cinza pequeno colado na contagem "1 tarefa", passou despercebido ("não achei nenhum botão de limpar", 2026-12-22); a ação é rara e destrutiva, então vale o destaque, mas sem bloco cheio para não poluir.
   <!-- TESTE-22 -->
 - **Com algum filtro ativo e o menu fechado, o botão mostra quantos (`Filtros 2`, nome acessível "Filtros (2 ativos)").**
@@ -32,24 +33,24 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
   <!-- dono, 2026-12-15: auditoria com as skills do Emil Kowalski -->
 - **Ao mudar o que aparece na agenda depois de carregar, reserve o lugar no que o servidor manda (mesma altura e largura) em vez de renderizar só quando o dado chega.**
   Por quê: elemento que aparece sem ação da pessoa empurra o resto (layout shift).
-- **Menus (`MenuButton`, `apps/web/src/components/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu.**
+- **Menus (`MenuButton`, `apps/web/src/components/menu-button.tsx`): o painel vem logo depois do botão no HTML (o Tab entra nele), abre logo abaixo do botão, fecha com Esc (o foco volta ao botão) ou com um toque fora. Use esse componente para qualquer novo menu, exceto o da conta, que é o `DropdownMenu` do shadcn/ui.**
   Por quê: mesmo comportamento em todo menu, e a ordem do Tab continua sendo a ordem visual.
 - **Menu do cartão do Kanban: o botão ⋯ ("Ações do cartão") fica sempre à vista (também no toque), à direita do título e fora do botão que abre o cartão (dois botões irmãos). "Mover para <raia>" lista só as outras raias no mesmo painel (sem submenu; o cartão entra no fim); "Subir" e "Descer" ficam desabilitados nas pontas, nunca escondidos. Depois de mover, o foco fica no ⋯ do cartão e um aviso `role="status"` só para leitor de tela diz o destino ("Cartão movido para Feito", "para cima"), sem toast.** O painel dos menus ⋯ do cartão e da raia flutua (`MenuButton floating`: `position: fixed` ancorado no botão, para cima se faltar espaço embaixo): a faixa do quadro rola na horizontal (`overflow-x`) e cortaria o painel absoluto.
   Por quê: o último item ("Subir"/"Descer", "Apagar raia") saía pela metade no último cartão da última raia (TESTE-16, ajuste). O menu da agenda não usa `floating` e segue igual.
   Por quê: sem arrastar, o teclado e o leitor de tela precisam de um caminho completo; o botão dentro de botão é inválido e esconder o ⋯ o tira do toque; item desabilitado diz que a ação existe; o foco no ⋯ deixa a pessoa continuar movendo sem procurar o cartão, e o aviso visual duplicaria o que já se vê.
   <!-- revisão 2026-12 -->
-- **Faixa de dias sem caixas: dia da semana, número e contagem em coluna de texto; o dia aberto é o único bloco (`--color-primary`); hoje fica no texto na cor do "hoje" (`--color-today`: lilás vivo `#B79CF0` no escuro, `#292531` no claro); dia sem tarefas não mostra o zero.**
-  <!-- dono, 2026-12-04 (TESTE-9: sempre à vista) -->
-- **No Dia, as linhas ficam coladas, sem fundo próprio, separadas por um fio fino, em vez de um cartão por tarefa.**
-  Por quê: dezenas de cartões separados viram ruído visual; sem bloco, a lista fica direto sobre o fundo escuro.
-  <!-- dono, TESTE-13 -->
-- **No Dia, as ações da linha ficam sempre à vista, com ou sem hover: Detalhes, lixeira e o selo de importância. No toque, Média/Baixa viram texto discreto. Na Semana (coluna estreita), Detalhes sem descrição e Média/Baixa continuam só no hover ou no foco.**
-  Por quê: escondidas no hover, o desenvolvedor não achava Detalhes nem a importância, e a lixeira sempre visível ficava sozinha na linha (TESTE-9).
-  <!-- dono, 2026-12-04 (reestruturar) -->
-- **Nova tarefa: o campo em destaque, sem borda visível (borda transparente, fundo `--color-field`: `#292531` no escuro, `#AAA2B3` no claro, com placeholder `#292531`), com o Adicionar no bloco de destaque dentro dele, no fim (no HTML, logo depois do campo); abaixo, numa linha discreta, data e importância fantasmas. No painel de edição da tarefa também não há bordas: nem no painel, nem nos campos (fundo `--color-panel-field`, `#45404F` no escuro e `#E2DDE7` no claro), nem no Cancelar, nem a linha acima dos botões.**
-  Por quê: o dono pediu sem bordas; o fundo do campo basta para mostrar onde digitar. É exceção consciente ao 3:1 de borda de controle (o fundo do campo fica a 1,2–1,8:1 do fundo em volta); o foco continua com contorno de 2 px.
-  <!-- dono, 2026-12-04 (reestruturar) -->
-- **O cabeçalho (título e status da API): no desktop o título começa no mesmo x do texto dos itens da barra lateral, e o status termina na borda direita do cartão da agenda.**
+- **Faixa de dias sem caixas: dia da semana em caixa-alta pequena, número em 18 px, contagem e ▲; hoje no acento; o dia aberto é o único bloco, na cor da tinta (`--color-ink`, texto `--color-backdrop`); dia sem tarefas não mostra o zero. As setas ‹ › ficam fora da coluna e só aparecem com o ponteiro ou o foco na faixa; "Hoje" some quando o dia aberto é hoje. No celular as setas e "Hoje" ficam numa linha embaixo da faixa.**
+  Por quê: o dia aberto se destaca sem gastar o acento; setas em repouso eram moldura.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **No Dia, as tarefas ficam numa única folha (`--color-surface`, raio 12 px, `--shadow-sheet`), sem fio entre as linhas; o hover é um bloco `--color-surface-hover` com raio 8 px.**
+  Por quê: superfície no lugar de fios: a lista vira um objeto só sobre o fundo.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Com mouse, a linha em repouso mostra caixa, título e só a importância Alta; Detalhes, lixeira e Média/Baixa aparecem no hover, no foco ou com o painel aberto. No toque a linha tem só "▲ Alta" (texto) e Detalhes; excluir fica dentro do painel de detalhes, e a importância não é trocada na linha.**
+  Por quê: menos controles repetidos em cada linha; o teclado chega a todos pelo foco, e no toque nada fica invisível e tocável.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Nova tarefa: uma caixa só (borda `--color-control`, raio 10 px, 50 px de altura) com o botão "+ Adicionar" dentro; no foco, borda e anel no acento. No Dia, data e importância ficam fantasmas embaixo; na Semana, dentro da caixa. No celular a caixa tem 56 px e o botão é um "+" de 44 px (nome "Adicionar"); ao ganhar o foco aparecem "Data" e "Importância" com rótulo e o botão por extenso.**
+  Por quê: o campo é o que mais se usa: tem de parecer um campo, com a ação junto.
+  <!-- dono, 2026-12-24 (repaginação) -->
 - **O status da API só aparece quando ela está indisponível (pílula vermelha "API: indisponível"); com a API ok ou verificando, o texto fica só para o leitor de tela (`role="status"`, escondido visualmente).**
   Por quê: o dono pediu para tirar o "API: ok"; aviso que está sempre igual vira ruído, e o problema continua visível quando acontece.
   <!-- dono -->
@@ -57,15 +58,15 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Layout do app
 
-- **O `h1` do cabeçalho é a marca "Fluxo" (nome acessível "Fluxo") e aparece em todas as páginas; o título de cada página (Tarefas, Kanban, Mural) é um `h2` dentro da área central.**
-  Por quê: o cabeçalho é a identidade do app e existe uma vez só; cada rota se anuncia por um `h2`.
-  <!-- TESTE-16; nome Fluxo: dono, 2026-12-15 -->
-- **Marca Fluxo (proposta B, "raias em movimento"): três raias arredondadas escalonadas, a última em lilás, e o nome desenhado em traços (`components/logo-fluxo.tsx`, SVG em linha). Raias e nome em `currentColor` (`--color-ink`: #e2dde7 no escuro, #292531 no claro); a raia lilás usa `--color-brand-accent` (#b79cf0) nos dois temas. Altura de ~24 px no cabeçalho (`1.9rem`; `1.6rem` no celular). Favicon: o símbolo sobre um quadrado #292531 de cantos arredondados (`app/icon.svg`). Os SVGs da marca ficam em `docs/marca/`. A aba se chama "Fluxo".**
-  Por quê: o dono escolheu a B entre três propostas: é a mais nítida a 16 px e lembra as raias do Kanban e os blocos da agenda. O lilás no claro tem 1,7:1, por isso é só enfeite: o nome e as duas primeiras raias carregam a leitura (11,2:1 no claro e 13,6:1 no escuro).
-  <!-- dono, 2026-12-15 -->
-- **Barra lateral de 14rem à esquerda (`nav` "Principal" com Tarefas, Mural e Kanban, nessa ordem: o Kanban fica por último porque a lista de projetos cresce embaixo dele, sem empurrar os outros itens), do fim do cabeçalho ao fim da janela (`position: sticky` com `top: var(--app-header-h)`, altura = janela − cabeçalho, fundo `--color-backdrop` igual ao da página, separada do conteúdo por `border-right: 1px solid var(--color-separator)` (`#45404F` no escuro), sem cantos arredondados; o cabeçalho também é `position: sticky` (`top: 0`, fundo `--color-backdrop`, `border-bottom: 1px solid var(--color-separator)`, `z-index` acima do conteúdo e abaixo do fundo escurecido e da gaveta do celular) e tem altura fixa `--app-header-h` (4,5rem) para a conta fechar, sem faixa vazia ao rolar); a página atual leva `aria-current="page"` e um véu discreto da tinta (`color-mix` de `--color-ink` a 10% sobre o fundo; hover a 6%), sem o bloco cheio de `--color-primary` (pedido do dono: era exagerado). Com um projeto aberto, "Kanban" fica sem véu e só o projeto o leva. A área central mantém a largura máxima de 94rem.**
-  Por quê: o marcador reaproveita o "item ativo" que o app já usa; `aria-current` dá a mesma informação ao leitor de tela. A barra em bloco pesava ao lado do fundo `#17151C`; com o mesmo fundo, uma linha fina da paleta basta para separar cabeçalho, barra e conteúdo.
-  <!-- TESTE-16 -->
+- **O `h1` é a marca "Fluxo": no desktop fica no topo da barra lateral (não há cabeçalho); no celular, no cabeçalho. O título de cada página (Tarefas, o projeto, Mural) é um `h2` de 28 px.**
+  Por quê: a marca existe uma vez só e o desktop ganha a altura do cabeçalho.
+  <!-- dono, 2026-12-24; TESTE-16 -->
+- **Marca Fluxo (proposta B, "raias em movimento"): três raias escalonadas, a última no acento (`--color-brand-accent`), e o nome em texto 600 (`components/logo-fluxo.tsx`). Favicon: o símbolo sobre um quadrado `#141416`.**
+  Por quê: o dono escolheu a B; o nome em texto acompanha a fonte da interface.
+  <!-- dono, 2026-12-15; desenho revisto em 2026-12-24 -->
+- **Barra lateral de 232 px (`nav` "Principal": Tarefas, Mural, Kanban), em `--color-nav`, na altura toda da janela, sem linha separadora; a página atual leva `aria-current="page"`, bloco `--color-surface-hover` e peso 500. "Tarefas" mostra quantas há para hoje (pendentes atrasadas entram). Tema e conta ficam no pé da barra.**
+  Por quê: a barra mais apagada que o trabalho separa sem traço.
+  <!-- dono, 2026-12-24; TESTE-16 -->
 - **Abaixo de 768 px a barra vira gaveta pela esquerda (`min(18rem, 85vw)`), aberta pelo botão "Abrir menu" do cabeçalho (só o ícone `Menu` do lucide, `aria-label`, 44x44 px, com o título logo depois; `aria-expanded`), sobre um fundo escurecido. Esc, toque no fundo ou escolher um item a fecham e o foco volta ao botão. Fechada, fica `inert` e `visibility: hidden`; no desktop o botão não existe.**
   Por quê: sem `inert` o Tab pararia em links fora da tela; 768 px separa o celular do tablet, onde a barra já cabe.
   <!-- TESTE-16 -->
@@ -96,7 +97,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Menu da conta e sessão
 
-- **O rodapé da barra lateral (e da gaveta no celular) é um botão fantasma na largura toda com o nome da pessoa (uma linha, com reticências) e a seta para cima; fica preso embaixo mesmo com a barra rolando. O menu abre para cima, na largura do botão: o texto da situação em `--color-muted`, o botão da assinatura embaixo dele e "Sair" por último. Sem resposta do servidor, o botão diz "Conta" e o "Sair" continua lá, sem texto de cobrança. No toque, 44 px.**
+- **O rodapé da barra lateral (e da gaveta no celular) é um botão fantasma na largura toda com o nome da pessoa (uma linha, com reticências) e a seta para cima; fica preso embaixo mesmo com a barra rolando. O menu é o `DropdownMenu` do shadcn/ui na versão Base UI (`components/ui/dropdown-menu.tsx`, pedido do dono): `role="menu"` com setas, Esc devolvendo o foco ao botão, painel num portal por cima da gaveta. Abre para cima, na largura do botão: o texto da situação em `--color-muted`, uma linha separadora, o item da assinatura e "Sair" por último. Os itens não fecham o menu ao clicar, para o estado enviando e a mensagem de erro ficarem à vista. Sem resposta do servidor, o botão diz "Conta" e o "Sair" continua lá, sem texto de cobrança. No toque, 44 px.**
   Por quê: sair precisa estar sempre à mão, também na gaveta; o painel absoluto serve na gaveta, onde o `transform` deslocaria um painel `fixed`.
   <!-- TESTE-20 -->
 - **O texto da situação vem da `situacao` do servidor, nunca do relógio do navegador: "Grátis até dd/mm", "Assinatura ativa · renova em dd/mm", "Pagamento pendente: atualize o cartão", "Assinatura cancelada · acesso até dd/mm", "Período grátis encerrado" (sem assinatura) ou "Assinatura encerrada". Grátis e modo leitura mostram "Assinar por R$ 9,90/mês"; ativa, pendente e cancelada mostram "Gerenciar assinatura", em destaque (bloco `--color-primary`) só quando pendente, e os demais botões ficam fantasmas. Conta isenta não vê texto nem botão de cobrança. A situação é lida de novo a cada troca de página.**
@@ -157,7 +158,7 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Raias lado a lado numa faixa que rola na horizontal (`overflow-x: auto` no quadro, nunca na página); cada raia ocupa `flex: 1 1 0` com `min-width: min(20rem, 85vw)` e sem largura máxima (poucas raias dividem a faixa por igual e a última termina na borda direita da barra; com muitas, cada uma fica em 20rem e o quadro rola), fundo `--color-surface`, raio 6 px e cresce com os cartões (a página rola na vertical, sem rolagem dentro da raia). No celular a faixa usa `scroll-snap-type: x mandatory` e cada raia `scroll-snap-align: start`, para a rolagem parar no início de uma raia.**
   Por quê: com 10 raias de 20rem não cabe tudo na janela; parar no início da raia evita deixar duas raias cortadas ao meio.
   <!-- TESTE-16 -->
-- **Cartão em `--color-canvas` com borda `--color-line` (só tokens, sem hex solto), título inteiro (quebra a linha, sem corte); cabeçalho da raia numa faixa escura nos dois temas (largura toda da raia, fundo `--color-lane-header`: `#45404F` no escuro e `#292531` no claro, pedido do dono; linha de 1 px `--color-divider` embaixo, cantos de cima arredondados); nome, contagem e ⋯ da raia em `--color-lane-header-ink` (`#E2DDE7`, 7,5:1 e 11,2:1), hover do ⋯ em `--color-lane-header-hover` e "Nenhum cartão" em `--color-muted`; a contagem usa `tabular-nums` e `pt-BR`. A raia é uma região nomeada pelo nome e descrita pela contagem ("2 cartões"); o texto `sr-only` fica dentro de um pai `position: relative`.**
+- **Cartão em `--color-backdrop`, sem borda (só tokens, sem hex solto), título inteiro (quebra a linha, sem corte); cabeçalho da raia no mesmo fundo da raia (largura toda da raia, fundo `--color-lane-header`: `#45404F` no escuro e `#292531` no claro, pedido do dono; linha de 1 px `--color-divider` embaixo, cantos de cima arredondados); nome, contagem e ⋯ da raia em `--color-lane-header-ink` (`#E2DDE7`, 7,5:1 e 11,2:1), hover do ⋯ em `--color-lane-header-hover` e "Nenhum cartão" em `--color-muted`; a contagem usa `tabular-nums` e `pt-BR`. A raia é uma região nomeada pelo nome e descrita pela contagem ("2 cartões"); o texto `sr-only` fica dentro de um pai `position: relative`.**
   Por quê: texto `sr-only` é absoluto; sem pai posicionado ele escapa da faixa com rolagem e a página ganha rolagem de lado.
   <!-- TESTE-16 -->
 - **As ações do quadro ficam numa barra à direita do título "Kanban", na mesma linha: "+ Nova raia" e "+ Novo cartão", nessa ordem, botões fantasmas (sem borda até o foco), sempre à vista (também no toque). No celular (até 767 px) a barra desce para baixo do título, os dois lado a lado, com alvo de 44 px. Não há "Novo cartão" no pé das raias nem coluna "Nova raia" no fim do quadro. O HTML segue a ordem visual: título, barra, campo de nova raia, raias.**
@@ -235,32 +236,30 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Superfícies
 
-- **Dois temas, escuro e claro, só com as seis cores da paleta, puras, sem misturas: `#17151C` quase preto, `#292531` ameixa escuro, `#45404F` ameixa médio, `#716879` lilás acinzentado, `#AAA2B3` lilás claro, `#E2DDE7` lavanda. Escuro: fundo da página e do cartão principal `#17151C` (`--color-backdrop`); faixa de dias, Semana, Mês, busca, raias, cartões, campos, diálogo e painel em `#292531` (`--color-surface`); hover, cabeçalho das raias e separador da barra lateral `#45404F`; divisórias `#716879`. No Dia as tarefas ficam direto sobre o fundo, sem bloco, borda nem sombra no cartão.**
-  Por quê: o dono escolheu esta paleta e pediu só as seis cores, puras (uma versão com tons misturados foi recusada); o fundo único deixa a lista leve e o escuro é o padrão de quem não escolheu e o sistema não pede claro.
-  <!-- dono, TESTE-13 -->
-- **Tema claro com as mesmas seis cores, papéis invertidos: página, cartões, campos e menus em `#E2DDE7`; raias, faixa de dias, diálogo, painel e hover em `#AAA2B3`; texto `#17151C` (13,6:1 na página, 7,4:1 na raia), secundário `#292531` (6,1:1 na raia), placeholder, ícones e bordas de controle `#45404F` (4,1:1 na raia), divisórias `#716879`, foco `#292531`. Selecionado (item ativo, Dia/Semana/Mês, dia aberto, filtro marcado, Adicionar): bloco `#292531` com texto `#E2DDE7` (11,2:1), borda da própria cor. Erro: texto `#482B29` sobre `#FFAAA0` a 35% no branco (fora da paleta).**
-  Por quê: com só seis cores puras, o lavanda é o único tom claro o bastante para página e cartões, e o lilás claro separa as superfícies. O vermelho do erro é a única cor de fora nas superfícies e textos, para o erro continuar parecendo erro (o acento lilás vivo de "Cor" fica só em detalhes). Sem tom quente na paleta, o selecionado se marca por luminância: o bloco mais escuro no claro, o mais claro no escuro.
-  <!-- dono -->
-- **Escolha do tema no cabeçalho, à direita do status da API: um botão só com o ícone (Sol, Lua ou Monitor do lucide, nome acessível "Tema: Claro/Escuro/Sistema") abre o `MenuButton` com Claro, Escuro e Sistema (botões `aria-pressed`, o escolhido no bloco selecionado). Padrão: Sistema (segue `prefers-color-scheme`, também com a página aberta). A escolha vale na hora, fica no `localStorage` (`tema`) e um script no `<head>` (`lib/theme.ts`) põe `data-theme` no `<html>` antes da primeira pintura; o `<html>` tem `suppressHydrationWarning`. Cores só por tokens: o claro é o bloco `:root[data-theme="light"]` do `globals.css`, que redefine os mesmos tokens.**
+- **Dois temas com neutros quentes e um único acento. Claro: página `#FAF9F6`, barra `#F2F0EA`, superfícies `#FFFFFF`, hover `#EAE7DF`, texto `#1D1C1A`, apagado `#66635C`. Escuro: `#141416`, `#101012`, `#1D1D20`, `#26262A`, `#ECEBE7`, `#A19E97`. Acento índigo (`#3A52CC` claro, `#8EA0FF` escuro) só em ação principal, hoje, marcado, foco e links.**
+  Por quê: um acento só, sobre neutros, diz onde agir sem competir com o texto.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Importância Alta e atraso usam o terracota `--color-high` (`#B4400E` claro, `#FF9466` escuro), o mesmo do erro.**
+  Por quê: é a única cor quente, e sempre vem com ▲ ou texto.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Escolha do tema no pé da barra lateral ("Tema: …"; no celular, só o ícone no cabeçalho): um botão (Sol, Lua ou Monitor do lucide, nome acessível "Tema: Claro/Escuro/Sistema") abre o `MenuButton` com Claro, Escuro e Sistema (botões `aria-pressed`, o escolhido no bloco selecionado). Padrão: Sistema (segue `prefers-color-scheme`, também com a página aberta). A escolha vale na hora, fica no `localStorage` (`tema`) e um script no `<head>` (`lib/theme.ts`) põe `data-theme` no `<html>` antes da primeira pintura; o `<html>` tem `suppressHydrationWarning`. Cores só por tokens: o claro é o bloco `:root[data-theme="light"]` do `globals.css`, que redefine os mesmos tokens.**
   Por quê: sem o script o tema errado piscaria a cada carregamento; tokens únicos garantem que nenhum componente fique com a cor de um tema só.
   <!-- dono -->
-- **Hover da linha no Dia: tom discreto (`--color-ink` a 8% sobre `--color-backdrop`). Semana, Mês, busca e menus seguem com `--color-surface-hover`.**
-  Por quê: um hover em bloco destoava das linhas sem fundo sobre o fundo da página; o tom leve mantém texto e ícones acima de AA.
-  <!-- dono, TESTE-13 -->
-- **Cantos de 6 px (`--radius-sm`) em controles, tarefas da Semana e painéis; no Dia as linhas são retas (ver "No Dia, as linhas ficam coladas" acima). Pílula (`999px`) só nos selos de importância.**
-  Por quê: um raio só deixa a interface coesa; a pílula marca o selo como coisa diferente de um botão.
-  <!-- dono -->
+- **Hover é sempre `--color-surface-hover`.**
+  Por quê: um tom só de hover.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Raios: 8 px em controles e linhas, 10 px em campos, dias e cartões, 12 px em folhas e diálogos.**
+  Por quê: três degraus, do menor para o maior objeto.
+  <!-- dono, 2026-12-24 (repaginação) -->
 - **O cartão principal não tem margem lateral própria no celular (≤ 480 px): a margem fica só na página.**
   Por quê: o cartão tem a cor do fundo, então a margem dele era espaço morto que tirava ~20 px da lista.
   <!-- revisão 2026-12 -->
 
 ## Cor
 
-- **Texto `#E2DDE7` (`--color-ink`, 13,6:1 no fundo); secundário, placeholder, ícones e bordas de controle `#AAA2B3` (6,1:1 na superfície); selecionado: bloco `#AAA2B3` com texto `#17151C` (7,4:1), hover `#E2DDE7`; foco lilás vivo `#B79CF0` (ver "Acento lilás vivo"). Erro `#FFAAA0` sobre `#482B29` (fora da paleta).**
-  Por quê: paleta escolhida pelo dono, usada pura. `#716879` fica a 2,8:1 da superfície, abaixo do 3:1 de borda, por isso só serve de divisória; as bordas de controle usam `#AAA2B3`. O secundário `#AAA2B3` sobre o hover `#45404F` daria 4,06:1, abaixo de 4,5:1: por isso, em todo hover com `--color-surface-hover`, o texto inteiro (secundário incluído) vira `--color-ink` (`#E2DDE7`, 7,5:1), decisão do dono. Valores do tema escuro; os do claro estão em "Superfícies".
-  <!-- dono -->
-- **Acento lilás vivo, só em detalhes: uma cor fora das seis da paleta, `#B79CF0`, com papel fixo e token próprio. Escuro: anel de foco (`--color-focus`; 7,8:1 na página, 6,4:1 na superfície, 4,3:1 no hover `#45404F`), "hoje" (número e dia da semana na faixa de dias e contorno fino do dia no Mês, `--color-today`; 6,4:1), links da descrição (`--color-link`, sublinhados; 6,4:1 no painel) e contagem de cartões das raias (`--color-lane-count`, um passo mais claro, `#BFA6F2`, 4,7:1 no cabeçalho `#45404F`). Claro: só a contagem das raias usa o acento (`#B79CF0` sobre o cabeçalho escuro `#292531`, 6,4:1); foco, hoje e links ficam em `#292531`. Não entram: bloco selecionado (item ativo, Dia/Semana/Mês, dia aberto, filtro, Adicionar), caixa de seleção marcada, botões, textos, ícones, hovers, fundos e faixas.** <!-- dono, 2026-12 -->
-  Por quê: o dono pediu um acento para dar contraste bonito, sem trocar a paleta, e escolheu o lilás vivo entre azul, ouro, pêssego, rosa e sálvia (o azul ficou frio e solto do ameixa; o lilás vivo é da mesma família, mais saturado, e brilha sobre o escuro). Cada uso marca "onde estou" ou "algo a notar" (foco, hoje, link, quantidade) e some quando não há nada a marcar. No claro ele fica a 1,1–1,7:1 dos fundos `#E2DDE7` e `#AAA2B3`, abaixo de 3:1; por isso ali só aparece sobre a faixa escura do cabeçalho das raias. A contagem das raias no escuro usa `#BFA6F2` porque o `#B79CF0` daria 4,3:1 no `#45404F`, abaixo de 4,5:1 de texto. O selecionado continua por luminância: no acento ele dominaria a tela e no claro não teria contraste.
+- **Borda de campo e de caixa de marcar usa `--color-control` (3:1); `--color-line` é só fio decorativo. O placeholder é o texto apagado, 4,5:1 ou mais.**
+  Por quê: o campo precisa ser visto sem depender do placeholder.
+  <!-- dono, 2026-12-24 (repaginação) -->
 - **Contraste AA sempre: texto 4,5:1 (3:1 a partir de 24 px); borda de controle, ícone funcional e foco 3:1, medidos contra o fundo sólido real, nos dois temas.** Coberto pelos testes `apps/e2e/tests/acessibilidade.spec.ts` (CA-11, escuro e claro) e `apps/e2e/tests/tema-claro.spec.ts`.
   Por quê: é o mínimo para quem enxerga pouco ou usa a tela no sol.
   <!-- dono -->
@@ -273,12 +272,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Tipografia
 
-- **Fonte do sistema estilo Apple: `-apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", sans-serif` (`--font-ui`).**
-  Por quê: a fonte do sistema já traz o ajuste óptico e de espaçamento de cada tamanho.
-  <!-- dono -->
-- **Peso máximo 600. Nunca `font-bold`, `700` ou `750`.**
-  Por quê: decisão do dono; hierarquia vem de tamanho e cor, não de peso pesado. (A revisão trocou os 700/750 que sobravam nos botões e no Salvar.)
-  <!-- dono -->
+- **Fonte Inter (`--font-ui`, com a do sistema de reserva). Corpo 15 px/400, secundário 13, legendas 12, título de página 28/600.**
+  Por quê: a escala do desenho aprovado.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Texto 400; botões e rótulos 500; títulos e item selecionado 600. Nunca `700` ou mais.**
+  Por quê: três pesos bastam para a hierarquia.
+  <!-- dono, 2026-12-24 (repaginação) -->
 - **Rodapé do painel de detalhes em 11 px (`0.86rem`), rótulos e valores no mesmo tamanho e peso.**
   <!-- dono -->
 - **Pendente de decisão do dono: a descrição do painel está em 14,4 px (`1.125rem`) e a spec pedia 12 px. Não mude sem a decisão.**
@@ -292,20 +291,18 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Espaçamento e layout
 
-- **Barra única no topo (Dia/Semana/Mês e os menus de mês/ano e Filtros), faixa de dias, campo de nova tarefa em destaque e lista larga (~1200 px, `94rem`).**
-  <!-- dono -->
-- **Controles da mesma linha têm a mesma altura (~45 px no formulário e na faixa; `2.55rem` na barra).**
-  Por quê: alturas diferentes lado a lado parecem desalinhadas.
-  <!-- dono -->
-- **Setas dos selects a 0,9rem da borda direita (seta própria, `padding-right: 2.6rem`).** Se o texto não couber, alargue o select ou deixe-o descer de linha; não aproxime a seta.
-  Por quê: a seta nativa ficava colada na borda.
-  <!-- dono -->
-- **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês na largura toda e, abaixo, os dois menus.
+- **Tarefas (Dia, Semana e Mês), Kanban e Mural usam a largura toda da área de trabalho.**
+  Por quê: o dono viu a Semana na largura toda, gostou e pediu o mesmo no Dia e no Mês (2026-12-24), no lugar da coluna de 760 px do desenho.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Controles têm 36 px com mouse e 44 px no toque.**
+  Por quê: alturas iguais alinham a linha.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **A ordem do HTML é a ordem visual (e a do Tab). Nunca reordene com `order`, `grid-area`/`grid-row` explícitos ou `display: contents`.** No celular a barra quebra em linhas na ordem do HTML: Dia/Semana/Mês na largura toda, abaixo os dois menus e a busca. A única exceção é o `display: contents` de `.agenda-bar-end`, que não troca a ordem.
   Por quê: quem navega por teclado ou leitor de tela segue o HTML; se a tela mostra outra ordem, o foco "pula". A revisão tirou o `display: contents` que reordenava a barra no celular.
   <!-- dono (regra da tarefa) + revisão 2026-12 -->
-- **Lista do Dia compacta: título da tarefa em `1.125rem` (≈ 14,4 px; o e2e de acessibilidade exige ao menos 14 px), respiro vertical da linha `0.55rem` (≈ 7 px), gap entre título e selo `0.25rem`, altura mínima `3rem`. A caixa de seleção continua com 24 px.**
-  Por quê: com 16 px e 11 px de respiro a lista ocupava espaço demais; a caixa mantém o tamanho para não perder alvo de clique.
-  <!-- dono, 2026-12-15: "compacte um pouquinho mais essa lista e diminua um pouquinho a fonte das tarefas" -->
+- **Linha do Dia: 44 px (52 no toque), título em 15 px (16 no toque), caixa de 18 px num lugar de 24 (22 em 44 no toque).**
+  Por quê: densa, sem perder o alvo.
+  <!-- dono, 2026-12-24 (repaginação) -->
 - **A linha da tarefa é uma grade `caixa | título | ações` (`grid-template-columns: auto minmax(0, 1fr) auto`). O título fica sempre na coluna flexível; selo de atraso e painel de detalhes ficam embaixo, a partir da coluna do título.** Na Semana (coluna estreita) as ações descem para baixo do título.
   Por quê: com `flex-wrap`, um título longo ia para uma linha sozinho, separado da caixa e das ações; na Semana, o título ficava com ~20 px e quebrava letra por letra. No HTML, as ações vêm logo depois do título e antes do selo de atraso, para a ordem do HTML ser a visual.
   <!-- revisão 2026-12 -->
@@ -326,10 +323,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 ## Interação
 
-- **Foco de uma linha só: contorno de 2 px `--color-focus` sobre a borda (transparente) do campo (`outline-offset: -1px`), como no campo de nova tarefa.**
-  Pendente: o resto dos controles ainda usa contorno de 3 px afastado (`outline-offset: 2–3px`). Unificar é decisão do dono (a regra vale para todos ou só para campos?).
-  <!-- dono -->
-- **Excluir tarefa é só a lixeira da linha (no Dia, ao lado de Detalhes, sempre à vista, fantasma e vermelha no hover). Abre uma confirmação por tarefa (`alertdialog` "Excluir esta tarefa?", foco em Cancelar, Esc cancela): com o painel de Detalhes aberto, no rodapé dele, no lugar de Editar; fechado, logo abaixo da linha, alinhada à direita (sob as ações da linha). O painel não tem botão Excluir próprio.**
+- **Foco sempre visível: contorno de 2 px no acento, afastado 2 px; no campo de nova tarefa, a borda da caixa vira o acento.**
+  Por quê: quem navega por teclado precisa ver onde está; o desenho troca a regra anterior de não ter anel.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **O painel de Detalhes tem o mesmo fundo da página (sem cor própria) e nenhuma linha antes do rodapé. Na edição aparece só a Descrição (foco no fim do texto), com Salvar e Cancelar: título, data e importância não são editados ali. A linha com o painel aberto não muda de fundo no hover.**
+  Por quê: pedido do dono; a data muda ao arrastar na Semana e a importância no seletor da linha.
+- **Excluir tarefa é a lixeira da linha (com mouse, ao lado de Detalhes, no hover ou no foco) ou, no toque, o "Excluir" do painel de detalhes. Abre um `AlertDialog` do shadcn/ui "Excluir esta tarefa?" (foco em Cancelar, Esc cancela e devolve o foco à lixeira); "Descartar alterações?" é o mesmo componente (foco em "Continuar editando").**
   Por quê: a exclusão pede confirmação, e o aviso seguinte oferece Desfazer por um tempo curto (regra abaixo); com botão no painel e lixeira, a tela tinha três "Excluir" e duas confirmações podiam abrir juntas.
 - **Depois de excluir, o aviso "Tarefa excluída." (`role="status"`, acima da lista) traz um botão de texto Desfazer. Só a última exclusão pode ser desfeita (outra substitui o aviso). O aviso some em 8 s, mas hover ou foco dentro dele pausam o relógio e, ao sair, ele recomeça com 8 s inteiros; some de qualquer jeito 50 s depois da exclusão. Falha ao desfazer: `role="alert"` no próprio aviso (rede/5xx mantêm o botão; 4xx encerra o aviso).**
   Por quê: a exclusão é lógica e o servidor só restaura por 60 s; o teto de 50 s deixa folga para relógio e latência, para nunca oferecer um Desfazer que o servidor recusaria. A pausa evita o aviso sumir enquanto a pessoa lê ou chega ao botão. O botão é fantasma na cor de destaque (contraste AA, alvo de 36 px) para não competir com a lista.
@@ -337,16 +336,16 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 - **Estados de hover só dentro de `@media (hover: hover) and (pointer: fine)`.**
   Por quê: no toque, o navegador aplica o `:hover` no primeiro toque e ele gruda até tocar em outro lugar.
   <!-- revisão 2026-12 -->
-- **Campos, selects e textareas com 16 px ou mais em telas de toque (`@media (pointer: coarse)`), inclusive os selos de importância. Nunca use `maximum-scale=1` nem `user-scalable=no`.**
+- **Campos, selects e textareas com 16 px ou mais em telas de toque (`@media (pointer: coarse)`). Nunca use `maximum-scale=1` nem `user-scalable=no`.**
   Por quê: abaixo de 16 px o iOS dá zoom na página ao focar o campo e não volta. Travar o zoom é falha de acessibilidade.
   <!-- revisão 2026-12 -->
-- **Alvos de toque: selo e botão Detalhes com 32 px no toque; botões do painel com 36 px. Nunca menos de 24 px. Controles escondidos com `opacity: 0` só valem para mouse (hover): no toque, nada fica invisível e tocável ao mesmo tempo.**
+- **Alvos de toque: na linha, 44 px no toque; botões do painel com 36 px. Nunca menos de 24 px. Controles escondidos com `opacity: 0` só valem para mouse (hover): no toque, nada fica invisível e tocável ao mesmo tempo.**
   Por quê: 24 px é o mínimo da WCAG 2.5.8; 32–36 px cabe na linha sem espremer o título no celular.
   <!-- revisão 2026-12 -->
 - **Base de toque global: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation` nos controles e `user-select: none` só em botões (nunca no `body`).**
   Por quê: tira o lampejo cinza e a espera do toque duplo; o texto das tarefas continua selecionável.
   <!-- revisão 2026-12 -->
-- **Viewport com `viewport-fit=cover` e o conteúdo afastado com `env(safe-area-inset-*)`; `theme-color` igual ao `--color-backdrop` de cada tema (`#17151C` escuro, `#E2DDE7` claro); altura com `dvh` (e `vh` de reserva).**
+- **Viewport com `viewport-fit=cover` e o conteúdo afastado com `env(safe-area-inset-*)`; `theme-color` igual ao `--color-backdrop` de cada tema (`#141416` escuro, `#FAF9F6` claro); altura com `dvh` (e `vh` de reserva).**
   Por quê: sem isso o conteúdo encosta no entalhe ou some sob a barra do navegador, e `100vh` passa da tela visível no celular.
   <!-- revisão 2026-12 -->
 - **Descrição em texto puro; só `http(s)` vira link (abre em nova aba com `rel="noopener noreferrer"`).**
@@ -362,3 +361,12 @@ A raiz usa `font-size: 80%`, então `1rem = 12,8 px`. Converta antes de comparar
 
 - **Nomes e mensagens em português; erros visíveis com `role="alert"`.** (Ver `AGENTS.md` e a skill `acessibilidade`.)
   <!-- dono -->
+- **No Mês, os dias são folhas com fio; o dia atual tem o número no acento.**
+  Por quê: o mesmo sinal de "hoje" da faixa.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Kanban: a raia não tem fundo, só o cabeçalho (nome, contagem, ⋯); o cartão é uma superfície com sombra curta. "+ Novo cartão" é o botão principal.**
+  Por quê: o cartão é o único objeto; a raia é a coluna.
+  <!-- dono, 2026-12-24 (repaginação) -->
+- **Itens de menu na cor do texto; os que apagam, na cor de perigo.**
+  Por quê: o acento fica para ação e marcação.
+  <!-- dono, 2026-12-24 (repaginação) -->

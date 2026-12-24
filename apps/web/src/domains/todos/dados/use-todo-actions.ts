@@ -6,6 +6,7 @@ import {
   CLEAR_ERROR, DELETE_ERROR, RESTORE_ERROR, RestoreRejectedError, SUBMIT_ERROR, SubmitResponseError, UPDATE_ERROR,
   clearCompletedRequest, deleteTodoRequest, patchTodo, postTodo, restoreTodoRequest,
 } from './todos-api';
+import { CONTAGEM_KEY } from './use-contagem-de-hoje';
 import { applyDelete, applyDeleteMany, applyRestore, applyToCaches, getSession, type Session, type TodoRange } from './todos-cache';
 
 type Scope = {
@@ -81,6 +82,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
       // Um POST ok tira o erro de carga; se o GET ainda está em andamento, segue em `loading` e,
       // se ele falhar depois, a sessão impede que o erro de carga reapareça no dia aberto.
       if (isInCurrentQuery) targetSession.created = true;
+      void client.invalidateQueries({ queryKey: CONTAGEM_KEY });
       return created;
     } catch (failure) {
       // Só o erro de HTTP 4xx validado pela função de mutação contém mensagem específica.
@@ -121,6 +123,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
         current?.map((todo) => (todo.id === id ? updated : todo)),
       );
       applyToCaches(client, updated, 'plannedDate' in input && input.plannedDate !== undefined);
+      void client.invalidateQueries({ queryKey: CONTAGEM_KEY });
       return true;
     } catch (failure) {
       const message = failure instanceof SubmitResponseError ? failure.message : UPDATE_ERROR;
@@ -142,6 +145,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
     try {
       await deleteTodoRequest(id);
       applyDelete(client, id);
+      void client.invalidateQueries({ queryKey: CONTAGEM_KEY });
       return true;
     } catch (failure) {
       const message = failure instanceof SubmitResponseError ? failure.message : DELETE_ERROR;
@@ -161,6 +165,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
     try {
       const removed = await clearCompletedRequest(ids);
       applyDeleteMany(client, removed.map((todo) => todo.id));
+      void client.invalidateQueries({ queryKey: CONTAGEM_KEY });
       return removed;
     } catch (failure) {
       onError(failure instanceof SubmitResponseError ? failure.message : CLEAR_ERROR);
@@ -181,6 +186,7 @@ export function useTodoActions({ client, date, range, session, allSession, todos
     try {
       const restored = await restoreTodoRequest(id);
       applyRestore(client, restored);
+      void client.invalidateQueries({ queryKey: CONTAGEM_KEY });
       return restored;
     } catch (failure) {
       if (failure instanceof RestoreRejectedError) onError?.(failure.message, true);

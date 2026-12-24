@@ -4,9 +4,10 @@
 
 /* Barra de edição e painel do ⋯: faixa escura nos dois temas, como o cabeçalho das raias. */
 .note-bar,
-.note-menu .menu-panel {
+.note-menu-panel {
   color: var(--color-lane-header-ink);
-  background: var(--color-lane-header);
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-line), 0 8px 24px -10px rgb(var(--color-shadow) / 0.35);
   border: 0;
   border-radius: var(--radius-sm);
   box-shadow: 0 6px 18px rgb(var(--color-shadow) / 0.35);
@@ -26,17 +27,10 @@
   transform: translateX(calc(-50% + var(--bar-shift, 0px)));
 }
 
-.note-menu .menu-panel {
-  top: 2.1rem;
-  right: -0.4rem;
+.note-menu-panel {
   min-width: 12.5rem;
   gap: 2px;
   padding: 0.3rem;
-}
-
-.note-menu-items {
-  display: grid;
-  gap: 2px;
 }
 
 .note-menu-label {
@@ -47,7 +41,7 @@
   text-transform: uppercase;
 }
 
-.note-menu-items .note-swatches {
+.note-menu-panel .note-swatches {
   padding: 0.3rem 0.4rem 0.4rem;
 }
 
@@ -77,7 +71,7 @@
 .note-swatch[data-color="ceu"] { --note-bg: var(--color-note-ceu); }
 .note-swatch[data-color="pessego"] { --note-bg: var(--color-note-pessego); }
 
-.note-swatch[aria-pressed="true"] {
+.note-swatch:is([aria-pressed="true"], [aria-checked="true"]) {
   border-color: var(--color-lane-header-ink);
   box-shadow: inset 0 0 0 2px var(--color-lane-header);
 }
@@ -121,7 +115,7 @@
   padding: 0.15rem 0.3rem 0.3rem;
 }
 
-.note-menu-items .note-size {
+.note-menu-panel .note-size {
   flex: 1 1 0;
   width: auto;
   justify-content: center;
@@ -129,37 +123,47 @@
   padding: 0.3rem 0.5rem;
 }
 
-.note-menu-items .note-size[aria-pressed="true"] {
+.note-menu-panel .note-size[aria-checked="true"] {
   background: var(--color-lane-header-ink);
   color: var(--color-lane-header);
 }
 
-/* Na faixa escura o foco usa o texto dela (o `--color-focus` do claro some sobre o `#292531`). */
-.note-bar :focus-visible,
-.note-menu .menu-panel :focus-visible {
-  outline: 2px solid var(--color-lane-header-ink);
-  outline-offset: 2px;
-}
 
 .note-bar .note-bar-button:focus-visible,
-.note-menu .note-menu-item:focus-visible {
+.note-menu-panel .note-menu-item:focus-visible {
   outline-offset: -2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .note-bar .note-bar-button:hover,
-  .note-menu .note-menu-item:hover {
+  .note-menu-panel .note-menu-item:hover {
     background: var(--color-lane-header-hover);
     color: var(--color-lane-header-ink);
   }
 }
 
-/* "+ Novo recado": botão fantasma à direita do título, como o "+ Novo cartão". */
+/* "+ Novo recado" é a ação principal da tela. */
 .mural-new-note {
   gap: var(--space-2);
-  min-height: 2.75rem;
+  min-height: 36px;
   padding-inline: var(--space-3);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+
+.mural-new-note:disabled {
   color: var(--color-muted);
+  background: var(--color-surface-hover);
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mural-new-note:hover:not(:disabled) {
+    color: var(--color-on-primary);
+    background: var(--color-primary-hover);
+  }
 }
 
 /* Aviso de exclusão: fixo no pé da tela, centralizado (o mural pode ser mais alto que a janela). */
@@ -212,4 +216,15 @@
   .note {
     transition: none;
   }
+}
+
+/* A cor marcada no menu: o ✓ do item fica no meio da bolinha, e a bolinha mantém o papel no foco. */
+.note-menu-panel .note-swatch[data-slot="dropdown-menu-radio-item"] {
+  padding: 0;
+  background: var(--note-bg);
+  color: var(--color-note-ink);
+}
+
+.note-swatch [data-slot="dropdown-menu-radio-item-indicator"] {
+  position: static;
 }

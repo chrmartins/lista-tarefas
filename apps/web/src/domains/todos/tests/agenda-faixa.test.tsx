@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { botaoFiltro, campoImportancia, render } from '@/test-utils';
+import { botaoFiltro, campoImportancia, render, escolher } from '@/test-utils';
 import { TodosPanel } from '../todos-panel';
 
 // Quinta-feira, 01/01/2026: a semana vai de segunda 29/12/2025 a domingo 04/01/2026.
@@ -190,7 +190,7 @@ it('CA-7: criar e concluir atualizam a contagem e a marca da faixa', async () =>
   expect(dia('2026-01-01')).toHaveAccessibleName('quinta-feira, 01/01/2026: 1 tarefa');
 
   fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: 'Urgente' } });
-  fireEvent.change(screen.getByLabelText('Importância'), { target: { value: 'alta' } });
+  await escolher(screen.getByLabelText('Importância'), 'Alta');
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await waitFor(() => expect(dia('2026-01-01')).toHaveAccessibleName(
     'quinta-feira, 01/01/2026: 2 tarefas, com tarefa de alta importância pendente'));

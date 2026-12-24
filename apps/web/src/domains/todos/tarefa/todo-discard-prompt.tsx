@@ -1,21 +1,28 @@
-import { Alert } from '@/components/ui/alert';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useId, type RefObject } from 'react';
+import type { RefObject } from 'react';
 
-/** Aviso "Descartar alterações?" de quando se sai da tarefa com a edição suja. */
-export function DiscardPrompt({ keepRef, onDiscard, onKeepEditing }: {
+/** Aviso "Descartar alterações?" de quando se sai da tarefa com a edição suja. Esc continua editando. */
+export function DiscardPrompt({ keepRef, fieldRef, onDiscard, onKeepEditing }: {
   keepRef: RefObject<HTMLButtonElement | null>;
+  fieldRef: RefObject<HTMLTextAreaElement | null>;
   onDiscard: () => void;
   onKeepEditing: () => void;
 }) {
-  const uid = useId();
   return (
-    <Alert role="alertdialog" aria-labelledby={`${uid}-discard`} className="todo-discard rounded-none">
-      <p id={`${uid}-discard`}>Descartar alterações?</p>
-      <div className="todo-edit-actions">
-        <Button variant="ghost" onClick={onDiscard}>Descartar</Button>
-        <Button variant="ghost" ref={keepRef} onClick={onKeepEditing}>Continuar editando</Button>
-      </div>
-    </Alert>
+    <AlertDialog open onOpenChange={(open) => { if (!open) onKeepEditing(); }}>
+      <AlertDialogContent aria-modal="true" initialFocus={keepRef} finalFocus={() => fieldRef.current ?? false}
+        onKeyDown={(event) => { if (event.key === 'Escape') event.stopPropagation(); }}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Descartar alterações?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <Button variant="outline" onClick={onDiscard}>Descartar</Button>
+          <AlertDialogCancel ref={keepRef}>Continuar editando</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

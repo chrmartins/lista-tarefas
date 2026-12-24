@@ -108,16 +108,16 @@ it('CA-7: confirma antes de apagar e cancela sem pedido', async () => {
   fireEvent.click(botao());
   const confirmacao = screen.getByRole('alertdialog');
   expect(within(confirmacao).getByText('Limpar 2 tarefas concluídas?')).toBeInTheDocument();
-  expect(within(confirmacao).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  await waitFor(() => expect(within(confirmacao).getByRole('button', { name: 'Cancelar' })).toHaveFocus());
 
   fireEvent.click(within(confirmacao).getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(botao()).toHaveFocus();
+  await waitFor(() => expect(botao()).toHaveFocus());
 
   fireEvent.click(botao());
   fireEvent.keyDown(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }), { key: 'Escape' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(botao()).toHaveFocus();
+  await waitFor(() => expect(botao()).toHaveFocus());
   expect(pedidos).toEqual([]);
   expect(screen.getByRole('checkbox', { name: 'Feita A' })).toBeInTheDocument();
 });
@@ -185,15 +185,15 @@ it('CA-10: falha ao limpar mantém as tarefas e permite tentar de novo', async (
   fireEvent.click(botao());
   fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
   await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent('Não foi possível limpar as tarefas concluídas.'));
-  expect(screen.getByRole('checkbox', { name: 'Feita A' })).toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: 'Feita B' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Feita A', hidden: true })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Feita B', hidden: true })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Limpar' })).toBeEnabled();
 
   // Segunda tentativa: a rede cai (a falha anterior não trava o botão).
   fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
   await waitFor(() => expect(pedidos).toHaveLength(2));
   await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('alert')).toHaveTextContent('Não foi possível limpar'));
-  expect(screen.getByRole('checkbox', { name: 'Feita A' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Feita A', hidden: true })).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
   await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('2 tarefas concluídas removidas.'));

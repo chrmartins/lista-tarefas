@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { botaoFiltro, campoImportancia, campoMes, render } from '@/test-utils';
+import { botaoFiltro, campoImportancia, campoMes, render, escolher } from '@/test-utils';
 import { TodosPanel } from '../todos-panel';
 
 const SEARCH_ERROR = 'Não foi possível buscar as tarefas. Tente novamente.';
@@ -165,13 +165,13 @@ it('CA-3: escolher status e importância pede de novo com os parâmetros, sem re
   expect(params(searchCalls()[1]).has('priority')).toBe(false);
   expect(await screen.findByText('Concluída baixa')).toBeInTheDocument();
 
-  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
+  await escolher(campoImportancia(), 'Alta');
   await waitFor(() => expect(searchCalls()).toHaveLength(3));
   expect(params(searchCalls()[2]).get('status')).toBe('pendentes');
   expect(params(searchCalls()[2]).get('priority')).toBe('alta');
   expect(await screen.findByText('Concluída baixa')).toBeInTheDocument();
 
-  fireEvent.change(campoImportancia(), { target: { value: 'baixa' } });
+  await escolher(campoImportancia(), 'Baixa');
   expect(await screen.findByText('Nenhuma tarefa encontrada para «tar»')).toBeInTheDocument();
   expect(screen.getByText('Há filtros ativos: experimente outra opção em Filtros.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Filtros (2 ativos)' })).toBeInTheDocument();
@@ -180,7 +180,7 @@ it('CA-3: escolher status e importância pede de novo com os parâmetros, sem re
   await waitFor(() => expect(searchCalls()).toHaveLength(5));
   expect(params(searchCalls()[4]).has('status')).toBe(false);
   expect(params(searchCalls()[4]).get('priority')).toBe('baixa');
-  fireEvent.change(campoImportancia(), { target: { value: 'Todas' } });
+  await escolher(campoImportancia(), 'Importância: todas');
   await waitFor(() => expect(searchCalls()).toHaveLength(6));
   expect(params(searchCalls()[5]).has('priority')).toBe(false);
   expect(await screen.findByRole('list', { name: 'Resultados da busca' })).toBeInTheDocument();
@@ -371,7 +371,7 @@ it('CA-7: escolher Semana, Mês ou um mês em "Mês e ano" limpa o campo e abre 
 
   await buscar('res');
   await screen.findByRole('list', { name: 'Resultados da busca' });
-  fireEvent.change(campoMes(), { target: { value: '03' } });
+  await escolher(campoMes(), 'Março');
   expect(campo().value).toBe('');
   expect(resultados()).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Mês' })).toHaveAttribute('aria-pressed', 'true');

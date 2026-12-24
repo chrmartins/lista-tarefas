@@ -7,7 +7,7 @@ import { criarProjeto, quadroDe, quadroUrl } from './projetos.js';
 async function ultimoItemInteiro(page: Page, botao: ReturnType<Page['getByRole']>, ultimo: string) {
   await botao.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await botao.click();
-  const item = page.getByRole('button', { name: ultimo });
+  const item = page.getByRole('menuitem', { name: ultimo });
   await expect(item).toBeVisible();
   const caixa = (await item.boundingBox())!;
   const janela = page.viewportSize()!;
@@ -18,7 +18,9 @@ async function ultimoItemInteiro(page: Page, botao: ReturnType<Page['getByRole']
   // Quem está no centro do item é o próprio item: nada o corta nem o cobre.
   const noCentro = await item.evaluate((el) => {
     const r = el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    const topo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    // Item desabilitado não recebe o ponteiro: no centro fica o próprio painel.
+    return el.getAttribute('aria-disabled') === 'true' ? el.parentElement!.contains(topo) : el.contains(topo);
   });
   expect(noCentro).toBe(true);
   // O painel não pode ficar preso na faixa do quadro (que rolaria só por dentro para mostrá-lo).
@@ -40,13 +42,6 @@ for (const largura of [1280, 375]) {
       await page.goto(quadroUrl(projeto));
       const cartao = page.getByRole('region', { name: ultima.name }).getByRole('listitem').filter({ hasText: titulo });
       await ultimoItemInteiro(page, cartao.getByRole('button', { name: 'Ações do cartão' }), 'Descer');
-    });
-
-    test(`CA-5: o menu do projeto aparece inteiro (${largura} px)`, async ({ page, request }) => {
-      const projeto = await criarProjeto(request);
-      await page.goto(quadroUrl(projeto));
-      await expect(page.getByRole('region', { name: 'A fazer' })).toBeVisible();
-      await ultimoItemInteiro(page, page.getByRole('button', { name: 'Ações do projeto' }), 'Renomear');
     });
 
     test(`CA-10: o menu da raia aparece inteiro (${largura} px)`, async ({ page, request }) => {

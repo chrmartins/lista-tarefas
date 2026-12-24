@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { mudarDia, render } from '@/test-utils';
+import { mudarDia, render, escolher } from '@/test-utils';
 import { useTodoFilter } from '../estado/filter-store';
 import { localDate } from '@/lib/dates';
 import { useTodos } from '../dados/use-todos';
@@ -89,13 +89,13 @@ it('CA-6: escolher outro dia no campo abre esse dia; a tarefa criada nele aparec
   // Regra do dia aberto: uma criação confirmada tira o aviso de carga (ver todos-ajustes).
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
 
-  fireEvent.change(screen.getByLabelText(`Importância de ${created.title}`), { target: { value: 'alta' } });
-  await waitFor(() => expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveValue('alta'));
+  await escolher(screen.getByLabelText(`Importância de ${created.title}`), 'Alta');
+  await waitFor(() => expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveTextContent('Alta'));
 
   fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
   mudarDia(1);
   expect(await screen.findByRole('checkbox', { name: created.title })).toBeInTheDocument();
-  expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveValue('alta');
+  expect(screen.getByLabelText(`Importância de ${created.title}`)).toHaveTextContent('Alta');
   expect(screen.queryByText('Nenhuma tarefa ainda')).not.toBeInTheDocument();
 });
 

@@ -53,7 +53,7 @@ test('Jornada: conta', async ({ page }) => {
     await page.goto('/tarefas');
     await page.getByRole('button', { name: conta.nome }).click();
     await expect(page.getByText(/^Grátis até \d{2}\/\d{2}$/)).toBeVisible();
-    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     expect((await page.request.get('/api/auth/eu')).status()).toBe(401);
     await page.goBack();
@@ -84,7 +84,7 @@ test('Jornada: conta', async ({ page }) => {
   await test.step('CA-9: sai, cria a segunda conta e, no Dia, não acha a tarefa da primeira nem pela busca', async () => {
     const outra = contaNova();
     await page.getByRole('button', { name: conta.nome }).click();
-    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(/\/entrar$/);
     await page.getByRole('link', { name: 'Criar conta' }).click();
     await expect(page.getByRole('button', { name: 'Criar conta' })).toBeEnabled();
@@ -105,7 +105,7 @@ test('Jornada: conta', async ({ page }) => {
 
   await test.step('CA-9: a segunda conta vê o Kanban e o Mural vazios, e o projeto alheio não existe para ela', async () => {
     const menu = page.getByRole('navigation', { name: 'Principal' });
-    await menu.getByRole('link', { name: 'Kanban' }).click();
+    await page.goto('/kanban');
     await expect(page.getByText('Crie seu primeiro projeto')).toBeVisible();
     await menu.getByRole('link', { name: 'Mural' }).click();
     await expect(page.getByText('Nenhum recado ainda')).toBeVisible();

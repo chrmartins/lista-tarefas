@@ -23,7 +23,7 @@ async function abrirExcluir(id: number) {
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(lixeira());
 }
-const lixeira = () => screen.getAllByRole('button', { name: 'Excluir projeto' }).find((botao) => !botao.closest('dialog'))!;
+const lixeira = () => screen.getAllByRole('button', { name: 'Excluir projeto' }).find((botao) => !botao.closest('[role="alertdialog"]'))!;
 const confirmar = () => fireEvent.click(within(dialogo()).getByRole('button', { name: 'Excluir projeto' }));
 
 it('CA-8: a lixeira à vista abre o modal (alertdialog) com as contagens, foco em "Cancelar"; Esc fecha sem excluir e devolve o foco à lixeira', async () => {
@@ -32,10 +32,10 @@ it('CA-8: a lixeira à vista abre o modal (alertdialog) com as contagens, foco e
   const caixa = dialogo();
   expect(caixa).toHaveTextContent('Excluir o projeto “Viagem”?');
   expect(caixa).toHaveTextContent('Somem junto 2 raias e 5 cartões. Isso não pode ser desfeito.');
-  expect(caixa.tagName).toBe('DIALOG');
+  expect(caixa).toHaveAttribute('data-slot', 'alert-dialog-content');
   expect(caixa).toHaveAttribute('aria-modal', 'true');
   expect(caixa).toHaveAccessibleName('Excluir o projeto “Viagem”?');
-  expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus());
   fireEvent.keyDown(screen.getByRole('button', { name: 'Cancelar' }), { key: 'Escape' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(escritas(api)).toEqual([]);

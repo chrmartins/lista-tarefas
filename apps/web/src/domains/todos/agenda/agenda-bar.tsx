@@ -2,12 +2,18 @@ import { useId, useState, type RefObject } from 'react';
 import { MAX_SEARCH_LENGTH, type TodoPriority } from '@lista-tarefas/contracts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { SelectField } from '@/components/select-field';
 import { MenuButton } from '@/components/menu-button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { MONTH_NAMES } from '@/lib/dates';
 import { FILTERS, type AgendaView, type TodoFilter } from '../estado/filter-store';
 
 /** Barra da agenda: visão (Dia/Semana/Mês), menu de mês e ano, menu Filtros e campo de busca. */
+const MONTH_OPTIONS = MONTH_NAMES.map((name, index) => ({ value: String(index + 1).padStart(2, '0'), label: name }));
+const PRIORITY_FILTER_OPTIONS = [
+  { value: 'Todas', label: 'Importância: todas' }, { value: 'alta', label: 'Alta' }, { value: 'media', label: 'Média' }, { value: 'baixa', label: 'Baixa' },
+];
+
 export function AgendaBar({
   view, onSelectView, date, onOpenMonth,
   showFilters, filter, priorityFilter, activeFilters, onChangeFilter,
@@ -41,75 +47,69 @@ export function AgendaBar({
 
   return (
     <div className="agenda-bar">
-      <div className="view-switch" role="group" aria-label="Visão da agenda">
+      <ToggleGroup className="view-switch" aria-label="Visão da agenda" value={[view]} onValueChange={([next]) => { if (next) onSelectView(next as AgendaView); }}>
         {(['Dia', 'Semana', 'Mês'] as const satisfies readonly AgendaView[]).map((option) => (
-          <Button key={option} type="button" variant="filter" data-view={option} aria-pressed={view === option} onClick={() => onSelectView(option)}>
+          <ToggleGroupItem key={option} value={option} data-view={option}>
             {option}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
-      <div className="agenda-bar-end">
-        {/* Mês e ano saem da barra: o botão mostra o mês aberto e abre os dois campos. */}
-        <MenuButton
-          className="month-menu"
-          accessibleLabel={`Mês e ano${date ? `: ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : ''}`}
-          label={date ? `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : 'Mês e ano'}
-        >
-          <div className="month-picker" role="group" aria-label="Mês e ano">
-            <label>
-              <span className="sr-only">Mês</span>
-              <Select value={date.slice(5, 7)} disabled={!date} onChange={(event) => onOpenMonth(`${date.slice(0, 4)}-${event.target.value}`)}>
-                {MONTH_NAMES.map((name, index) => (
-                  <option key={name} value={String(index + 1).padStart(2, '0')}>{name}</option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              <span className="sr-only">Ano</span>
-              <Input
-                className="month-year"
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                value={yearDraft ?? date.slice(0, 4)}
-                disabled={!date}
-                onChange={(event) => changeYear(event.target.value)}
-                onBlur={() => setYearDraft(null)}
-              />
-            </label>
+      </ToggleGroup>
+      {/* Ao lado da visão: o botão mostra o mês em exibição e abre os campos de mês e ano. */}
+      <MenuButton
+        className="month-menu"
+        accessibleLabel={`Mês e ano${date ? `: ${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : ''}`}
+        label={date ? `${MONTH_NAMES[Number(date.slice(5, 7)) - 1]} ${date.slice(0, 4)}` : 'Mês e ano'}
+      >
+        <div className="month-picker" role="group" aria-label="Mês e ano">
+          <div>
+            <SelectField
+              aria-label="Mês"
+              value={date.slice(5, 7)}
+              disabled={!date}
+              options={MONTH_OPTIONS}
+              onValueChange={(month) => onOpenMonth(`${date.slice(0, 4)}-${month}`)}
+            />
           </div>
-        </MenuButton>
+          <label>
+            <span className="sr-only">Ano</span>
+            <Input
+              className="month-year"
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              value={yearDraft ?? date.slice(0, 4)}
+              disabled={!date}
+              onChange={(event) => changeYear(event.target.value)}
+              onBlur={() => setYearDraft(null)}
+            />
+          </label>
+        </div>
+      </MenuButton>
+      <div className="agenda-bar-end">
         {showFilters ? (
           <MenuButton
             className="filters-menu"
             accessibleLabel={activeFilters > 0 ? `Filtros (${activeFilters} ${activeFilters === 1 ? 'ativo' : 'ativos'})` : undefined}
             label={<>Filtros{activeFilters > 0 && <span className="menu-count" aria-hidden="true">{activeFilters}</span>}</>}
           >
-            <div className="todo-filters" role="group" aria-label="Filtrar tarefas">
+            <ToggleGroup className="todo-filters" aria-label="Filtrar tarefas" value={[filter]} onValueChange={([next]) => { if (next) onChangeFilter(next as TodoFilter); }}>
               {FILTERS.map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  variant="filter"
-                  aria-pressed={filter === option}
-                  onClick={() => onChangeFilter(option)}
-                >
+                <ToggleGroupItem key={option} value={option} variant="outline">
                   {filter === option && (
                     <span className="filter-selected-mark" aria-hidden="true">✓</span>
                   )}
                   {option}
-                </Button>
+                </ToggleGroupItem>
               ))}
+            </ToggleGroup>
+            <div className="priority-filter">
+              <SelectField
+                aria-label="Filtrar importância"
+                value={priorityFilter}
+                options={PRIORITY_FILTER_OPTIONS}
+                onValueChange={(priority) => onChangeFilter(filter, priority as TodoPriority | 'Todas')}
+              />
             </div>
-            <label className="priority-filter">
-              <span className="sr-only">Filtrar importância</span>
-              <Select value={priorityFilter} onChange={(event) => onChangeFilter(filter, event.target.value as TodoPriority | 'Todas')}>
-                <option value="Todas">Importância: todas</option>
-                <option value="alta">Alta</option>
-                <option value="media">Média</option>
-                <option value="baixa">Baixa</option>
-              </Select>
-            </label>
           </MenuButton>
         ) : (
           // Fora de uso, um Filtros invisível e fora do teclado guarda o lugar: o mês não pula quando o de verdade aparece.
@@ -119,6 +119,10 @@ export function AgendaBar({
         )}
         <div className="search-field">
           <label htmlFor={searchId} className="sr-only">Buscar tarefas</label>
+          <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
           <Input
             id={searchId}
             ref={searchRef}

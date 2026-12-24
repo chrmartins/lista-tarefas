@@ -12,12 +12,14 @@ function formatDate(date: string) {
 }
 
 /** Leitura dos detalhes: descrição com links e rodapé com datas, importância e ações. */
-export function TodoDetailsRead({ todo, confirmingDelete, onEdit, onDelete, onCancelDelete }: {
+export function TodoDetailsRead({ todo, confirmingDelete, onEdit, onDelete, onCancelDelete, onAskDelete, deleteRef }: {
   todo: Todo;
   confirmingDelete: boolean;
   onEdit: () => void;
   onDelete: () => Promise<SaveResult>;
   onCancelDelete: () => void;
+  onAskDelete?: () => void;
+  deleteRef?: (element: HTMLButtonElement | null) => void;
 }) {
   const leitura = useModoLeitura();
   return (
@@ -37,13 +39,15 @@ export function TodoDetailsRead({ todo, confirmingDelete, onEdit, onDelete, onCa
           <div><dt>Importância</dt><dd>{PRIORITY_LABEL[todo.priority]}</dd></div>
           <div><dt>Criada em</dt><dd>{new Date(todo.createdAt).toLocaleDateString('pt-BR')}</dd></div>
         </dl>
-        {leitura ? null : confirmingDelete ? (
-          <DeleteConfirm className="todo-footer-confirm" onConfirm={onDelete} onCancel={onCancelDelete} />
-        ) : (
+        {!leitura && (
           <div className="todo-footer-actions">
             <Button variant="ghost" className="todo-edit-button" onClick={onEdit}>Editar</Button>
+            {onAskDelete && (
+              <Button variant="ghost" className="todo-edit-button todo-panel-delete" ref={deleteRef} onClick={onAskDelete}>Excluir</Button>
+            )}
           </div>
         )}
+        {!leitura && confirmingDelete && <DeleteConfirm onConfirm={onDelete} onCancel={onCancelDelete} />}
       </div>
     </>
   );

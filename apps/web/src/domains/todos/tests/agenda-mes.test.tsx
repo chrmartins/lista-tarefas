@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { botaoFiltro, campoAno, campoImportancia, campoMes, render } from '@/test-utils';
+import { botaoFiltro, campoAno, campoImportancia, campoMes, render, escolher } from '@/test-utils';
 import { TodosPanel } from '../todos-panel';
 
 function todo(id: number, title: string, plannedDate: string, options: Partial<Todo> = {}): Todo {
@@ -29,14 +29,17 @@ async function openMonth() {
   await settle();
 }
 
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
 function monthYear() {
-  return `${(campoAno() as HTMLInputElement).value}-${(campoMes() as HTMLSelectElement).value}`;
+  const mes = String(MESES.findIndex((nome) => campoMes().textContent?.includes(nome)) + 1).padStart(2, '0');
+  return `${(campoAno() as HTMLInputElement).value}-${mes}`;
 }
 
 /** Escolhe o mês no select e digita o ano de quatro dígitos, como a pessoa faria. */
 async function pickMonth(value: string) {
   const [year, month] = value.split('-');
-  fireEvent.change(campoMes(), { target: { value: month } });
+  await escolher(campoMes(), MESES[Number(month) - 1]);
   await settle();
   fireEvent.change(campoAno(), { target: { value: year } });
   await settle();
@@ -66,7 +69,9 @@ it('CA-1: o seletor abre Mês em 1999 e 2101 sem ajustar o ano, a partir de Dia,
   await settle();
 
   expect(monthYear()).toBe('2026-03');
-  expect(within(campoMes()).getAllByRole('option').map((option) => option.textContent)).toEqual(['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']);
+  await act(async () => { fireEvent.click(campoMes()); });
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(MESES);
+  await act(async () => { fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' }); });
   await pickMonth('1999-02');
   expect(screen.getByRole('navigation', { name: 'Navegação do mês' })).toHaveTextContent('Fevereiro de 1999');
   expect(fetchMock).toHaveBeenCalledWith('/api/todos?from=1999-02-01&to=1999-02-28', expect.anything());
@@ -123,7 +128,7 @@ it('CA-2: totais e concluídas ignoram filtros e não projetam atrasadas em hoje
   render(<TodosPanel includeOverdue />);
   await settle();
   fireEvent.click(botaoFiltro('Concluídas'));
-  fireEvent.change(campoImportancia(), { target: { value: 'baixa' } });
+  await escolher(campoImportancia(), 'Baixa');
   await openMonth();
 
   const antes = [cell('05/03/2026'), cell('06/03/2026'), cell('02/03/2026'), cell('10/03/2026')].map((item) => item.getAttribute('aria-label'));
@@ -147,7 +152,7 @@ it('CA-3: o indicador de alta pendente deriva de todas as tarefas do dia, com qu
   render(<TodosPanel includeOverdue />);
   await settle();
   fireEvent.click(botaoFiltro('Concluídas'));
-  fireEvent.change(campoImportancia(), { target: { value: 'baixa' } });
+  await escolher(campoImportancia(), 'Baixa');
   await openMonth();
 
   expect(cell('05/03/2026')).toHaveAccessibleName(/com tarefa de alta importância pendente/);
@@ -163,7 +168,7 @@ it('CA-4: selecionar um dia abre Dia nessa data e preserva os filtros', async ()
   render(<TodosPanel includeOverdue />);
   await settle();
   fireEvent.click(botaoFiltro('Pendentes'));
-  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
+  await escolher(campoImportancia(), 'Alta');
   await openMonth();
 
   fireEvent.click(cell('05/03/2026'));
@@ -171,7 +176,7 @@ it('CA-4: selecionar um dia abre Dia nessa data e preserva os filtros', async ()
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time')).toHaveAttribute('datetime', '2026-03-05');
   expect(screen.getByRole('button', { name: /^Dia$/ })).toHaveAttribute('aria-pressed', 'true');
   expect(botaoFiltro('Pendentes')).toHaveAttribute('aria-pressed', 'true');
-  expect(campoImportancia()).toHaveValue('alta');
+  expect(campoImportancia()).toHaveTextContent('Alta');
   const lista = screen.getByRole('list', { name: 'Tarefas' });
   expect(within(lista).getAllByRole('checkbox').map((item) => item.getAttribute('aria-label'))).toEqual(['Alta pendente']);
 });

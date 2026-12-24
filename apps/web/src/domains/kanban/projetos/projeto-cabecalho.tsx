@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { KanbanProject } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { MenuButton } from '@/components/menu-button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useModoLeitura } from '@/domains/conta';
 import { KanbanHeader } from '../quadro/kanban-header';
 import { ExcluirProjeto } from './excluir-projeto';
@@ -15,7 +15,7 @@ import { useProjectActions } from './use-project-actions';
 import { useProjects } from './use-projects';
 
 /**
- * O cabeçalho do projeto aberto: o nome com o ⋯ "Ações do projeto" (Renomear) e a lixeira "Excluir projeto", os dois sempre à
+ * O cabeçalho do projeto aberto: o nome com o lápis "Renomear projeto" e a lixeira "Excluir projeto", os dois sempre à
  * vista (também no toque). Renomear troca o nome por um campo; a lixeira abre o modal de confirmação. Um só aberto por vez. Ao
  * cancelar, o foco volta a quem abriu; depois de excluir vai ao título do projeto que abre (ou da página vazia).
  */
@@ -26,7 +26,7 @@ export function ProjetoCabecalho({ project, children }: { project: KanbanProject
   const { projects } = useProjects();
   const [mode, setMode] = useState<'rename' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Ao fechar, o foco volta a quem abriu: o ⋯ (renomear) ou a lixeira (excluir).
+  // Ao fechar, o foco volta a quem abriu: o lápis (renomear) ou a lixeira (excluir).
   const returnFocus = useRef<string | null>(null);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function ProjetoCabecalho({ project, children }: { project: KanbanProject
   });
 
   function close() {
-    returnFocus.current = mode === 'delete' ? '.project-delete-button' : '.project-actions .menu-button';
+    returnFocus.current = mode === 'delete' ? '.project-delete-button' : '.project-rename-button';
     setMode(null);
   }
 
@@ -61,35 +61,32 @@ export function ProjetoCabecalho({ project, children }: { project: KanbanProject
     router.push(next ? `/kanban/${next.id}` : '/kanban');
   }
 
-  function choose(kind: 'rename', closeMenu: () => void) {
-    closeMenu();
+  function open(kind: 'rename' | 'delete') {
     setError(null);
     setMode(kind);
   }
 
   const menu = (
-    <div className="project-actions">
-      <MenuButton floating label={<span aria-hidden="true">⋯</span>} accessibleLabel="Ações do projeto">
-        {(closeMenu) => (
-          <div className="kanban-menu-items">
-            <Button variant="ghost" className="kanban-menu-item" onClick={() => choose('rename', closeMenu)}>Renomear</Button>
-          </div>
-        )}
-      </MenuButton>
-      <Button
-        variant="destructive"
-        size="icon"
-        className="project-delete-button"
-        aria-label="Excluir projeto"
-        title="Excluir projeto"
-        aria-haspopup="dialog"
-        onClick={() => { setError(null); setMode('delete'); }}
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-          <path d="M4 6h12M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M5.5 6l.7 10a1.5 1.5 0 0 0 1.5 1.4h4.6a1.5 1.5 0 0 0 1.5-1.4l.7-10M8.5 9v5.5M11.5 9v5.5" />
-        </svg>
-      </Button>
-    </div>
+    <TooltipProvider>
+      <div className="project-actions">
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="ghost" size="icon" className="project-rename-button" aria-label="Renomear projeto" onClick={() => open('rename')} />}>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M13 4l3 3-8.5 8.5-3.5.5.5-3.5L13 4zM11.5 5.5l3 3" />
+            </svg>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Renomear projeto</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger render={<Button variant="destructive" size="icon" className="project-delete-button" aria-label="Excluir projeto" aria-haspopup="dialog" onClick={() => open('delete')} />}>
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M4 6h12M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6M5.5 6l.7 10a1.5 1.5 0 0 0 1.5 1.4h4.6a1.5 1.5 0 0 0 1.5-1.4l.7-10M8.5 9v5.5M11.5 9v5.5" />
+            </svg>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Excluir projeto</TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
   );
 
   return (
@@ -100,7 +97,7 @@ export function ProjetoCabecalho({ project, children }: { project: KanbanProject
       below={(
         <>
           {mode === 'delete' && <ExcluirProjeto name={project.name} laneCount={project.laneCount} cardCount={project.cardCount} onConfirm={() => void confirmDelete()} onCancel={close} />}
-          {error && <Alert as="p" role="alert" className="kanban-alert kanban-card-error">{error}</Alert>}
+          {error && <Alert role="alert" className="kanban-alert kanban-card-error">{error}</Alert>}
         </>
       )}
     >

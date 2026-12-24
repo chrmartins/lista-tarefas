@@ -33,8 +33,11 @@ function abrirMenu(texto: string) {
 }
 
 function escolher(texto: string, item: string) {
-  fireEvent.click(within(abrirMenu(texto)).getByRole('button', { name: item }));
+  fireEvent.click(within(abrirMenu(texto)).getByRole('menuitem', { name: item }));
 }
+
+/** Os itens do menu aberto, na ordem: ações e opções marcáveis. */
+const itens = (menu: HTMLElement) => Array.from(menu.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
 
 const tres = () => [nota(1, 'A'), nota(2, 'B'), nota(3, 'C')];
 
@@ -57,28 +60,28 @@ it('CA-2: na grade, arrastar o recado com o mouse ou com o dedo não o tira do l
 it('CA-4: na grade, o ⋯ tem "Mover para o início", "Subir", "Descer", as cores e "Excluir", sem "Mover para frente" nem "Tamanho"; as pontas ficam desabilitadas, não escondidas', async () => {
   await abrir(tres());
   const meio = abrirMenu('B');
-  expect(nomes(within(meio).getAllByRole('button'))).toEqual([
+  expect(nomes(itens(meio))).toEqual([
     'Mover para o início', 'Subir', 'Descer', 'Cor Amarelo', 'Cor Rosa', 'Cor Menta', 'Cor Céu', 'Cor Pêssego', 'Excluir',
   ]);
-  expect(within(meio).getAllByRole('button').every((botao) => !botao.hasAttribute('disabled'))).toBe(true);
+  expect(itens(meio).every((botao) => !botao.hasAttribute('data-disabled'))).toBe(true);
   fireEvent.keyDown(mais('B'), { key: 'Escape' });
 
   const primeiro = abrirMenu('A');
-  expect(within(primeiro).getByRole('button', { name: 'Mover para o início' })).toBeDisabled();
-  expect(within(primeiro).getByRole('button', { name: 'Subir' })).toBeDisabled();
-  expect(within(primeiro).getByRole('button', { name: 'Descer' })).toBeEnabled();
+  expect(within(primeiro).getByRole('menuitem', { name: 'Mover para o início' })).toHaveAttribute('aria-disabled', 'true');
+  expect(within(primeiro).getByRole('menuitem', { name: 'Subir' })).toHaveAttribute('aria-disabled', 'true');
+  expect(within(primeiro).getByRole('menuitem', { name: 'Descer' })).not.toHaveAttribute('aria-disabled', 'true');
   fireEvent.keyDown(mais('A'), { key: 'Escape' });
 
   const ultimo = abrirMenu('C');
-  expect(within(ultimo).getByRole('button', { name: 'Mover para o início' })).toBeEnabled();
-  expect(within(ultimo).getByRole('button', { name: 'Subir' })).toBeEnabled();
-  expect(within(ultimo).getByRole('button', { name: 'Descer' })).toBeDisabled();
+  expect(within(ultimo).getByRole('menuitem', { name: 'Mover para o início' })).not.toHaveAttribute('aria-disabled', 'true');
+  expect(within(ultimo).getByRole('menuitem', { name: 'Subir' })).not.toHaveAttribute('aria-disabled', 'true');
+  expect(within(ultimo).getByRole('menuitem', { name: 'Descer' })).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('CA-4: na grade, a ordem segue `position`, não a ordem em que a lista chegou', async () => {
   await abrir([nota(1, 'A', 'amarelo', { position: 2 }), nota(2, 'B', 'amarelo', { position: 0 }), nota(3, 'C', 'amarelo', { position: 1 })]);
   expect(ordem()).toEqual(['B', 'C', 'A']);
-  expect(within(abrirMenu('B')).getByRole('button', { name: 'Subir' })).toBeDisabled();
+  expect(within(abrirMenu('B')).getByRole('menuitem', { name: 'Subir' })).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('CA-5: "Subir", "Descer" e "Mover para o início" mudam a ordem antes da resposta, mandam o move com a posição nova, deixam o foco no ⋯ e anunciam', async () => {
@@ -101,7 +104,7 @@ it('CA-5: "Subir", "Descer" e "Mover para o início" mudam a ordem antes da resp
   escolher('A', 'Descer');
   await waitFor(() => expect(ordem()).toEqual(['C', 'A', 'B']));
   await waitFor(() => expect(api.writes.at(-1)).toEqual({ method: 'POST', url: '/api/notes/1/move', body: { position: 1 } }));
-  expect(mais('A')).toHaveFocus();
+  await waitFor(() => expect(mais('A')).toHaveFocus());
   expect(anuncio()).toBe('Recado movido para baixo');
 
   escolher('B', 'Mover para o início');

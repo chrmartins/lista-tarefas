@@ -60,8 +60,8 @@ function Lanes({ boardId, project, board, createLane }: { boardId: number; proje
       <NewLaneForm open={laneOpen} onOpenChange={setLaneOpen} onCreate={createLane} />
       <p role="status" className="sr-only">{announcement || flow.announcement}</p>
       <p aria-live="polite" className="sr-only">{laneFlow.announcement}</p>
-      {flow.error && <Alert as="p" role="alert" className="kanban-alert kanban-card-error">{flow.error}</Alert>}
-      {laneFlow.error && <Alert as="p" role="alert" className="kanban-alert kanban-card-error">{laneFlow.error}</Alert>}
+      {flow.error && <Alert role="alert" className="kanban-alert kanban-card-error">{flow.error}</Alert>}
+      {laneFlow.error && <Alert role="alert" className="kanban-alert kanban-card-error">{laneFlow.error}</Alert>}
       <div className="kanban-board" data-card-dragging={drag ? 'true' : undefined}>
         {board.lanes.map((lane) => <Lane key={lane.id} lane={lane} lanes={board.lanes} flow={laneFlow} drag={drag} locked={flow.open !== null} onCardPointerDown={onPointerDown} onOpenCard={flow.openEdit} onMoveCard={flow.move} />)}
       </div>

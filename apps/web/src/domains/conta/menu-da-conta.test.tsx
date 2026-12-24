@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 const abrirMenu = async (nome = 'Ana Souza') => fireEvent.click(await screen.findByRole('button', { name: nome }));
-const itemSair = () => screen.getByRole('button', { name: 'Sair' });
+const itemSair = () => screen.getByRole('menuitem', { name: 'Sair' });
 const clicarSair = () => act(async () => { fireEvent.click(itemSair()); });
 const saidas = () => fetchMock.mock.calls.filter(([url]) => url === '/api/auth/sair');
 
@@ -51,7 +51,7 @@ describe('menu da conta', () => {
     await abrirMenu();
     expect(screen.getByText(texto, { exact: true })).toBeInTheDocument();
     expect(screen.getAllByText(/[Gg]rátis/)).toHaveLength(1);
-    expect(itemSair()).toBeEnabled();
+    expect(itemSair()).not.toHaveAttribute('aria-disabled');
   });
 
   it('CA-9: "Sair" encerra a sessão no servidor e troca a página por /entrar', async () => {
@@ -75,7 +75,7 @@ describe('menu da conta', () => {
     render(<MenuDaConta />);
     await abrirMenu();
     await clicarSair();
-    expect(itemSair()).toBeDisabled();
+    expect(itemSair()).toHaveAttribute('aria-disabled', 'true');
     await clicarSair();
     expect(saidas()).toHaveLength(1);
     expect(substituir).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe('menu da conta', () => {
     await abrirMenu();
     await clicarSair();
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível sair. Tente novamente.');
-    expect(itemSair()).toBeEnabled();
+    expect(itemSair()).not.toHaveAttribute('aria-disabled');
     expect(substituir).not.toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe('menu da conta', () => {
     render(<MenuDaConta />);
     await act(async () => {});
     await abrirMenu('Conta');
-    expect(itemSair()).toBeEnabled();
+    expect(itemSair()).not.toHaveAttribute('aria-disabled');
     expect(screen.queryByText(/[Gg]rátis/)).not.toBeInTheDocument();
     expect(substituir).not.toHaveBeenCalled();
   });
@@ -125,9 +125,9 @@ describe('menu da conta', () => {
     comConta({ isento: true, situacao: 'gratis' });
     render(<MenuDaConta />);
     await abrirMenu();
-    expect(itemSair()).toBeEnabled();
+    expect(itemSair()).not.toHaveAttribute('aria-disabled');
     expect(screen.queryByText(/[Gg]rátis|Assinatura|Pagamento/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Assinar|Gerenciar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Assinar|Gerenciar/ })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -136,16 +136,16 @@ describe('menu da conta', () => {
     comConta({ situacao, assinaturaAte: situacao === 'gratis' ? null : '2027-01-15T15:00:00.000Z' });
     render(<MenuDaConta />);
     await abrirMenu();
-    expect(screen.queryByRole('button', { name: 'Assinar por R$ 9,90/mês' }) !== null).toBe(aparece);
+    expect(screen.queryByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' }) !== null).toBe(aparece);
     // E o contrário: quem já tem assinatura gerencia, quem não tem não vê "Gerenciar".
-    expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' }) !== null).toBe(!aparece);
+    expect(screen.queryByRole('menuitem', { name: 'Gerenciar assinatura' }) !== null).toBe(!aparece);
   });
 
   it('CA-3: "Assinar" pede o checkout e leva a página à URL recebida', async () => {
     pedido.mockImplementation(() => Promise.resolve(Response.json({ url: 'https://checkout.stripe.test/c?x=1' })));
     render(<MenuDaConta />);
     await abrirMenu();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Assinar por R$ 9,90/mês' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' })); });
     expect(pedido).toHaveBeenCalledWith('/api/assinatura/checkout');
     expect(navegar).toHaveBeenCalledWith('https://checkout.stripe.test/c?x=1');
   });
@@ -155,7 +155,7 @@ describe('menu da conta', () => {
     pedido.mockImplementation(() => Promise.resolve(Response.json({ url: 'https://portal.stripe.test/p?x=1' })));
     render(<MenuDaConta />);
     await abrirMenu();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Gerenciar assinatura' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Gerenciar assinatura' })); });
     expect(pedido).toHaveBeenCalledWith('/api/assinatura/portal');
     expect(navegar).toHaveBeenCalledWith('https://portal.stripe.test/p?x=1');
   });
@@ -164,11 +164,11 @@ describe('menu da conta', () => {
     pedido.mockImplementation(() => new Promise(() => {}));
     render(<MenuDaConta />);
     await abrirMenu();
-    const botao = screen.getByRole('button', { name: 'Assinar por R$ 9,90/mês' });
+    const botao = screen.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' });
     await act(async () => { fireEvent.click(botao); });
     await act(async () => { fireEvent.click(botao); });
     expect(pedido).toHaveBeenCalledTimes(1);
-    expect(botao).toBeDisabled();
+    expect(botao).toHaveAttribute('aria-disabled', 'true');
   });
 
   it.each([
@@ -178,9 +178,9 @@ describe('menu da conta', () => {
     pedido.mockImplementation(resposta);
     render(<MenuDaConta />);
     await abrirMenu();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Assinar por R$ 9,90/mês' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' })); });
     expect(screen.getByRole('alert')).toHaveTextContent(mensagem);
-    expect(screen.getByRole('button', { name: 'Assinar por R$ 9,90/mês' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' })).not.toHaveAttribute('aria-disabled');
     expect(navegar).not.toHaveBeenCalled();
   });
 
@@ -190,9 +190,9 @@ describe('menu da conta', () => {
     await abrirMenu();
     expect(eu).toHaveBeenCalledTimes(1);
     comConta({ situacao: 'ativa', assinaturaAte: '2027-01-15T15:00:00.000Z' });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Assinar por R$ 9,90/mês' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' })); });
     expect(eu).toHaveBeenCalledTimes(2);
     expect(await screen.findByText('Assinatura ativa · renova em 15/01')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Assinar por R$ 9,90/mês' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Assinar por R$ 9,90/mês' })).not.toBeInTheDocument();
   });
 });

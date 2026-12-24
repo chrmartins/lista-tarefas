@@ -27,7 +27,7 @@ function servidor(board: Quadro, extra?: (method: string, url: string, body: Rec
 
 const cartaoDe = (titulo: string) => screen.getByText(titulo, { selector: '.kanban-card-title' }).closest('li')!;
 const menuDe = (titulo: string) => within(cartaoDe(titulo)).getByRole('button', { name: 'Ações do cartão' });
-const item = (nome: string) => screen.getByRole('button', { name: nome });
+const item = (nome: string) => screen.getByRole('menuitem', { name: nome });
 async function abrirMenu(titulo: string) {
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDe(titulo));
@@ -60,24 +60,24 @@ it('CA-2: "Subir" e "Descer" trocam o cartão com o vizinho e enviam a posição
   await waitFor(() => expect(writes(api).at(-1)).toEqual({ method: 'POST', url: '/api/kanban/cards/2/move', body: { laneId: 1, position: 0 } }));
   // Primeiro da raia: Subir desabilitado.
   await abrirMenu('Segundo');
-  expect(item('Subir')).toBeDisabled();
-  expect(item('Descer')).toBeEnabled();
+  expect(item('Subir')).toHaveAttribute('aria-disabled', 'true');
+  expect(item('Descer')).not.toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(item('Descer'));
   await waitFor(() => expect(titulosDa('A fazer')).toEqual(['Primeiro', 'Segundo', 'Quinto']));
   await waitFor(() => expect(writes(api).at(-1)).toEqual({ method: 'POST', url: '/api/kanban/cards/2/move', body: { laneId: 1, position: 1 } }));
   // Último da raia: Descer desabilitado.
   await abrirMenu('Quinto');
-  expect(item('Descer')).toBeDisabled();
-  expect(item('Subir')).toBeEnabled();
+  expect(item('Descer')).toHaveAttribute('aria-disabled', 'true');
+  expect(item('Subir')).not.toHaveAttribute('aria-disabled', 'true');
 });
 
 it('CA-3: o menu não lista a raia atual em "Mover para"', async () => {
   servidor(quadro());
   render(<KanbanBoard boardId={1} />);
   await abrirMenu('Primeiro');
-  expect(item('Mover para Fazendo')).toBeVisible();
-  expect(item('Mover para Feito')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'Mover para A fazer' })).toBeNull();
+  expect(item('Mover para Fazendo')).toBeInTheDocument();
+  expect(item('Mover para Feito')).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: 'Mover para A fazer' })).toBeNull();
 });
 
 it('CA-3: com uma raia só, o menu não oferece "Mover para"', async () => {
@@ -85,8 +85,8 @@ it('CA-3: com uma raia só, o menu não oferece "Mover para"', async () => {
   render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'Única' });
   fireEvent.click(menuDe('Sozinho'));
-  expect(item('Subir')).toBeVisible();
-  expect(screen.queryByRole('button', { name: /^Mover para/ })).toBeNull();
+  expect(item('Subir')).toBeInTheDocument();
+  expect(screen.queryByRole('menuitem', { name: /^Mover para/ })).toBeNull();
 });
 
 it('CA-4: depois de mover para outra raia o foco está no ⋯ do cartão movido e o status diz o destino', async () => {

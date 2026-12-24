@@ -13,7 +13,7 @@ export function ProjetoVazio() {
     <div className="empty-state">
       <p>Crie seu primeiro projeto</p>
       <span>Cada projeto tem o próprio quadro.</span>
-      <Button className="kanban-empty-action" disabled={leitura} onClick={pedirNovoProjeto}>Novo projeto</Button>
+      <Button className="add-button kanban-empty-action" disabled={leitura} onClick={pedirNovoProjeto}>Novo projeto</Button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from '@/test-utils';
 import { MuralBoard } from '..';
@@ -21,13 +21,11 @@ it('CA-7: o ⋯ "Ações do recado" vem logo depois do texto, abre o painel com 
   fireEvent.click(mais);
   expect(mais).toHaveAttribute('aria-expanded', 'true');
   const painel = document.getElementById(mais.getAttribute('aria-controls')!)!;
-  expect(artigo).toContainElement(painel);
   expect(within(painel).getByText('Mudar cor')).toBeInTheDocument();
-  // O painel vem logo depois do ⋯ no HTML: o Tab entra nele na ordem visual, cores e depois Excluir.
-  expect(mais.nextElementSibling).toBe(painel);
-  const focaveis = within(painel).getAllByRole('button');
+  // Os itens na ordem em que as setas passam por eles.
+  const focaveis = Array.from(painel.querySelectorAll<HTMLElement>('[role^="menuitem"]'));
   expect(focaveis.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Mover para frente', 'Pequeno', 'Médio', 'Grande', 'Cor Amarelo', 'Cor Rosa', 'Cor Menta', 'Cor Céu', 'Cor Pêssego', 'Excluir']);
-  expect(focaveis.every((b) => !b.hasAttribute('tabindex') && !b.hasAttribute('disabled'))).toBe(true);
+  expect(focaveis.every((b) => !b.hasAttribute('data-disabled'))).toBe(true);
   expect(within(painel).getByRole('group', { name: 'Mudar cor' })).toBeInTheDocument();
   // Com o menu aberto, o recado sobe por cima dos outros.
   expect(Number(artigo.style.zIndex)).toBeGreaterThan(Number(recado('Outro').style.zIndex));
@@ -36,7 +34,7 @@ it('CA-7: o ⋯ "Ações do recado" vem logo depois do texto, abre o painel com 
   fireEvent.keyDown(focaveis[2]!, { key: 'Escape' });
   expect(mais).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByText('Mudar cor')).not.toBeInTheDocument();
-  expect(mais).toHaveFocus();
+  await waitFor(() => expect(mais).toHaveFocus());
   expect(artigo.style.zIndex).toBe('1');
 });
 

@@ -111,7 +111,7 @@ it('CA-6: "Mover para frente" põe o recado acima de todos, manda PATCH { front:
   const api = await abrir();
   expect(Number(caixa('Ligar').z)).toBeLessThan(Number(caixa('Outro').z));
   fireEvent.click(mais('Ligar'));
-  fireEvent.click(within(recado('Ligar')).getByRole('button', { name: 'Mover para frente' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Mover para frente' }));
   await esvaziar();
   expect(mais('Ligar')).toHaveAttribute('aria-expanded', 'false');
   expect(mais('Ligar')).toHaveFocus();
@@ -123,24 +123,24 @@ it('CA-6: "Mover para frente" põe o recado acima de todos, manda PATCH { front:
 it('CA-7: "Tamanho" marca o atual; escolher "Grande" aplica 20x18, manda o PATCH, devolve o foco ao ⋯ e anuncia', async () => {
   const api = await abrir();
   fireEvent.click(mais('Ligar'));
-  const tamanhos = within(recado('Ligar')).getByRole('group', { name: 'Tamanho' });
-  expect(within(tamanhos).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([
+  const tamanhos = screen.getByRole('group', { name: 'Tamanho' });
+  expect(within(tamanhos).getAllByRole('menuitemradio').map((b) => [b.textContent, b.getAttribute('aria-checked')])).toEqual([
     ['Pequeno', 'false'], ['Médio', 'true'], ['Grande', 'false'],
   ]);
-  fireEvent.click(within(tamanhos).getByRole('button', { name: 'Grande' }));
+  fireEvent.click(within(tamanhos).getByRole('menuitemradio', { name: 'Grande' }));
   await esvaziar();
   expect(caixa('Ligar')).toMatchObject({ x: '2rem', w: '20rem', h: '18rem' });
   expect(mais('Ligar')).toHaveFocus();
   expect(api.writes).toEqual([{ method: 'PATCH', url: '/api/notes/1', body: { width: 20, height: 18 } }]);
   expect(anuncio()).toBe('Recado grande, com 20 por 18');
   fireEvent.click(mais('Ligar'));
-  expect(within(recado('Ligar')).getByRole('button', { name: 'Grande' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('menuitemradio', { name: 'Grande' })).toHaveAttribute('aria-checked', 'true');
 });
 
 it('CA-7: "Grande" num recado perto da borda direita recua para a esquerda e o PATCH leva o x', async () => {
   const api = await abrir({ x: 36 });
   fireEvent.click(mais('Ligar'));
-  fireEvent.click(within(recado('Ligar')).getByRole('button', { name: 'Grande' }));
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Grande' }));
   await esvaziar();
   // Mural de 50rem: 20 de largura cabem a partir de 30.
   expect(caixa('Ligar')).toMatchObject({ x: '30rem', w: '20rem', h: '18rem' });

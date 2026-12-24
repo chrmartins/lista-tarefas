@@ -24,7 +24,7 @@ test.describe('Jornada: mural', () => {
     await test.step('abre as Tarefas e vai ao Mural pelo menu lateral, sem recarregar', async () => {
       await page.goto('/tarefas');
       await expect(page.getByText('API: ok')).toBeAttached();
-      await expect(menu.getByRole('link', { name: /^(Tarefas|Kanban|Mural)$/ })).toHaveText(['Tarefas', 'Mural', 'Kanban']);
+      await expect(menu.locator('.app-nav-link')).toHaveText(['Tarefas', 'Mural', 'Kanban']);
       await page.evaluate(() => { (window as unknown as { marcador: string }).marcador = 'vivo'; });
       await mural.click();
       await expect(page).toHaveURL(/\/mural$/);
@@ -32,7 +32,7 @@ test.describe('Jornada: mural', () => {
       await expect(page.getByText('Arraste os recados para organizar; clique para editar.')).toBeVisible();
       await expect(mural).toHaveAttribute('aria-current', 'page');
       await expect(menu.getByRole('link', { name: 'Tarefas' })).not.toHaveAttribute('aria-current');
-      await expect(menu.getByRole('link', { name: 'Kanban' })).not.toHaveAttribute('aria-current');
+      await expect(menu.getByRole('button', { name: 'Kanban' })).not.toHaveAttribute('aria-current');
       expect(await page.evaluate(() => (window as unknown as { marcador?: string }).marcador)).toBe('vivo');
     });
 
@@ -96,7 +96,7 @@ test.describe('Jornada: mural', () => {
       await expect(page.getByRole('article', { name: editado })).toHaveAttribute('data-color', 'ceu');
     });
 
-    await test.step('CA-7: abre o ⋯ pelo teclado, o Tab percorre "Mover para frente", os tamanhos, as cores e "Excluir", e Esc fecha com o foco no ⋯', async () => {
+    await test.step('CA-7: abre o ⋯ pelo teclado, as setas percorrem "Mover para frente", os tamanhos, as cores e "Excluir", e Esc fecha com o foco no ⋯', async () => {
       const artigo = page.getByRole('article', { name: editado });
       const mais = artigo.getByRole('button', { name: 'Ações do recado' });
       await artigo.getByRole('button', { name: editado, exact: true }).focus();
@@ -104,9 +104,10 @@ test.describe('Jornada: mural', () => {
       await expect(mais).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(mais).toHaveAttribute('aria-expanded', 'true');
-      for (const nome of ['Mover para frente', 'Pequeno', 'Médio', 'Grande', 'Cor Amarelo', 'Cor Rosa', 'Cor Menta', 'Cor Céu', 'Cor Pêssego', 'Excluir']) {
-        await page.keyboard.press('Tab');
-        await expect(artigo.getByRole('button', { name: nome, exact: true })).toBeFocused();
+      // No DropdownMenu o foco entra no primeiro item e as setas andam entre eles.
+      for (const [indice, nome] of ['Mover para frente', 'Pequeno', 'Médio', 'Grande', 'Cor Amarelo', 'Cor Rosa', 'Cor Menta', 'Cor Céu', 'Cor Pêssego', 'Excluir'].entries()) {
+        if (indice > 0) await page.keyboard.press('ArrowDown');
+        await expect(page.locator('[role^="menuitem"]:focus')).toHaveAccessibleName(nome);
       }
       await page.keyboard.press('Escape');
       await expect(mais).toHaveAttribute('aria-expanded', 'false');
@@ -121,7 +122,7 @@ test.describe('Jornada: mural', () => {
       const artigo = page.getByRole('article', { name: editado });
       await artigo.getByRole('button', { name: 'Ações do recado' }).click();
       const excluiu = salvou('DELETE');
-      await artigo.getByRole('button', { name: 'Excluir' }).click();
+      await page.getByRole('menuitem', { name: 'Excluir' }).click();
       await expect(artigo).toHaveCount(0);
       await excluiu;
       await expect(aviso).toBeVisible();
@@ -138,7 +139,7 @@ test.describe('Jornada: mural', () => {
       const artigo = page.getByRole('article', { name: editado });
       await artigo.getByRole('button', { name: 'Ações do recado' }).click();
       const excluiu = salvou('DELETE');
-      await artigo.getByRole('button', { name: 'Excluir' }).click();
+      await page.getByRole('menuitem', { name: 'Excluir' }).click();
       await excluiu;
       await expect(aviso).toBeVisible();
       await page.mouse.move(5, 5);
@@ -215,10 +216,10 @@ test.describe('Jornada: mural', () => {
       await expect(page.getByRole('status').filter({ hasText: 'Recado com 20 por 17' })).toBeAttached();
       const mais = primeiro.getByRole('button', { name: 'Ações do recado' });
       await mais.click();
-      const tamanhos = primeiro.getByRole('group', { name: 'Tamanho' });
-      await expect(tamanhos.getByRole('button', { name: 'Médio' })).toHaveAttribute('aria-pressed', 'false');
+      const tamanhos = page.getByRole('group', { name: 'Tamanho' });
+      await expect(tamanhos.getByRole('menuitemradio', { name: 'Médio' })).toHaveAttribute('aria-checked', 'false');
       const tamanho = salvou('PATCH');
-      await tamanhos.getByRole('button', { name: 'Pequeno' }).click();
+      await tamanhos.getByRole('menuitemradio', { name: 'Pequeno' }).click();
       expect((await tamanho).request().postDataJSON()).toEqual({ width: 11, height: 11 });
       await expect(mais).toBeFocused();
       await page.reload();
@@ -254,7 +255,7 @@ test.describe('Jornada: mural', () => {
       await mais.scrollIntoViewIfNeeded();
       await mais.click();
       const subiu = moveu();
-      await artigo.getByRole('button', { name: 'Subir' }).click();
+      await page.getByRole('menuitem', { name: 'Subir' }).click();
       expect((await subiu).request().postDataJSON()).toEqual({ position: antes - 1 });
       expect((await ordem()).indexOf(alvo)).toBe(antes - 1);
       await expect(mais).toBeFocused();
@@ -262,14 +263,14 @@ test.describe('Jornada: mural', () => {
 
       await mais.click();
       const desceu = moveu();
-      await artigo.getByRole('button', { name: 'Descer' }).click();
+      await page.getByRole('menuitem', { name: 'Descer' }).click();
       expect((await desceu).request().postDataJSON()).toEqual({ position: antes });
       expect((await ordem()).indexOf(alvo)).toBe(antes);
       await expect(mais).toBeFocused();
 
       await mais.click();
       const inicio = moveu();
-      await artigo.getByRole('button', { name: 'Mover para o início' }).click();
+      await page.getByRole('menuitem', { name: 'Mover para o início' }).click();
       expect((await inicio).request().postDataJSON()).toEqual({ position: 0 });
       await expect(mais).toBeFocused();
       await page.reload();

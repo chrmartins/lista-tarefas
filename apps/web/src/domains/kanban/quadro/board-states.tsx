@@ -24,7 +24,7 @@ export function BoardError({ message, onRetry, name }: { message: string; onRetr
       <KanbanHeader name={name} />
       <Alert role="alert" className="load-error kanban-error">
         <p>{message}</p>
-        <Button variant="filter" onClick={onRetry}>Tentar de novo</Button>
+        <Button variant="outline" onClick={onRetry}>Tentar de novo</Button>
       </Alert>
     </>
   );

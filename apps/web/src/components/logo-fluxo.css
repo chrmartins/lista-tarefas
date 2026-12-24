@@ -1,0 +1,26 @@
+@reference "tailwindcss/theme.css";
+
+/* Marca: ícone de 28 x 24 px e o nome em 19 px. */
+.logo-fluxo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink);
+  font-size: 1.484375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 24px;
+}
+
+.logo-fluxo svg {
+  width: 28px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.logo-fluxo .logo-fluxo-acento {
+  stroke: var(--color-brand-accent);
+}
