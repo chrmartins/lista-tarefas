@@ -15,12 +15,16 @@ type Esquema<T> = {
  * Envio dos formulários de conta: valida com o mesmo esquema do servidor, leva o foco ao primeiro
  * campo recusado, faz um pedido só por vez e, se der certo, abre a página pedida (`?volta=`).
  */
-export function useEnvio<T extends FieldValues>({ form, esquema, enviar, campoDoConflito }: {
+export function useEnvio<T extends FieldValues>({ form, esquema, enviar, campoDoConflito, aoConcluir, destino }: {
   form: UseFormReturn<T>;
   esquema: Esquema<T>;
   enviar: (input: T) => Promise<void>;
   /** O campo que recebe a recusa 409 (e-mail já usado); sem ele, toda recusa é do formulário. */
   campoDoConflito?: Path<T>;
+  /** O que fazer quando o envio dá certo, no lugar de abrir a página pedida (`?volta=`). */
+  aoConcluir?: () => void;
+  /** Para onde ir quando dá certo, no lugar do `?volta=`. */
+  destino?: string;
 }) {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -58,8 +62,15 @@ export function useEnvio<T extends FieldValues>({ form, esquema, enviar, campoDo
     setEnviando(true);
     try {
       await enviar(parsed.data);
+      if (aoConcluir) {
+        // Fica na mesma página: a trava solta, e quem chamou decide o que mostrar.
+        trava.current = false;
+        setEnviando(false);
+        aoConcluir();
+        return;
+      }
       // Sem soltar a trava: a página já está saindo.
-      navegar(destinoSeguro(new URLSearchParams(window.location.search).get('volta')));
+      navegar(destino ?? destinoSeguro(new URLSearchParams(window.location.search).get('volta')));
     } catch (error) {
       trava.current = false;
       setEnviando(false);

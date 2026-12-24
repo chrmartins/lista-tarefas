@@ -15,6 +15,7 @@ export const SHORT_PASSWORD_MESSAGE = 'A senha precisa ter pelo menos 8 caracter
 export const LONG_PASSWORD_MESSAGE = 'A senha pode ter no máximo 128 caracteres';
 export const MISSING_PASSWORD_MESSAGE = 'Informe sua senha';
 export const EMAIL_TAKEN_MESSAGE = 'Já existe uma conta com esse e-mail';
+export const INVALID_RESET_LINK_MESSAGE = 'Este link não vale mais. Peça um novo.';
 export const WRONG_CREDENTIALS_MESSAGE = 'E-mail ou senha incorretos';
 export const TOO_MANY_ATTEMPTS_MESSAGE = 'Muitas tentativas. Tente de novo em alguns minutos.';
 export const NO_SESSION_MESSAGE = 'Entre na sua conta para continuar';
@@ -54,8 +55,26 @@ export const entrarSchema = z.object({
     .max(MAX_PASSWORD_LENGTH, LONG_PASSWORD_MESSAGE),
 }, { error: INVALID_EMAIL_MESSAGE });
 
+export const MAX_RESET_TOKEN_LENGTH = 200;
+
+export const esqueciSenhaSchema = z.object({
+  email: emailSchema,
+}, { error: INVALID_EMAIL_MESSAGE });
+
+/** O token primeiro: sem ele a mensagem é a do link, não a da senha. */
+export const redefinirSenhaSchema = z.object({
+  token: z.string({ error: INVALID_RESET_LINK_MESSAGE })
+    .min(1, INVALID_RESET_LINK_MESSAGE)
+    .max(MAX_RESET_TOKEN_LENGTH, INVALID_RESET_LINK_MESSAGE),
+  senha: z.string({ error: SHORT_PASSWORD_MESSAGE })
+    .min(MIN_PASSWORD_LENGTH, SHORT_PASSWORD_MESSAGE)
+    .max(MAX_PASSWORD_LENGTH, LONG_PASSWORD_MESSAGE),
+}, { error: INVALID_RESET_LINK_MESSAGE });
+
 export type CadastroInput = z.infer<typeof cadastroSchema>;
 export type EntrarInput = z.infer<typeof entrarSchema>;
+export type EsqueciSenhaInput = z.infer<typeof esqueciSenhaSchema>;
+export type RedefinirSenhaInput = z.infer<typeof redefinirSenhaSchema>;
 
 /** Resposta de cadastro, entrar e eu. */
 export const contaSchema = z.object({

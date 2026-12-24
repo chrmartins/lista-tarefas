@@ -26,12 +26,24 @@ describe('proxy', () => {
   it('CA-1: sem cookie, as telas de conta abrem', () => {
     expect(destino('/entrar')).toBeNull();
     expect(destino('/cadastro')).toBeNull();
+    expect(destino('/esqueci-senha')).toBeNull();
+    expect(destino('/redefinir-senha?token=abc')).toBeNull();
+  });
+
+  it('CA-6: com cookie, /esqueci-senha e /redefinir-senha vão para /tarefas', () => {
+    expect(destino('/esqueci-senha', 'fluxo_sessao=abc')).toBe('/tarefas');
+    expect(destino('/redefinir-senha', 'fluxo_sessao=abc')).toBe('/tarefas');
   });
 
   it('CA-4: com cookie, /entrar e /cadastro vão para /tarefas e o app abre', () => {
     expect(destino('/entrar?volta=%2Fmural', 'fluxo_sessao=abc')).toBe('/tarefas');
     expect(destino('/cadastro', 'fluxo_sessao=abc')).toBe('/tarefas');
     expect(destino('/mural', 'fluxo_sessao=abc')).toBeNull();
+  });
+
+  it('CA-7: com cookie, /redefinir-senha com token vai para /tarefas; sem cookie abre', () => {
+    expect(destino('/redefinir-senha?token=abc', 'fluxo_sessao=abc')).toBe('/tarefas');
+    expect(destino('/redefinir-senha?token=abc')).toBeNull();
   });
 
   it('CA-1: a API e os estáticos ficam fora do matcher', () => {

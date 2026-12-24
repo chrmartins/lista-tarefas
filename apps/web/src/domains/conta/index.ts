@@ -1,6 +1,8 @@
 import './conta.css';
 export { CadastroForm } from './cadastro-form';
 export { EntrarForm } from './entrar-form';
+export { EsqueciSenhaForm } from './esqueci-senha-form';
+export { RedefinirSenhaForm } from './redefinir-senha-form';
 export { MenuDaConta } from './menu-da-conta';
 export { AvisoDePagamento } from './aviso-de-pagamento';
 export { VoltaDaAssinatura } from './volta-da-assinatura';

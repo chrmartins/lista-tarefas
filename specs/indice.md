@@ -24,3 +24,4 @@
 | TESTE-21 | Assinatura de R$ 9,90/mês com Stripe (checkout, portal e webhook) e modo leitura quando o grátis acaba: a API barra escritas com 402, e o web mostra o aviso e trava os controles | migracao, endpoint, contrato, integracao-externa, componente, tela-nova, jornada-e2e |
 | TESTE-22 | Limpar concluídas: botão que apaga de uma vez as tarefas concluídas à vista, com confirmação e aviso; trava no modo leitura | contrato, endpoint, componente, estilo-visual, jornada-e2e |
 | TESTE-23 | Envio de e-mail pela API com o Resend (SDK, gateway trocável, sem efeito quando não configurado) | endpoint, integracao-externa, config |
+| TESTE-24 | Recuperação de senha por e-mail: link de 1 hora e uso único, telas /esqueci-senha e /redefinir-senha | endpoint, migracao, componente, integracao-externa |

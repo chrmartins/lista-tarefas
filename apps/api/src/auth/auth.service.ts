@@ -1,13 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
 import {
-  cadastroSchema, entrarSchema, normalizeEmail,
-  EMAIL_TAKEN_MESSAGE, MAX_EMAIL_LENGTH, WRONG_CREDENTIALS_MESSAGE,
+  cadastroSchema, entrarSchema, esqueciSenhaSchema, normalizeEmail, redefinirSenhaSchema,
+  EMAIL_TAKEN_MESSAGE, INVALID_RESET_LINK_MESSAGE, MAX_EMAIL_LENGTH, WRONG_CREDENTIALS_MESSAGE,
   type Conta,
 } from '@lista-tarefas/contracts';
 import { situacaoDe } from '../assinatura/situacao.js';
 import type { Prisma, User } from '../generated/prisma/client.js';
+import { EmailGateway } from '../email/email.gateway.js';
+import { emailDeRedefinicao } from '../email/redefinicao.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SESSION_DURATION_MS } from './cookie.js';
 import { ehPrimeiraConta, herdarDadosSemDono } from './heranca.js';
@@ -17,6 +19,9 @@ import { Limitador } from './limitador.js';
 const ARGON2_OPTIONS = { memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const SIGNUP_WINDOW_MS = 60 * 60_000;
+const RESET_WINDOW_MS = 60 * 60_000;
+/** Quanto tempo o link de redefinição vale. */
+export const RESET_DURATION_MS = 60 * 60_000;
 const FREE_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 /** Intervalo mínimo entre duas gravações do último uso da sessão. */
 const RENEW_AFTER_MS = 60 * 60_000;
@@ -52,10 +57,10 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /** A chave do limite por e-mail, mesmo com o corpo inválido; sem e-mail utilizável, nenhuma. */
-function emailKey(body: unknown): string | undefined {
+function emailKey(body: unknown, prefix = 'entrar'): string | undefined {
   if (typeof body !== 'object' || body === null || !('email' in body) || typeof body.email !== 'string') return undefined;
   const email = normalizeEmail(body.email);
-  return email && email.length <= MAX_EMAIL_LENGTH ? `entrar:email:${email}` : undefined;
+  return email && email.length <= MAX_EMAIL_LENGTH ? `${prefix}:email:${email}` : undefined;
 }
 
 @Injectable()
@@ -63,9 +68,12 @@ export class AuthService {
   /** Hash verificado quando a conta não existe: o tempo da resposta não revela se ela existe. */
   private readonly decoyHash = hash(randomBytes(32), ARGON2_OPTIONS);
 
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly limitador: Limitador,
+    private readonly email: EmailGateway,
   ) {}
 
   async cadastrar(body: unknown, ip: string): Promise<Entrada> {
@@ -116,6 +124,70 @@ export class AuthService {
       if (!(error instanceof UnauthorizedException)) for (const key of keys) this.limitador.desfazer(key);
       throw error;
     }
+  }
+
+  /**
+   * Responde igual com ou sem conta. O e-mail sai em segundo plano: esperar o Resend só para quem tem
+   * conta revelaria, pelo tempo da resposta, quais e-mails existem.
+   */
+  async pedirRedefinicao(body: unknown, ip: string): Promise<void> {
+    const ipKey = `esqueci:ip:${ip}`;
+    const accountKey = emailKey(body, 'esqueci');
+    const keys = accountKey ? [ipKey, accountKey] : [ipKey];
+    this.limitador.tentar(keys, RESET_WINDOW_MS);
+    try {
+      const parsed = esqueciSenhaSchema.safeParse(body);
+      if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]!.message);
+      const user = await this.prisma.user.findUnique({ where: { email: parsed.data.email } });
+      if (!user) return;
+      const token = randomBytes(32).toString('base64url');
+      // Um link por conta: o novo invalida o anterior, e os vencidos saem junto.
+      await this.prisma.$transaction([
+        this.prisma.passwordResetToken.deleteMany({ where: { userId: user.id } }),
+        this.prisma.passwordResetToken.create({
+          data: { tokenHash: hashToken(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_DURATION_MS) },
+        }),
+      ]);
+      this.enviarLink(user, token);
+    } catch (error) {
+      // Corpo inválido conta; falha nossa (ex.: banco fora) não.
+      if (!(error instanceof BadRequestException)) for (const key of keys) this.limitador.desfazer(key);
+      throw error;
+    }
+  }
+
+  async redefinirSenha(body: unknown): Promise<void> {
+    const parsed = redefinirSenhaSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]!.message);
+    const { token, senha } = parsed.data;
+    const tokenHash = hashToken(token);
+    const pedido = await this.prisma.passwordResetToken.findFirst({ where: { tokenHash, expiresAt: { gt: new Date() } } });
+    if (!pedido) throw new BadRequestException(INVALID_RESET_LINK_MESSAGE);
+    const senhaHash = await hash(senha, ARGON2_OPTIONS);
+    await this.prisma.$transaction(async (tx) => {
+      // Dois pedidos com o mesmo token ao mesmo tempo: só um consome, o outro desfaz tudo.
+      const consumido = await tx.passwordResetToken.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
+      if (consumido.count !== 1) throw new BadRequestException(INVALID_RESET_LINK_MESSAGE);
+      await tx.user.update({ where: { id: pedido.userId }, data: { senhaHash } });
+      await tx.passwordResetToken.deleteMany({ where: { userId: pedido.userId } });
+      await tx.session.deleteMany({ where: { userId: pedido.userId } });
+    });
+  }
+
+  private enviarLink(user: User, token: string): void {
+    const appUrl = process.env.APP_URL?.trim().replace(/\/+$/, '');
+    if (!appUrl || !/^https?:\/\//i.test(appUrl)) {
+      this.logger.warn('APP_URL ausente ou inválida: o e-mail de redefinição de senha não foi enviado');
+      return;
+    }
+    const { assunto, texto, html } = emailDeRedefinicao(user.nome, `${appUrl}/redefinir-senha?token=${token}`);
+    // Sem `await` de propósito. O gateway nunca lança; o `catch` é só cinto de segurança.
+    void this.email.enviar({ para: user.email, assunto, texto, html }).then(
+      (resultado) => {
+        if (!resultado.enviado) this.logger.warn(`E-mail de redefinição de senha não enviado (${resultado.motivo})`);
+      },
+      () => this.logger.warn('E-mail de redefinição de senha não enviado (falha inesperada)'),
+    );
   }
 
   /** A sessão do token; `null` se não existe ou venceu (a vencida sai do banco). */

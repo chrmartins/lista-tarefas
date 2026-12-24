@@ -116,6 +116,7 @@ model User {
   /// Acesso completo sem assinatura. Só muda por SQL direto no banco, nunca pela API.
   isento              Boolean   @default(false)
   sessions  Session[]
+  resetTokens PasswordResetToken[]
   todos     Todo[]
   notes     Note[]
   boards    Board[]
@@ -129,6 +130,19 @@ model Session {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt  DateTime @db.Timestamptz(3)
   lastUsedAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Pedido de redefinição de senha. Só o SHA-256 do token fica no banco; vale 1 hora e uma vez só.
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique @db.Char(64)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@index([userId])
   @@index([expiresAt])

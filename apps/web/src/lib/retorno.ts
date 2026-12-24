@@ -2,7 +2,7 @@
 export const DESTINO_PADRAO = '/tarefas';
 
 /** As telas de quem ainda não entrou: nunca são destino de volta. */
-export const TELAS_DE_CONTA = ['/entrar', '/cadastro'];
+export const TELAS_DE_CONTA = ['/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha'];
 
 // Barra invertida vira `/` no navegador, e tabulação e quebra de linha somem da URL: `/\host` e `/<tab>/host` sairiam do app.
 const PERIGOSO = /[\\\p{Cc}]/u;
