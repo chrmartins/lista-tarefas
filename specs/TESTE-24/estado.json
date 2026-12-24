@@ -1,0 +1,74 @@
+{
+  "card": "TESTE-24",
+  "base": "dd4694407e0052d61aa565343eedc19caf6d10f8",
+  "specs": [
+    "01-api",
+    "02-esqueci-senha",
+    "03-redefinir-senha"
+  ],
+  "spec": "03-redefinir-senha",
+  "passo": "concluido",
+  "tentativas": 0,
+  "voltas": 0,
+  "reparos": {
+    "planejar": 0,
+    "revisar": 0,
+    "fechar": 0
+  },
+  "chamadas": 10,
+  "veredito": "APROVADO",
+  "ambiente": {
+    "portas": {
+      "web": 3100,
+      "api": 3101
+    },
+    "pastaBuild": ".sdd-build",
+    "banco": "sdd_teste_24_test",
+    "portaBanco": 5433,
+    "env": {
+      "WEB_PORT": "3100",
+      "API_PORT": "3101",
+      "POSTGRES_PORT": "5433",
+      "TEST_DATABASE_URL": "postgresql://postgres:postgres@localhost:5433/sdd_teste_24_test"
+    }
+  },
+  "criados": [
+    {
+      "tipo": "banco",
+      "nome": "sdd_teste_24_test",
+      "removido": true
+    }
+  ],
+  "suites": [
+    {
+      "nome": "tipos",
+      "status": "passou",
+      "resultado": "contracts e api",
+      "obrigatoria": true
+    },
+    {
+      "nome": "tipos-web",
+      "status": "passou",
+      "resultado": "tsc --noEmit",
+      "obrigatoria": true
+    },
+    {
+      "nome": "lint",
+      "status": "passou",
+      "resultado": "0 erros; avisos antigos (api 2, web 7)",
+      "obrigatoria": true
+    },
+    {
+      "nome": "testes",
+      "status": "passou",
+      "resultado": "contracts 65, web 725, api 333",
+      "obrigatoria": true
+    }
+  ],
+  "numeros": {
+    "criterios": 23,
+    "provados": 23,
+    "visuais": 2
+  },
+  "parado": null
+}

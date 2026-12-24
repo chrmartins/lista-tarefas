@@ -20,7 +20,7 @@ const ITEMS = [
 const isCurrent = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /** As telas de conta têm a página só para elas: sem cabeçalho nem barra lateral. */
-const SEM_MOLDURA = ['/entrar', '/cadastro', '/assinatura'];
+const SEM_MOLDURA = ['/entrar', '/cadastro', '/esqueci-senha', '/redefinir-senha', '/assinatura'];
 
 const MOBILE_QUERY = '(max-width: 767px)';
 

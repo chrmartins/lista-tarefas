@@ -16,6 +16,8 @@ describe('destino de volta', () => {
     ['/entrar'],
     ['/entrar?volta=/mural'],
     ['/cadastro'],
+    ['/esqueci-senha'],
+    ['/redefinir-senha'],
     ['/cadastro/'],
     ['/entrar#x'],
     ['/mural/../entrar'],

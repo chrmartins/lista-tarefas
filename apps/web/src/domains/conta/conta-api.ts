@@ -1,5 +1,5 @@
 import {
-  ALREADY_SUBSCRIBED_MESSAGE, contaSchema, EMAIL_TAKEN_MESSAGE, NO_SUBSCRIPTION_MESSAGE, SUBSCRIPTION_UNAVAILABLE_MESSAGE, urlDeAssinaturaSchema, TOO_MANY_ATTEMPTS_MESSAGE, WRONG_CREDENTIALS_MESSAGE, type CadastroInput, type Conta, type EntrarInput,
+  ALREADY_SUBSCRIBED_MESSAGE, contaSchema, EMAIL_TAKEN_MESSAGE, INVALID_RESET_LINK_MESSAGE, NO_SUBSCRIPTION_MESSAGE, SUBSCRIPTION_UNAVAILABLE_MESSAGE, urlDeAssinaturaSchema, TOO_MANY_ATTEMPTS_MESSAGE, WRONG_CREDENTIALS_MESSAGE, type CadastroInput, type Conta, type EntrarInput, type EsqueciSenhaInput,
 } from '@lista-tarefas/contracts';
 import { apiFetch } from '@/lib/api-fetch';
 
@@ -11,7 +11,7 @@ export class ContaError extends Error {
 }
 
 /** `recusas` são os status que têm mensagem própria; o resto (rede, 5xx) vira a `falha` genérica. */
-async function enviar(url: string, body: CadastroInput | EntrarInput, recusas: Record<number, string>, falha: string) {
+async function enviar(url: string, body: CadastroInput | EntrarInput | EsqueciSenhaInput | { token: string; senha: string }, recusas: Record<number, string>, falha: string) {
   let response: Response;
   try {
     response = await apiFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -25,6 +25,18 @@ export const cadastrar = (input: CadastroInput) => enviar(
   '/api/auth/cadastro', input,
   { 409: EMAIL_TAKEN_MESSAGE, 429: TOO_MANY_ATTEMPTS_MESSAGE },
   'Não foi possível criar a conta. Tente novamente.',
+);
+
+export const pedirRedefinicao = (input: EsqueciSenhaInput) => enviar(
+  '/api/auth/esqueci-senha', input,
+  { 429: TOO_MANY_ATTEMPTS_MESSAGE },
+  'Não foi possível enviar o link. Tente novamente.',
+);
+
+export const redefinirSenha = (token: string, senha: string) => enviar(
+  '/api/auth/redefinir-senha', { token, senha },
+  { 400: INVALID_RESET_LINK_MESSAGE, 429: TOO_MANY_ATTEMPTS_MESSAGE },
+  'Não foi possível redefinir a senha. Tente novamente.',
 );
 
 export const entrar = (input: EntrarInput) => enviar(

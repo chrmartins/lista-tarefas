@@ -99,6 +99,14 @@
   overflow-wrap: anywhere;
 }
 
+.conta-aviso {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--type-small);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .conta-erro a {
   color: inherit;
 }
@@ -136,6 +144,11 @@
   color: var(--color-link);
   font-size: var(--type-small);
   text-decoration: underline;
+}
+
+.conta-esqueci {
+  justify-self: end;
+  margin-top: calc(var(--space-2) * -1);
 }
 
 .conta-link:focus-visible,
