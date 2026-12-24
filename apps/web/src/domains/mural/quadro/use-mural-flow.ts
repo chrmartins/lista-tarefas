@@ -119,6 +119,8 @@ export function useMuralFlow(notes: Note[], largura: number | null) {
     const target = where === 'first' ? 0 : where === 'up' ? index - 1 : index + 1;
     setError(null);
     announce(MOVED[where]);
+    // O menu fecha num portal: o foco volta ao ⋯ depois de o recado mudar de lugar na grade.
+    setFocusTarget({ key: actions.keyOf(id), part: 'menu' });
     void actions.moveNote(id, target).then((result) => {
       if (!result.ok) setError(result.message);
     });

@@ -102,14 +102,14 @@ it('CA-4: a cor por "Mudar cor" no ⋯ muda o papel antes da resposta, passa o a
   render(<MuralBoard />);
   fireEvent.click(await screen.findByRole('button', { name: 'Ações do recado' }));
   const grupo = screen.getByRole('group', { name: 'Mudar cor' });
-  fireEvent.click(within(grupo).getByRole('button', { name: 'Cor Menta' }));
+  fireEvent.click(within(grupo).getByRole('menuitemradio', { name: 'Cor Menta' }));
 
   await waitFor(() => expect(recado('Ligar')).toHaveAttribute('data-color', 'menta'));
-  const menta = within(grupo).getByRole('button', { name: 'Cor Menta' });
-  expect(menta).toHaveAttribute('aria-pressed', 'true');
+  const menta = within(grupo).getByRole('menuitemradio', { name: 'Cor Menta' });
+  expect(menta).toHaveAttribute('aria-checked', 'true');
   expect(menta.querySelector('svg')).not.toBeNull();
-  expect(within(grupo).getByRole('button', { name: 'Cor Amarelo' })).toHaveAttribute('aria-pressed', 'false');
-  expect(within(grupo).getByRole('button', { name: 'Cor Amarelo' }).querySelector('svg')).toBeNull();
+  expect(within(grupo).getByRole('menuitemradio', { name: 'Cor Amarelo' })).toHaveAttribute('aria-checked', 'false');
+  expect(within(grupo).getByRole('menuitemradio', { name: 'Cor Amarelo' }).querySelector('svg')).toBeNull();
   expect(api.writes).toEqual([{ method: 'PATCH', url: '/api/notes/1', body: { color: 'menta' } }]);
   resposta.soltar(Response.json({ ...nota(1, 'Ligar', 'menta') }));
 });
@@ -138,7 +138,7 @@ it('CA-11: texto e depois cor no mesmo recado com a primeira resposta atrasada: 
   fireEvent.keyDown(campo, { key: 'Escape' });
   await screen.findByRole('article', { name: 'Ligar já' });
   fireEvent.click(screen.getByRole('button', { name: 'Ações do recado' }));
-  fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('button', { name: 'Cor Pêssego' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('menuitemradio', { name: 'Cor Pêssego' }));
 
   await waitFor(() => expect(recado('Ligar já')).toHaveAttribute('data-color', 'pessego'));
   // A cor espera na fila: só o PATCH do texto saiu.

@@ -2,11 +2,13 @@ import type { AnimationEvent, MutableRefObject, PointerEvent as ReactPointerEven
 import type { Todo, TodoPriority, UpdateTodoInput } from '@lista-tarefas/contracts';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select } from '@/components/ui/select';
+import { SelectField } from '@/components/select-field';
+import { PRIORITY_OPTIONS } from '../lib/priority-options';
+import { TOQUE, useMedia } from '@/lib/use-media';
 import { useModoLeitura } from '@/domains/conta';
 import { DeleteConfirm } from './delete-confirm';
 import { TodoDetails, type SaveResult } from './todo-details';
-import { formatPlannedDate } from '@/lib/dates';
+import { formatOverdueDate } from '@/lib/dates';
 import type { AgendaView } from '../estado/filter-store';
 
 /** Estado e callbacks que o painel compartilha com todas as linhas (as mesmas em cada tarefa). */
@@ -60,6 +62,8 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
   // Em modo leitura a linha só mostra: nada marca, exclui, muda a importância nem arrasta.
   const leitura = useModoLeitura();
   canDrag = canDrag && !leitura;
+  // No toque a linha tem só Detalhes (excluir e mudar a importância ficam dentro dele) e, se for o caso, "▲ Alta".
+  const toque = useMedia(TOQUE);
   const detailsId = `${ctx.detailsBaseId}-${todo.id}`;
   const expanded = view === 'Dia' && ctx.openId === todo.id;
   return (
@@ -81,14 +85,17 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
       }}
     >
       <Checkbox
+        nativeButton
+        render={<button type="button" />}
         ref={track(ctx.checkboxRefs, todo.id)}
         aria-label={todo.title}
         checked={todo.done}
         disabled={updatingIds.has(todo.id) || exiting || leitura}
-        onChange={(event) => ctx.onToggle(todo, event.target.checked)}
+        onCheckedChange={(checked) => ctx.onToggle(todo, checked)}
       />
       {todo.title}
       <div className="todo-actions">
+        {toque && todo.priority === 'alta' && <span className="todo-priority-text">▲ Alta</span>}
         <Button
           variant="ghost"
           size="icon"
@@ -109,7 +116,7 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
             <path d={expanded ? 'm2 6.5 3-3 3 3' : 'm2 3.5 3 3 3-3'} />
           </svg>
         </Button>
-        {view === 'Dia' && !leitura && (
+        {view === 'Dia' && !leitura && !toque && (
           <Button
             variant="destructive"
             size="icon"
@@ -124,25 +131,23 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
             </svg>
           </Button>
         )}
-        <Select
-          className="w-auto min-h-0"
-          aria-label={`Importância de ${todo.title}`}
-          data-priority={todo.priority}
-          value={todo.priority}
-          disabled={updatingIds.has(todo.id) || exiting || leitura}
-          onChange={(event) => ctx.onChangePriority(todo, event.target.value as TodoPriority)}
-        >
-          <option value="alta">Alta</option>
-          <option value="media">Média</option>
-          <option value="baixa">Baixa</option>
-        </Select>
+        {!toque && (
+          <SelectField
+            className="w-auto min-h-0"
+            aria-label={`Importância de ${todo.title}`}
+            data-priority={todo.priority}
+            value={todo.priority}
+            disabled={updatingIds.has(todo.id) || exiting || leitura}
+            options={PRIORITY_OPTIONS}
+            onValueChange={(priority) => ctx.onChangePriority(todo, priority as TodoPriority)}
+          />
+        )}
       </div>
       {isOverdue && (
-        <span className="todo-overdue-label">Atrasada desde {formatPlannedDate(todo.plannedDate)}</span>
+        <span className="todo-overdue-label">Atrasada desde {formatOverdueDate(todo.plannedDate)}</span>
       )}
       {view === 'Dia' && rowDeleteId === todo.id && !expanded && !exiting && (
         <DeleteConfirm
-          className="todo-row-confirm"
           onConfirm={() => ctx.onDelete(todo)}
           onCancel={() => ctx.onCancelRowDelete(todo.id)}
         />
@@ -159,6 +164,8 @@ export function TodoItem({ todo, ctx, isOverdue, exiting = false, canDrag, isDra
           onDelete={() => ctx.onDelete(todo)}
           confirmingDelete={rowDeleteId === todo.id}
           onCancelDelete={() => ctx.onCancelRowDelete(todo.id)}
+          onAskDelete={toque ? () => ctx.onRowDelete(todo.id) : undefined}
+          deleteRef={track(ctx.deleteRefs, todo.id)}
           ref={track(ctx.panelRefs, todo.id)}
         />
       )}

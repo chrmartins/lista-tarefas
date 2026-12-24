@@ -34,7 +34,7 @@ it('CA-7: no cartão existente o foco está na descrição, com o cursor depois 
   render(<KanbanBoard boardId={1} />);
   await abrirCartao('Segundo');
   const campo = campoDescricao() as HTMLTextAreaElement;
-  expect(campo).toHaveFocus();
+  await waitFor(() => expect(campo).toHaveFocus());
   expect(campo.selectionStart).toBe('com texto'.length);
   expect(campo.selectionEnd).toBe('com texto'.length);
 });
@@ -79,7 +79,7 @@ it.each(caminhosDeFechar)('CA-10: com algo digitado, %s pergunta "Descartar alte
   expect(aviso).toHaveTextContent('Descartar alterações?');
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   fireEvent.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
-  expect(campoDescricao()).toHaveFocus();
+  await waitFor(() => expect(campoDescricao()).toHaveFocus());
 });
 
 it.each([['Ctrl', { ctrlKey: true }], ['Cmd', { metaKey: true }]])('CA-11: %s+Enter em qualquer campo salva um pedido só, mesmo repetido', async (_tecla, modificador) => {
@@ -123,5 +123,5 @@ it('CA-12: o título de 201 caracteres e a descrição de 50.001 não passam dos
   await abrirNovo('Feito');
   expect(campoTitulo()).toHaveAttribute('maxlength', '200');
   expect(campoDescricao()).toHaveAttribute('maxlength', '50000');
-  expect(botaoNovo()).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Novo cartão', hidden: true })).toBeInTheDocument();
 });

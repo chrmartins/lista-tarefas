@@ -1,3 +1,4 @@
+import { escolher, opcoesDe } from '@/test-utils';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from '@/test-utils';
@@ -40,8 +41,8 @@ it('CA-15: "Novo cartão" abre o diálogo com o campo "Raia": as raias na ordem 
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(botaoNovo());
   const campo = screen.getByRole('combobox', { name: 'Raia' });
-  expect(within(campo).getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['A fazer', 'Fazendo', 'Feito']);
-  expect(campo).toHaveValue('1');
+  expect(await opcoesDe(campo)).toEqual(['A fazer', 'Fazendo', 'Feito']);
+  expect(campo).toHaveTextContent('A fazer');
 });
 
 it('CA-15: sem mexer no campo, "Salvar" cria no fim da primeira raia', async () => {
@@ -60,7 +61,7 @@ it('CA-15: escolher uma raia que não é a primeira cria o cartão no fim dela, 
   render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(botaoNovo());
-  fireEvent.change(screen.getByRole('combobox', { name: 'Raia' }), { target: { value: '3' } });
+  await escolher(screen.getByRole('combobox', { name: 'Raia' }), 'Feito');
   digitar(campoTitulo(), 'Na terceira');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
   await waitFor(() => expect(titulosDa('Feito')).toEqual(['Na terceira']));
@@ -102,7 +103,7 @@ it('CA-15: uma raia ainda não confirmada pelo servidor (id temporário) não é
   fireEvent.submit(campo.closest('form')!);
   await screen.findByRole('region', { name: 'Temporária' });
   fireEvent.click(botaoNovo());
-  expect(within(screen.getByRole('combobox', { name: 'Raia' })).getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['A fazer', 'Fazendo', 'Feito']);
+  expect(await opcoesDe(screen.getByRole('combobox', { name: 'Raia' }))).toEqual(['A fazer', 'Fazendo', 'Feito']);
 });
 
 it('CA-16: "Nova raia" abre o campo logo abaixo da barra, fora da faixa das raias', async () => {

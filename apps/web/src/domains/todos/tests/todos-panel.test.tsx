@@ -98,7 +98,7 @@ describe('TodosPanel', () => {
     const fetchMock = mockApi([todo(1, 'Primeira'), { ...todo(2, 'Segunda'), done: true }]);
     render(<TodosPanel />);
     await screen.findByRole('checkbox', { name: 'Segunda' });
-    const itemsBefore = screen.getAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
+    const itemsBefore = screen.getAllByRole('listitem').map((item) => item.querySelector('[role="checkbox"]')?.getAttribute('aria-label'));
     expect(itemsBefore).toEqual(['Primeira', 'Segunda']);
     expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
@@ -110,7 +110,7 @@ describe('TodosPanel', () => {
     expect(input).toHaveValue('   ');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription(VALIDATION.message);
-    expect(screen.getAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'))).toEqual(itemsBefore);
+    expect(screen.getAllByRole('listitem').map((item) => item.querySelector('[role="checkbox"]')?.getAttribute('aria-label'))).toEqual(itemsBefore);
     expect(screen.getByRole('checkbox', { name: 'Primeira' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Segunda' })).toBeChecked();
     expect(fetchMock).toHaveBeenCalledTimes(1);

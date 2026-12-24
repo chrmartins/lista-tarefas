@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { botaoFiltro, campoImportancia, mudarDia, render } from '@/test-utils';
+import { botaoFiltro, campoImportancia, mudarDia, render, escolher } from '@/test-utils';
 import { localDate } from '@/lib/dates';
 import { TodosPanel } from '../todos-panel';
 
@@ -59,7 +59,7 @@ it('CA-1: projeta uma única vez sem mudar a data ou criar outra tarefa na API',
   const items = screen.getAllByRole('listitem');
   expect(items).toHaveLength(1);
   expect(within(items[0]).getByRole('checkbox', { name: records[0].title })).not.toBeChecked();
-  expect(within(items[0]).getByText('Atrasada desde 04/03/2026')).toBeInTheDocument();
+  expect(within(items[0]).getByText('Atrasada desde qua, 04/03')).toBeInTheDocument();
   const stored = await (await fetchMock('/api/todos')).json();
   expect(stored).toEqual([{ ...records[0], plannedDate: origin }]);
   expect(fetchMock.mock.calls.every(([, init]) => !init?.method)).toBe(true);
@@ -74,7 +74,7 @@ it('CA-2: não injeta atrasada em terceiro dia e a mostra sem marcador na origem
   ))));
   render(<TodosPanel includeOverdue />);
   await flushUpdates();
-  expect(screen.getByText('Atrasada desde 04/03/2026')).toBeInTheDocument();
+  expect(screen.getByText('Atrasada desde qua, 04/03')).toBeInTheDocument();
 
   mudarDia(1);
   await flushUpdates();
@@ -133,7 +133,7 @@ it('CA-3: GET antigo da origem em voo não desfaz PATCH confirmado; falha manté
   await flushUpdates();
   expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível atualizar a tarefa.');
   expect(screen.getByRole('checkbox', { name: rejected.title })).not.toBeChecked();
-  expect(screen.getAllByText('Atrasada desde 04/03/2026')).toHaveLength(1);
+  expect(screen.getAllByText('Atrasada desde qua, 04/03')).toHaveLength(1);
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH').map(([, init]) => init?.body))
     .toEqual([JSON.stringify({ done: true }), JSON.stringify({ done: true })]);
 
@@ -191,7 +191,7 @@ it('CA-3: conclusão confirmada remove a atrasada de hoje e preserva a data orig
   await flushUpdates();
   expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível atualizar a tarefa.');
   expect(screen.getByRole('checkbox', { name: rejected.title })).not.toBeChecked();
-  expect(screen.getByText('Atrasada desde 04/03/2026')).toBeInTheDocument();
+  expect(screen.getByText('Atrasada desde qua, 04/03')).toBeInTheDocument();
   expect(confirmed.plannedDate).toBe(origin);
   expect(rejected.plannedDate).toBe(origin);
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(2);
@@ -214,14 +214,14 @@ it('CA-4: aplica filtros, prioridade e ordenação à projeção de hoje sem dup
   await flushUpdates();
   screen.getByRole('checkbox', { name: late.title });
   const checkboxes = () => screen.getAllByRole('listitem').map((item) =>
-    item.querySelector('input[type="checkbox"]')?.getAttribute('aria-label'),
+    item.querySelector('[role="checkbox"]')?.getAttribute('aria-label'),
   );
   expect(checkboxes()).toEqual([late.title, completed.title, current.title]);
-  expect(screen.getAllByText('Atrasada desde 04/03/2026')).toHaveLength(1);
+  expect(screen.getAllByText('Atrasada desde qua, 04/03')).toHaveLength(1);
   expect(screen.getAllByRole('checkbox', { name: late.title })).toHaveLength(1);
 
   fireEvent.click(botaoFiltro('Pendentes'));
-  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
+  await escolher(campoImportancia(), 'Alta');
   expect(checkboxes()).toEqual([late.title]);
 
   fireEvent.click(botaoFiltro('Concluídas'));
@@ -242,7 +242,7 @@ it('CA-5: ao cruzar a meia-noite avança hoje, projeta a tarefa sem mutá-la e p
   render(<TodosPanel includeOverdue />);
   await flushUpdates();
   expect(screen.getByRole('checkbox', { name: task.title })).toBeInTheDocument();
-  expect(screen.queryByText('Atrasada desde 05/03/2026')).not.toBeInTheDocument();
+  expect(screen.queryByText('Atrasada desde qui, 05/03')).not.toBeInTheDocument();
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(30_000);
@@ -250,21 +250,21 @@ it('CA-5: ao cruzar a meia-noite avança hoje, projeta a tarefa sem mutá-la e p
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', nextToday);
   expect(screen.getByRole('checkbox', { name: task.title })).toBeInTheDocument();
-  expect(screen.getByText('Atrasada desde 05/03/2026')).toBeInTheDocument();
+  expect(screen.getByText('Atrasada desde qui, 05/03')).toBeInTheDocument();
   expect(task.plannedDate).toBe(previousToday);
   expect(fetchMock.mock.calls.every(([, init]) => !init?.method)).toBe(true);
 
   mudarDia(-1);
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', previousToday);
-  expect(screen.queryByText('Atrasada desde 05/03/2026')).not.toBeInTheDocument();
+  expect(screen.queryByText('Atrasada desde qui, 05/03')).not.toBeInTheDocument();
 
   await act(async () => {
     await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
   });
   expect(screen.getByRole('navigation', { name: 'Navegação do dia' }).querySelector('time'))
     .toHaveAttribute('datetime', previousToday);
-  expect(screen.queryByText('Atrasada desde 05/03/2026')).not.toBeInTheDocument();
+  expect(screen.queryByText('Atrasada desde qui, 05/03')).not.toBeInTheDocument();
 });
 
 it('CA-6: bloqueia dados parciais enquanto a lista completa carrega e mostra erro se ela falha', async () => {

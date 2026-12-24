@@ -24,12 +24,13 @@ export function WeekGrid({ days, filteredTodos, overdueIds, today, currentWeek, 
             className="week-day"
             aria-label={`${weekday}, ${day.split('-').reverse().join('/')}`}
             data-drop-day={day}
+            data-today={day === today || undefined}
             data-drop-target={isDropTargetDay(day) || undefined}
             data-drop-over={dropOverDay === day || undefined}
           >
             <h4>
-              <span>{weekday}</span>
-              <time dateTime={day}>{day.split('-').reverse().join('/')}</time>
+              <span>{weekday.replace('-feira', '')}{day === today ? ' · hoje' : ''}</span>
+              <time dateTime={day}>{Number(day.slice(8))}</time>
             </h4>
             {tasks.length > 0 ? (
               <ul className="todo-list week-day-list" aria-label={`Tarefas de ${weekday}`}>

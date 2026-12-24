@@ -23,7 +23,7 @@ export function Campo({ rotulo, erro, acao, ...props }: CampoProps) {
         <Input id={id} aria-invalid={erro ? true : undefined} aria-describedby={erro ? erroId : undefined} {...props} />
         {acao}
       </div>
-      {erro && <Alert as="p" id={erroId} role="alert" className="conta-erro">{erro}</Alert>}
+      {erro && <Alert id={erroId} role="alert" className="conta-erro">{erro}</Alert>}
     </div>
   );
 }

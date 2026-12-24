@@ -13,7 +13,7 @@ export function AvisoDePagamento() {
   return (
     <Alert role="status" className="conta-aviso">
       <p className="conta-aviso-texto">Pagamento pendente: atualize o cartão</p>
-      <Button className="conta-aviso-botao" disabled={pedido.pedindo} onClick={pedido.gerenciar}>Gerenciar assinatura</Button>
+      <Button className="add-button conta-aviso-botao" disabled={pedido.pedindo} onClick={pedido.gerenciar}>Gerenciar assinatura</Button>
       {pedido.erro && <p role="alert" className="conta-erro conta-aviso-erro">{pedido.erro}</p>}
     </Alert>
   );

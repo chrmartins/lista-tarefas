@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { DayStrip } from './day-strip';
 import { type AgendaView } from '../estado/filter-store';
 import { localDate, shiftMonth } from '@/lib/dates';
+import { CELULAR, useMedia } from '@/lib/use-media';
 
 /** Navegação da agenda: mês anterior/próximo, semana anterior/próxima ou a faixa de dias. */
 export function DayNavigation({
@@ -22,6 +23,11 @@ export function DayNavigation({
   onSelectDay: (day: string) => void;
 }) {
   const isMonth = view === 'Mês';
+  const celular = useMedia(CELULAR);
+  const anterior = <Button variant="ghost" className="icon-button day-previous" aria-label="Semana anterior" disabled={!date} onClick={() => onMoveDay(-7)}><span aria-hidden="true">‹</span></Button>;
+  const proxima = <Button variant="ghost" className="icon-button day-next" aria-label="Próxima semana" disabled={!date} onClick={() => onMoveDay(7)}><span aria-hidden="true">›</span></Button>;
+  // "Hoje" só se vê fora do dia de hoje (o CSS esconde pelo `data-atual`).
+  const hoje = <Button variant="ghost" className="today-button" data-atual={date === today || undefined} onClick={() => onSetDate(localDate())}>Hoje</Button>;
   return (
     <nav className="day-navigation" data-view={view} aria-label={isMonth ? 'Navegação do mês' : view === 'Semana' ? 'Navegação da semana' : 'Navegação do dia'}>
       {isMonth ? (
@@ -43,8 +49,9 @@ export function DayNavigation({
       ) : (
         <>
           <time className="sr-only" dateTime={date} aria-live="polite">{date ? date.split('-').reverse().join('/') : 'Carregando data…'}</time>
+          {/* No computador as setas ladeiam a faixa; no celular, que não tem largura para elas, vêm numa linha abaixo. */}
           <div className="day-strip-row">
-            <Button variant="ghost" className="icon-button" aria-label="Semana anterior" disabled={!date} onClick={() => onMoveDay(-7)}><span aria-hidden="true">«</span></Button>
+            {!celular && anterior}
             {date ? (
               <DayStrip
                 date={date}
@@ -60,9 +67,10 @@ export function DayNavigation({
                 {Array.from({ length: 7 }, (_, index) => <span key={index} className="day-strip-day" />)}
               </div>
             )}
-            <Button variant="ghost" className="icon-button" aria-label="Próxima semana" disabled={!date} onClick={() => onMoveDay(7)}><span aria-hidden="true">»</span></Button>
-            <Button variant="ghost" className="today-button" onClick={() => onSetDate(localDate())}>Hoje</Button>
+            {!celular && proxima}
+            {!celular && hoje}
           </div>
+          {celular && <div className="day-steps">{anterior}{hoje}{proxima}</div>}
         </>
       )}
     </nav>

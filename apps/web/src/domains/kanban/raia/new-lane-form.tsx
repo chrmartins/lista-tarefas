@@ -74,12 +74,12 @@ export function NewLaneForm({ open, onOpenChange, onCreate }: {
             aria-describedby={error ? errorId : undefined}
           />
           <div className="kanban-form-actions">
-            <Button type="submit">Criar</Button>
+            <Button className="add-button" type="submit">Criar</Button>
             <Button type="button" variant="ghost" onClick={cancel}>Cancelar</Button>
           </div>
         </form>
       )}
-      {error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
+      {error && <Alert id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
     </div>
   );
 }

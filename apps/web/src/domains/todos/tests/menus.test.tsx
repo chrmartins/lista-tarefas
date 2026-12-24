@@ -1,6 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { render } from '@/test-utils';
+import { render, escolher } from '@/test-utils';
 import { localDate } from '@/lib/dates';
 import { TodosPanel } from '../todos-panel';
 
@@ -43,11 +43,16 @@ it('Esc fecha o menu e devolve o foco ao botão; clicar fora também fecha', asy
   pendentes.focus();
   fireEvent.keyDown(pendentes, { key: 'Escape' });
   expect(filtros).toHaveAttribute('aria-expanded', 'false');
-  expect(filtros).toHaveFocus();
+  await waitFor(() => expect(filtros).toHaveFocus());
 
   fireEvent.click(filtros);
-  fireEvent.pointerDown(screen.getByRole('checkbox', { name: 'Alta' }));
-  expect(filtros).toHaveAttribute('aria-expanded', 'false');
+  const fora = document.body;
+  fireEvent.pointerDown(fora, { pointerType: 'mouse' });
+  fireEvent.mouseDown(fora);
+  fireEvent.pointerUp(fora, { pointerType: 'mouse' });
+  fireEvent.mouseUp(fora);
+  fireEvent.click(fora);
+  await waitFor(() => expect(filtros).toHaveAttribute('aria-expanded', 'false'));
 });
 
 it('com o menu fechado, o botão Filtros diz quantos filtros estão ativos', async () => {
@@ -57,7 +62,7 @@ it('com o menu fechado, o botão Filtros diz quantos filtros estão ativos', asy
   fireEvent.click(screen.getByRole('button', { name: 'Filtros' }));
   fireEvent.click(screen.getByRole('button', { name: 'Pendentes' }));
   expect(screen.getByRole('button', { name: 'Filtros (1 ativo)' })).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Filtrar importância'), { target: { value: 'alta' } });
+  await escolher(screen.getByLabelText('Filtrar importância'), 'Alta');
   const filtros = screen.getByRole('button', { name: 'Filtros (2 ativos)' });
   fireEvent.keyDown(filtros, { key: 'Escape' });
   expect(filtros).toHaveAttribute('aria-expanded', 'false');

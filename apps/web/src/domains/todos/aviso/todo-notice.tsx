@@ -23,7 +23,6 @@ export function TodoNotice({ notice, restoreError, updatingIds, undoRef, onHover
     <>
       {notice && notice.kind !== 'error' && (
         <Alert
-          as="p"
           role="status"
           className="todo-notice"
           onMouseEnter={() => onHover(true)}
@@ -43,10 +42,10 @@ export function TodoNotice({ notice, restoreError, updatingIds, undoRef, onHover
               Desfazer
             </Button>
           )}
-          {notice.kind === 'deleted' && restoreError && <Alert as="span" role="alert" className="todo-notice-error">{restoreError}</Alert>}
+          {notice.kind === 'deleted' && restoreError && <Alert role="alert" className="todo-notice-error">{restoreError}</Alert>}
         </Alert>
       )}
-      {notice?.kind === 'error' && <Alert as="p" role="alert" className="todo-error">{notice.text}</Alert>}
+      {notice?.kind === 'error' && <Alert role="alert" className="todo-error">{notice.text}</Alert>}
     </>
   );
 }

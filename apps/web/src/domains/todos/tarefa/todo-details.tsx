@@ -26,11 +26,14 @@ type Props = {
   confirmingDelete: boolean;
   /** Fecha a confirmação; quem chama devolve o foco à lixeira. */
   onCancelDelete: () => void;
+  /** No toque a linha não tem lixeira: o painel mostra "Excluir". */
+  onAskDelete?: () => void;
+  deleteRef?: (element: HTMLButtonElement | null) => void;
 };
 
 /** Painel de detalhes da tarefa: leitura (descrição com links e rodapé) e edição inline. */
 export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
-  { todo, id, dirtyRef, leaving, onDiscard, onKeepEditing, onSave, onDelete, confirmingDelete, onCancelDelete },
+  { todo, id, dirtyRef, leaving, onDiscard, onKeepEditing, onSave, onDelete, confirmingDelete, onCancelDelete, onAskDelete, deleteRef },
   ref,
 ) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -43,11 +46,10 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
         <TodoDetailsEdit
           draft={edit.draft}
           setDraft={edit.setDraft}
-          fieldErrors={edit.fieldErrors}
           saveError={edit.saveError}
           saving={edit.saving}
           leaving={leaving}
-          titleRef={edit.titleRef}
+          fieldRef={edit.fieldRef}
           keepRef={edit.keepRef}
           onSubmit={edit.save}
           onCancel={edit.stopEditing}
@@ -57,7 +59,7 @@ export const TodoDetails = forwardRef<HTMLElement, Props>(function TodoDetails(
       ) : null}
       {edit.editing && confirmingDelete && <DeleteConfirm onConfirm={onDelete} onCancel={onCancelDelete} />}
       {edit.editing ? null : (
-        <TodoDetailsRead todo={todo} confirmingDelete={confirmingDelete} onEdit={edit.startEditing} onDelete={onDelete} onCancelDelete={onCancelDelete} />
+        <TodoDetailsRead todo={todo} confirmingDelete={confirmingDelete} onEdit={edit.startEditing} onDelete={onDelete} onCancelDelete={onCancelDelete} onAskDelete={onAskDelete} deleteRef={deleteRef} />
       )}
     </section>
   );

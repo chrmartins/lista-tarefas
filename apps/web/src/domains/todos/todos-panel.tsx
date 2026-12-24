@@ -230,7 +230,8 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
   }
 
   return (
-    <Card aria-label="Suas tarefas">
+    <Card role="region" className="todos-card" aria-label="Suas tarefas">
+      <h2 className="app-page-title">Tarefas</h2>
       <AgendaBar
         view={view}
         onSelectView={(option) => { setSearchText(''); setView(option); }}
@@ -266,7 +267,7 @@ export function TodosPanel({ includeOverdue = false }: { includeOverdue?: boolea
         onSelectDay={openDay}
       />
 
-      {!isMonth && <NewTodoForm form={form} inputId={inputId} date={date} submitting={submitting} />}
+      {!isMonth && <NewTodoForm form={form} inputId={inputId} date={date} view={view} submitting={submitting} />}
 
       {!isMonth && <div className="list-heading">
         <h3>Minha lista</h3>

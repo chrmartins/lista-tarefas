@@ -8,7 +8,10 @@ import { test } from './conta.js';
 const TITULO_LONGO = 'Preparar a apresentação trimestral com todos os números consolidados de todas as regiões do país';
 
 async function cria(page: Page, title: string, extra: Record<string, unknown> = {}) {
-  const hoje = (await page.getByRole('navigation', { name: 'Navegação do dia' }).locator('time').getAttribute('datetime'))!;
+  // A data de hoje entra depois da hidratação: espera ela existir antes de lê-la.
+  const dia = page.getByRole('navigation', { name: 'Navegação do dia' }).locator('time');
+  await expect(dia).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/);
+  const hoje = (await dia.getAttribute('datetime'))!;
   const resposta = await page.request.post('/api/todos', { data: { title, plannedDate: hoje, ...extra } });
   expect(resposta.ok()).toBeTruthy();
   await page.reload();
@@ -90,20 +93,16 @@ test.describe('toque', () => {
           }
         });
 
-        test('CA-4: Excluir e Cancelar da confirmação medem ao menos 36 px, pela linha e pelo painel', async ({ page }) => {
+        test('CA-4: Excluir e Cancelar da confirmação medem ao menos 36 px, pelo painel', async ({ page }) => {
           const titulo = `Toque excluir ${randomUUID()}`;
           await cria(page, titulo);
           const confirmacao = page.getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
-          await page.getByRole('button', { name: `Excluir ${titulo}` }).click();
-          for (const nome of ['Excluir', 'Cancelar']) {
-            expect.soft((await caixa(confirmacao.getByRole('button', { name: nome }), `linha ${nome}`)).height, `linha ${nome}`).toBeGreaterThanOrEqual(36);
-          }
-          await confirmacao.getByRole('button', { name: 'Cancelar' }).click();
-          await expect(confirmacao).toHaveCount(0);
+          // No toque a linha não tem lixeira: exclui-se por dentro de Detalhes.
+          await expect(page.getByRole('button', { name: `Excluir ${titulo}` })).toHaveCount(0);
 
           await page.getByRole('button', { name: new RegExp(`^Detalhes de ${titulo}`) }).click();
-          await page.getByRole('button', { name: `Excluir ${titulo}` }).click();
-          const noPainel = page.getByRole('region', { name: `Detalhes de ${titulo}` }).getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
+          await page.getByRole('region', { name: `Detalhes de ${titulo}` }).getByRole('button', { name: 'Excluir' }).click();
+          const noPainel = page.getByRole('alertdialog', { name: 'Excluir esta tarefa?' });
           for (const nome of ['Excluir', 'Cancelar']) {
             expect.soft((await caixa(noPainel.getByRole('button', { name: nome }), `painel ${nome}`)).height, `painel ${nome}`).toBeGreaterThanOrEqual(36);
           }
@@ -116,9 +115,9 @@ test.describe('toque', () => {
           await abrir.click();
           const painel = page.getByRole('region', { name: `Detalhes de ${titulo}` });
           await painel.getByRole('button', { name: 'Editar' }).click();
-          await painel.getByLabel('Título').fill(`${titulo} rascunho`);
+          await painel.getByLabel('Descrição').fill('rascunho');
           await abrir.click();
-          const aviso = painel.getByRole('alertdialog', { name: 'Descartar alterações?' });
+          const aviso = page.getByRole('alertdialog', { name: 'Descartar alterações?' });
           for (const nome of ['Descartar', 'Continuar editando']) {
             expect.soft((await caixa(aviso.getByRole('button', { name: nome }), nome)).height, nome).toBeGreaterThanOrEqual(36);
           }
@@ -126,7 +125,7 @@ test.describe('toque', () => {
       }
 
       if (largura === 320) {
-        test('CA-5 e CA-6: sem rolagem horizontal, Detalhes e lixeira na linha do título, Salvar e Cancelar cabem', async ({ page }) => {
+        test('CA-5 e CA-6: sem rolagem horizontal, Detalhes na linha do título, Salvar e Cancelar cabem', async ({ page }) => {
           const titulo = `${TITULO_LONGO} ${randomUUID()}`;
           await cria(page, titulo);
           const linha = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: titulo }) });
@@ -135,14 +134,12 @@ test.describe('toque', () => {
           await test.step('no Dia, com Detalhes fechado', async () => {
             await semRolagemHorizontal(linha, 'linha');
             await semRolagemHorizontal(page.locator('html'), 'página');
-            const botao = page.getByRole('button', { name: `Excluir ${titulo}` });
-            const [d, l, t] = await Promise.all([
+            const [d, t] = await Promise.all([
               caixa(abrirDetalhes, 'Detalhes'),
-              caixa(botao, 'lixeira'),
               caixa(linha.getByText(titulo).first(), 'título'),
             ]);
-            // mesma linha do título: o centro vertical de Detalhes e da lixeira cai dentro da altura do título
-            for (const [nome, c] of [['Detalhes', d], ['lixeira', l]] as const) {
+            // mesma linha do título: o centro vertical de Detalhes cai dentro da altura do título
+            for (const [nome, c] of [['Detalhes', d]] as const) {
               const centro = c.y + c.height / 2;
               expect(centro, nome).toBeGreaterThanOrEqual(t.y - 2);
               expect(centro, nome).toBeLessThanOrEqual(t.y + t.height + 2);

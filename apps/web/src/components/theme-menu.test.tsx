@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from '@/test-utils';
 import { ThemeMenu } from './theme-menu';
@@ -31,22 +31,22 @@ it('sem escolha salva o botão diz "Tema: Sistema" e o painel marca Sistema', ()
   render(<ThemeMenu />);
   const grupo = abrir();
   expect(screen.getByRole('button', { name: 'Tema: Sistema' })).toBeInTheDocument();
-  expect(within(grupo).getByRole('button', { name: 'Sistema' })).toHaveAttribute('aria-pressed', 'true');
-  expect(within(grupo).getByRole('button', { name: 'Claro' })).toHaveAttribute('aria-pressed', 'false');
+  expect(within(grupo).getByRole('menuitemradio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true');
+  expect(within(grupo).getByRole('menuitemradio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'false');
 });
 
-it('escolher Claro aplica na hora, salva, fecha o painel e devolve o foco ao botão', () => {
+it('escolher Claro aplica na hora, salva, fecha o painel e devolve o foco ao botão', async () => {
   render(<ThemeMenu />);
-  fireEvent.click(within(abrir()).getByRole('button', { name: 'Claro' }));
+  fireEvent.click(within(abrir()).getByRole('menuitemradio', { name: 'Claro' }));
   expect(document.documentElement.dataset.theme).toBe('light');
   expect(localStorage.getItem('tema')).toBe('claro');
   expect(screen.queryByRole('group', { name: 'Tema' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Tema: Claro' })).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Tema: Claro' })).toHaveFocus());
 });
 
 it('em Sistema, a troca de tema do sistema com a página aberta muda o tema', () => {
   render(<ThemeMenu />);
-  fireEvent.click(within(abrir()).getByRole('button', { name: 'Sistema' }));
+  fireEvent.click(within(abrir()).getByRole('menuitemradio', { name: 'Sistema' }));
   expect(document.documentElement.dataset.theme).toBe('dark');
   prefersLight = true;
   listeners.forEach((fn) => fn());

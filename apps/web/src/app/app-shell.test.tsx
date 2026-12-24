@@ -20,8 +20,11 @@ function servidor(lista: () => Promise<Response> = () => Promise.resolve(Respons
 }
 
 const menu = () => screen.getByRole('navigation', { name: 'Principal' });
-/** Os links de topo (Tarefas, Mural, Kanban), sem os projetos. */
-const topo = () => within(menu()).getAllByRole('link').filter((link) => !link.getAttribute('href')!.startsWith('/kanban/'));
+/** Os itens de topo (os links e o menu "Kanban"), na ordem. */
+const topo = () => Array.from(menu().querySelectorAll('.app-nav-link')).map((item) => item.textContent);
+/** O gatilho do menu; com ele aberto, o resto da página sai da árvore de acessibilidade. */
+const kanban = () => screen.getByRole('button', { name: 'Kanban', hidden: true });
+const projetosNoMenu = () => screen.getAllByRole('menuitem').filter((item) => item.hasAttribute('href'));
 
 beforeEach(() => {
   // A lista de projetos só aparece dentro do Kanban.
@@ -42,9 +45,8 @@ describe('AppShell', () => {
   });
 
   it.each([
-    ['/tarefas', 'Tarefas', ['Kanban', 'Mural']],
-    ['/kanban', 'Kanban', ['Tarefas', 'Mural']],
-    ['/mural', 'Mural', ['Tarefas', 'Kanban']],
+    ['/tarefas', 'Tarefas', ['Mural']],
+        ['/mural', 'Mural', ['Tarefas']],
   ])('CA-4: em %s só o link "%s" tem aria-current="page"', async (pathname, atual, outros) => {
     navigation.pathname = pathname;
     render(<AppShell><p>conteúdo</p></AppShell>);
@@ -54,83 +56,52 @@ describe('AppShell', () => {
     for (const outro of outros) expect(screen.getByRole('link', { name: outro })).not.toHaveAttribute('aria-current');
   });
 
-  it('CA-1: o menu lateral tem Tarefas, Mural e Kanban, nessa ordem (Kanban por último, com os projetos embaixo), e Mural leva a /mural', async () => {
-    render(<AppShell><p>conteúdo</p></AppShell>);
-    await screen.findByRole('link', { name: /Viagem/ });
-    expect(topo().map((link) => link.textContent)).toEqual(['Tarefas', 'Mural', 'Kanban']);
-    expect(topo()[1]).toHaveAttribute('href', '/mural');
-  });
-
-  it('CA-1: três projetos viram três links depois de "Kanban" (o último item), na ordem, com nome e contagem, e "+ Novo projeto" no fim', async () => {
-    render(<AppShell><p>conteúdo</p></AppShell>);
-    await screen.findByRole('link', { name: /Viagem/ });
-    const links = within(menu()).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/tarefas', '/mural', '/kanban', '/kanban/1', '/kanban/2', '/kanban/3']);
-    expect(links.slice(3, 6).map((link) => link.textContent)).toEqual(['Fluxo5', 'Reforma da casa0', 'Viagem12']);
-    const novo = within(menu()).getByRole('button', { name: '+ Novo projeto' });
-    expect(links[5]!.compareDocumentPosition(novo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('CA-2: em /kanban/2 só o projeto 2 e "Kanban" têm aria-current="page"', async () => {
-    navigation.pathname = '/kanban/2';
-    render(<AppShell><p>conteúdo</p></AppShell>);
-    await screen.findByRole('link', { name: /Viagem/ });
-    const atuais = within(menu()).getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page');
-    expect(atuais.map((link) => link.getAttribute('href'))).toEqual(['/kanban', '/kanban/2']);
-  });
-
-  it.each(['/kanban', '/kanban/1'])('CA-3: em %s a lista de projetos aparece embaixo de "Kanban"', async (pathname) => {
-    navigation.pathname = pathname;
-    render(<AppShell><p>conteúdo</p></AppShell>);
-    expect(await screen.findByRole('link', { name: /Reforma da casa/ })).toBeInTheDocument();
-  });
-
-  it.each(['/tarefas', '/mural'])('CA-3: em %s a lista de projetos fica escondida até entrar no Kanban', async (pathname) => {
-    navigation.pathname = pathname;
-    const fetchMock = servidor();
+  it('CA-1: o menu lateral tem Tarefas, Mural e o menu Kanban, nessa ordem, e Mural leva a /mural', async () => {
     render(<AppShell><p>conteúdo</p></AppShell>);
     expect(await screen.findByRole('status')).toHaveTextContent('API: ok');
-    // escondida de verdade: nem pede a lista (com ela montada, o pedido sai junto com o do status)
-    expect(fetchMock.mock.calls.some(([url]) => url === '/api/kanban/boards')).toBe(false);
-    expect(topo().map((link) => link.textContent)).toEqual(['Tarefas', 'Mural', 'Kanban']);
-    expect(within(menu()).queryByRole('link', { name: /Reforma da casa/ })).not.toBeInTheDocument();
-    expect(within(menu()).queryByRole('button', { name: '+ Novo projeto' })).not.toBeInTheDocument();
+    expect(topo()).toEqual(['Tarefas', 'Mural', 'Kanban']);
+    expect(screen.getByRole('link', { name: 'Mural' })).toHaveAttribute('href', '/mural');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('submenu: em /tarefas a seta "Projetos" (fechada) abre a lista embaixo de "Kanban" e fecha de novo', async () => {
-    navigation.pathname = '/tarefas';
+  it('CA-1: o menu "Kanban" lista os três projetos na ordem, com nome e contagem, e "+ Novo projeto" no fim', async () => {
     render(<AppShell><p>conteúdo</p></AppShell>);
-    const seta = within(menu()).getByRole('button', { name: 'Projetos' });
-    expect(seta).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(seta);
-    expect(seta).toHaveAttribute('aria-expanded', 'true');
-    const projeto = await screen.findByRole('link', { name: /Reforma da casa/ });
-    expect(document.getElementById(seta.getAttribute('aria-controls')!)).toContainElement(projeto);
-    fireEvent.click(seta);
-    expect(seta).toHaveAttribute('aria-expanded', 'false');
-    expect(within(menu()).queryByRole('link', { name: /Reforma da casa/ })).not.toBeInTheDocument();
+    fireEvent.click(kanban());
+    await screen.findByRole('menuitem', { name: /Viagem/ });
+    expect(projetosNoMenu().map((item) => item.getAttribute('href'))).toEqual(['/kanban/1', '/kanban/2', '/kanban/3']);
+    expect(projetosNoMenu().map((item) => item.textContent)).toEqual(['Fluxo5', 'Reforma da casa0', 'Viagem12']);
+    expect(screen.getAllByRole('menuitem').at(-1)).toHaveTextContent('+ Novo projeto');
   });
 
-  it('submenu: em /kanban/1 já vem aberto, e a seta fecha a lista sem sair da página', async () => {
-    navigation.pathname = '/kanban/1';
+  it('CA-2: em /kanban/2 o "Kanban" e o projeto 2 têm aria-current="page"', async () => {
+    navigation.pathname = '/kanban/2';
     render(<AppShell><p>conteúdo</p></AppShell>);
-    await screen.findByRole('link', { name: /Reforma da casa/ });
-    const seta = within(menu()).getByRole('button', { name: 'Projetos' });
-    expect(seta).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(seta);
-    expect(within(menu()).queryByRole('link', { name: /Reforma da casa/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Kanban' })).toHaveAttribute('aria-current', 'page');
+    expect(kanban()).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(kanban());
+    await screen.findByRole('menuitem', { name: /Viagem/ });
+    const atuais = projetosNoMenu().filter((item) => item.getAttribute('aria-current') === 'page');
+    expect(atuais.map((item) => item.getAttribute('href'))).toEqual(['/kanban/2']);
   });
 
-  it('CA-3: se a lista falha mostra o aviso, o resto do menu segue e "Tentar de novo" traz os projetos', async () => {
+  it.each(['/tarefas', '/mural'])('CA-3: em %s o "Kanban" não está marcado e o menu abre com os projetos', async (pathname) => {
+    navigation.pathname = pathname;
+    render(<AppShell><p>conteúdo</p></AppShell>);
+    expect(kanban()).not.toHaveAttribute('aria-current');
+    expect(kanban()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(kanban());
+    expect(kanban()).toHaveAttribute('aria-expanded', 'true');
+    expect(await screen.findByRole('menuitem', { name: /Reforma da casa/ })).toBeInTheDocument();
+  });
+
+  it('CA-3: se a lista falha o menu mostra o aviso e "Tentar de novo" traz os projetos', async () => {
     let falhar = true;
     servidor(() => Promise.resolve(falhar ? new Response('{}', { status: 500 }) : Response.json(projetos)));
     render(<AppShell><p>conteúdo</p></AppShell>);
+    fireEvent.click(kanban());
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar os projetos.');
-    expect(topo().map((link) => link.textContent)).toEqual(['Tarefas', 'Mural', 'Kanban']);
     falhar = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByRole('link', { name: /Viagem/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('menuitem', { name: /Viagem/ })).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
@@ -138,7 +109,8 @@ describe('AppShell', () => {
     const longo = 'Projeto'.padEnd(50, 'x');
     servidor(() => Promise.resolve(Response.json([{ id: 9, name: longo, laneCount: 3, cardCount: 2 }])));
     render(<AppShell><p>conteúdo</p></AppShell>);
-    const link = await screen.findByRole('link', { name: new RegExp(longo) });
+    fireEvent.click(kanban());
+    const link = await screen.findByRole('menuitem', { name: new RegExp(longo) });
     expect(link).toHaveAttribute('title', longo);
     expect(link).toHaveAccessibleName(`${longo}2`);
   });
@@ -195,12 +167,16 @@ describe('AppShell', () => {
       render(<AppShell><p>conteúdo</p></AppShell>);
       await screen.findByText('Pagamento pendente: atualize o cartão');
       fireEvent.click(screen.getByRole('button', { name: 'Ana Souza' }));
-      const botoes = (papel: string) => within(screen.getByRole(papel)).getByRole('button', { name: 'Gerenciar assinatura' });
-      expect(botoes('main')).toBeEnabled();
-      expect(botoes('navigation')).toBeEnabled();
+      // O do menu é um item do `DropdownMenu`, que fica fora da barra (portal).
+      const botoes = (papel: string) => (papel === 'main'
+        ? within(screen.getByRole('main')).getByRole('button', { name: 'Gerenciar assinatura' })
+        : screen.getByRole('menuitem', { name: 'Gerenciar assinatura' }));
+      const desabilitado = (papel: string) => botoes(papel).matches(':disabled, [aria-disabled="true"]');
+      expect(desabilitado('main')).toBe(false);
+      expect(desabilitado('navigation')).toBe(false);
       fireEvent.click(botoes(clicado));
-      await waitFor(() => expect(botoes(outro)).toBeDisabled());
-      expect(botoes(clicado)).toBeDisabled();
+      await waitFor(() => expect(desabilitado(outro)).toBe(true));
+      expect(desabilitado(clicado)).toBe(true);
       fireEvent.click(botoes(outro));
       expect(portal).toHaveBeenCalledTimes(1);
     });

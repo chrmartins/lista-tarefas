@@ -158,11 +158,11 @@ test.describe('mural no celular (375 px)', () => {
     const mais = ultimo.getByRole('button', { name: 'Ações do recado' });
     await mais.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await mais.click();
-    const excluir = ultimo.getByRole('button', { name: 'Excluir' });
+    const excluir = page.getByRole('menuitem', { name: 'Excluir' });
     // O painel desce além do fim da página: rolando até ele, ele aparece inteiro (nada o corta de lado nem por baixo).
     await excluir.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await inteiroNaJanela(page, excluir, 'Excluir');
-    await inteiroNaJanela(page, ultimo.getByRole('button', { name: 'Mover para o início' }), 'Mover para o início');
+    await inteiroNaJanela(page, page.getByRole('menuitem', { name: 'Mover para o início' }), 'Mover para o início');
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Segundo', exact: true }).click();
@@ -192,9 +192,9 @@ test.describe('mural no celular (375 px)', () => {
     };
     await medir();
     await artigo.getByRole('button', { name: 'Ações do recado' }).click();
-    const painel = artigo.getByRole('group', { name: 'Mudar cor' });
-    alvos.push(['cor do menu', painel.getByRole('button')]);
-    for (const nome of ['Mover para o início', 'Subir', 'Descer', 'Excluir']) alvos.push([nome, artigo.getByRole('button', { name: nome, exact: true })]);
+    const painel = page.getByRole('group', { name: 'Mudar cor' });
+    alvos.push(['cor do menu', painel.getByRole('menuitemradio')]);
+    for (const nome of ['Mover para o início', 'Subir', 'Descer', 'Excluir']) alvos.push([nome, page.getByRole('menuitem', { name: nome, exact: true })]);
     await medir();
     await page.keyboard.press('Escape');
 

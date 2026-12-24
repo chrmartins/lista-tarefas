@@ -28,7 +28,7 @@ export function AvisoDeLeitura() {
   return (
     <Alert role="status" className="conta-aviso conta-aviso-leitura">
       <p className="conta-aviso-texto">{conta.assinaturaAte ? ASSINATURA_ENCERRADA : SEM_ASSINATURA}</p>
-      <Button className="conta-aviso-botao" disabled={pedido.pedindo} onClick={pedido.assinar}>Assinar por R$ 9,90/mês</Button>
+      <Button className="add-button conta-aviso-botao" disabled={pedido.pedindo} onClick={pedido.assinar}>Assinar por R$ 9,90/mês</Button>
       {pedido.erro && <p role="alert" className="conta-erro conta-aviso-erro">{pedido.erro}</p>}
     </Alert>
   );

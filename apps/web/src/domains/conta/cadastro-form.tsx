@@ -32,8 +32,8 @@ export function CadastroForm() {
             : errors.email?.message}
         />
         <CampoSenha rotulo="Senha" autoComplete="new-password" {...register('senha')} erro={errors.senha?.message} />
-        {erro && <Alert as="p" role="alert" className="conta-erro">{erro}</Alert>}
-        <Button type="submit" className="conta-enviar" disabled={desabilitado}>Criar conta</Button>
+        {erro && <Alert role="alert" className="conta-erro">{erro}</Alert>}
+        <Button type="submit" className="add-button conta-enviar" disabled={desabilitado}>Criar conta</Button>
       </form>
       <p className="conta-preco">Grátis por 30 dias. Depois, R$ 9,90 por mês.</p>
       <Link className="conta-link" href={comVolta('/entrar', volta)}>Já tenho conta</Link>

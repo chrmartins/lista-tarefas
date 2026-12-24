@@ -22,13 +22,12 @@
 /* Painel: superfície sem borda, com pontos de fundo; cresce até o recado mais baixo (`--mural-h`, calculado na tela). */
 .mural {
   position: relative;
-  min-height: var(--mural-h, 40rem);
-  margin-top: var(--space-4);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  background-image: radial-gradient(var(--color-mural-dot) 1px, transparent 1.4px);
-  background-size: 1.5rem 1.5rem;
-  background-position: 0.75rem 0.75rem;
+  min-height: max(var(--mural-h, 24rem), calc(100dvh - var(--app-header-h) - 145px));
+  margin-top: 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background-image: radial-gradient(var(--color-mural-dot) 1px, transparent 1.5px);
+  background-size: 22px 22px;
 }
 
 .mural-empty {
@@ -73,7 +72,7 @@
   height: var(--note-h);
   display: flex;
   flex-direction: column;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: var(--note-bg);
   color: var(--color-note-ink);
   box-shadow: var(--shadow-note);
@@ -89,38 +88,27 @@
 .note[data-color="pessego"] { --note-bg: var(--color-note-pessego); }
 
 /* Faixa de cola: o próprio papel com 7% do texto, sem borda. */
-.note::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 1.9rem;
-  border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--color-note-ink) 7%, transparent);
-  pointer-events: none;
-}
 
 .note-body {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  /* Botão que abre a edição: o texto começa no topo, à esquerda, como num parágrafo. */
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
   margin: 0;
-  padding: 2.3rem 1.1rem 1.1rem;
+  padding: 36px 16px 20px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: var(--type-body);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 22px;
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  /* O texto que não cabe é cortado na borda do papel: nada rola dentro dele nem o alarga. */
   overflow: clip;
   cursor: text;
 }
@@ -143,15 +131,15 @@
   width: 100%;
   min-height: 0;
   margin: 0;
-  padding: 2.3rem 1.1rem 1.1rem;
+  padding: 36px 16px 20px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: var(--type-body);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 22px;
   caret-color: currentColor;
   resize: none;
 }

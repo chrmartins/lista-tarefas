@@ -13,12 +13,14 @@ const pendente = () => new Promise<Response>(() => {});
 it('CA-1: "Novo cartão" abre um diálogo modal com nome, título e descrição em branco e o foco no título', async () => {
   mockApi();
   render(<KanbanBoard boardId={1} />);
-  const dialogo = await abrirNovo('Feito');
+  await screen.findByRole('region', { name: 'Feito' });
+  fireEvent.click(botaoNovo());
+  const dialogo = screen.getByRole('dialog');
   expect(dialogo).toHaveAttribute('aria-modal', 'true');
   expect(dialogo).toHaveAccessibleName('Novo cartão');
   expect(campoTitulo()).toHaveValue('');
   expect(campoDescricao()).toHaveValue('');
-  expect(campoTitulo()).toHaveFocus();
+  await waitFor(() => expect(campoTitulo()).toHaveFocus());
 });
 
 it('CA-2: Salvar cria o cartão na hora, no fim da raia certa, fecha o diálogo e devolve o foco ao botão da raia', async () => {
@@ -103,7 +105,7 @@ it.each(caminhosDeFechar)('CA-5: cartão novo com texto digitado, %s pergunta an
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(campoTitulo()).toHaveValue('Rascunho');
   expect(campoDescricao()).toHaveValue('mais um pouco');
-  expect(campoDescricao()).toHaveFocus();
+  await waitFor(() => expect(campoDescricao()).toHaveFocus());
 
   fechar();
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }));
@@ -124,7 +126,7 @@ it.each(caminhosDeFechar)('CA-5: cartão existente alterado, %s pergunta antes; 
 
   fireEvent.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
   expect(campoTitulo()).toHaveValue('Primeiro editado');
-  expect(campoTitulo()).toHaveFocus();
+  await waitFor(() => expect(campoTitulo()).toHaveFocus());
 
   fechar();
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }));
@@ -151,7 +153,7 @@ it('CA-6: clicar no cartão abre o diálogo preenchido com o foco na descrição
   expect(dialogo).toHaveAccessibleName('Cartão');
   expect(campoTitulo()).toHaveValue('Segundo');
   expect(campoDescricao()).toHaveValue('com texto');
-  expect(campoDescricao()).toHaveFocus();
+  await waitFor(() => expect(campoDescricao()).toHaveFocus());
 
   digitar(campoTitulo(), '  Segundo revisado  ');
   fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));

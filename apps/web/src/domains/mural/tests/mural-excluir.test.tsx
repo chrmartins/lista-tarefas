@@ -23,7 +23,7 @@ const pelaBarra = async (texto: string) => {
 };
 const peloMenu = async (texto: string) => {
   fireEvent.click(within(recado(texto)).getByRole('button', { name: 'Ações do recado' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }));
 };
 
 it.each([['barra', pelaBarra], ['menu', peloMenu]])('CA-8: Excluir pela %s some com o recado antes da resposta, manda DELETE, mostra o aviso e foca "+ Novo recado"', async (_, excluir) => {

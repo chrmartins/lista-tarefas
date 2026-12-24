@@ -23,8 +23,8 @@ export function EntrarForm() {
       <form className="conta-form" method="post" onSubmit={submeter} aria-busy={enviando} noValidate>
         <Campo rotulo="E-mail" type="email" autoComplete="email" {...register('email')} erro={errors.email?.message} />
         <CampoSenha rotulo="Senha" autoComplete="current-password" {...register('senha')} erro={errors.senha?.message} />
-        {erro && <Alert as="p" role="alert" className="conta-erro">{erro}</Alert>}
-        <Button type="submit" className="conta-enviar" disabled={desabilitado}>Entrar</Button>
+        {erro && <Alert role="alert" className="conta-erro">{erro}</Alert>}
+        <Button type="submit" className="add-button conta-enviar" disabled={desabilitado}>Entrar</Button>
       </form>
       <Link className="conta-link" href={comVolta('/cadastro', volta)}>Criar conta</Link>
     </CartaoDaConta>

@@ -1,4 +1,4 @@
-import { fireEvent, render as testingRender, screen, type RenderOptions } from '@testing-library/react';
+import { act, fireEvent, render as testingRender, screen, type RenderOptions } from '@testing-library/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { CHAVE_DA_CONTA } from '@/domains/conta';
@@ -81,4 +81,22 @@ export function campoMes() {
 export function campoAno() {
   abrirMenu(/^Mês e ano/);
   return screen.getByLabelText('Ano');
+}
+
+/** Abre o `Select` do shadcn pelo gatilho (um `combobox`) e escolhe a opção pelo texto. */
+export async function escolher(gatilho: HTMLElement, opcao: string) {
+  await act(async () => { fireEvent.click(gatilho); });
+  const item = screen.getByRole('option', { name: opcao });
+  await act(async () => {
+    fireEvent.pointerDown(item, { pointerType: 'mouse' });
+    fireEvent.click(item);
+  });
+}
+
+/** Os textos das opções de um `Select`: abre, lê e fecha com Esc. */
+export async function opcoesDe(gatilho: HTMLElement) {
+  await act(async () => { fireEvent.click(gatilho); });
+  const textos = screen.getAllByRole('option').map((opcao) => opcao.textContent);
+  await act(async () => { fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' }); });
+  return textos;
 }

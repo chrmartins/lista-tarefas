@@ -59,53 +59,49 @@ async function abrirEdicao(titulo: string, sufixo = '') {
 
 const salvar = (titulo: string) => fireEvent.click(within(painel(titulo)).getByRole('button', { name: 'Salvar' }));
 
-it('CA-1: Editar mostra os campos preenchidos, Salvar e Cancelar, com o foco no título', async () => {
+it('CA-1: Editar mostra só a descrição, Salvar e Cancelar, com o foco no campo', async () => {
   api([todo(1, 'Estudar', { description: 'ler o capítulo', priority: 'alta' })]);
   render(<TodosPanel />);
   await abrirEdicao('Estudar', ' (com descrição)');
-  expect(campo('Estudar', 'Título')).toHaveValue('Estudar');
-  expect(campo('Estudar', 'Data planejada')).toHaveValue(today());
-  expect(campo('Estudar', 'Importância')).toHaveValue('alta');
   expect(campo('Estudar', 'Descrição')).toHaveValue('ler o capítulo');
+  expect(campo('Estudar', 'Descrição')).toHaveFocus();
+  for (const rotulo of ['Título', 'Data planejada', 'Importância']) expect(within(painel('Estudar')).queryByLabelText(rotulo)).not.toBeInTheDocument();
   expect(within(painel('Estudar')).getByRole('button', { name: 'Salvar' })).toBeEnabled();
   expect(within(painel('Estudar')).getByRole('button', { name: 'Cancelar' })).toBeEnabled();
-  expect(campo('Estudar', 'Título')).toHaveFocus();
 });
 
-it('CA-2: Salvar envia só os campos alterados e a linha, o nome acessível e o painel mostram o novo valor; descrição vazia remove o sufixo', async () => {
+it('CA-2: Salvar envia só a descrição e o nome acessível e o painel mostram o novo valor; descrição vazia remove o sufixo', async () => {
   const patches = api([todo(1, 'Estudar', { description: 'antigo' })]);
   render(<TodosPanel />);
   await abrirEdicao('Estudar', ' (com descrição)');
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: '  Estudar mais  ' } });
-  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'novo texto\nlinha 2' } });
+  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: '  novo texto\nlinha 2  ' } });
   salvar('Estudar');
-  expect(await screen.findByRole('button', { name: 'Detalhes de Estudar mais (com descrição)' })).toBeInTheDocument();
-  expect(patches).toEqual([{ id: 1, body: { title: 'Estudar mais', description: 'novo texto\nlinha 2' } }]);
-  const aberto = painel('Estudar mais');
+  await waitFor(() => expect(painel('Estudar').querySelector('form')).toBeNull());
+  expect(patches).toEqual([{ id: 1, body: { description: 'novo texto\nlinha 2' } }]);
+  const aberto = painel('Estudar');
   expect(aberto.querySelector('.todo-description')!.textContent).toBe('novo texto\nlinha 2');
-  expect(screen.getByRole('checkbox', { name: 'Estudar mais' })).toBeInTheDocument();
   await waitFor(() => expect(aberto).toHaveFocus());
 
   fireEvent.click(within(aberto).getByRole('button', { name: 'Editar' }));
-  fireEvent.change(campo('Estudar mais', 'Descrição'), { target: { value: '   ' } });
-  salvar('Estudar mais');
-  expect(await screen.findByRole('button', { name: 'Detalhes de Estudar mais' })).toBeInTheDocument();
+  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: '   ' } });
+  salvar('Estudar');
+  expect(await screen.findByRole('button', { name: 'Detalhes de Estudar' })).toBeInTheDocument();
   expect(patches[1].body).toEqual({ description: '' });
-  expect(within(painel('Estudar mais')).getByText('Sem descrição.')).toBeInTheDocument();
+  expect(within(painel('Estudar')).getByText('Sem descrição.')).toBeInTheDocument();
 });
 
 it('CA-3: Cancelar e Esc (também na área de texto) voltam à leitura sem PATCH, com o foco no painel', async () => {
   const patches = api([todo(1, 'Estudar', { description: 'original' })]);
   render(<TodosPanel />);
   await abrirEdicao('Estudar', ' (com descrição)');
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: 'Mudou' } });
+  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'mudou' } });
   fireEvent.click(within(painel('Estudar')).getByRole('button', { name: 'Cancelar' }));
   expect(within(painel('Estudar')).getByText('original')).toBeInTheDocument();
   expect(painel('Estudar')).toHaveFocus();
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 
   fireEvent.click(within(painel('Estudar')).getByRole('button', { name: 'Editar' }));
-  expect(campo('Estudar', 'Título')).toHaveValue('Estudar');
+  expect(campo('Estudar', 'Descrição')).toHaveValue('original');
   fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'outro' } });
   fireEvent.keyDown(campo('Estudar', 'Descrição'), { key: 'Escape' });
   expect(within(painel('Estudar')).getByText('original')).toBeInTheDocument();
@@ -132,50 +128,28 @@ it('CA-4: o contador surge a partir de 49.000, mostra o limite em 50.000 e o col
   expect(area.value).toHaveLength(50000);
 });
 
-it('CA-5: título vazio ou só espaços e data apagada mostram a mensagem, sem PATCH e sem perder o texto', async () => {
-  const patches = api([todo(1, 'Estudar')]);
-  render(<TodosPanel />);
-  await abrirEdicao('Estudar');
-  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'texto digitado' } });
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: '   ' } });
-  salvar('Estudar');
-  expect(await within(painel('Estudar')).findByRole('alert')).toHaveTextContent('title é obrigatório');
-  expect(campo('Estudar', 'Título')).toHaveAttribute('aria-invalid', 'true');
-  expect(campo('Estudar', 'Descrição')).toHaveValue('texto digitado');
-
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: 'Ok' } });
-  fireEvent.change(campo('Estudar', 'Data planejada'), { target: { value: '' } });
-  salvar('Estudar');
-  expect(await within(painel('Estudar')).findByRole('alert')).toHaveTextContent('Informe uma data válida.');
-  expect(campo('Estudar', 'Título')).toHaveValue('Ok');
-  expect(campo('Estudar', 'Descrição')).toHaveValue('texto digitado');
-  expect(patches).toHaveLength(0);
-});
-
 it('CA-6: falha de rede, 400 com mensagem e 500 mantêm a edição e o texto; Salvar tenta de novo', async () => {
   const falhas: Array<() => Promise<Response>> = [
     () => Promise.reject(new TypeError('rede caiu')),
-    () => Promise.resolve(Response.json({ message: 'Título já existe' }, { status: 400 })),
+    () => Promise.resolve(Response.json({ message: 'Descrição inválida' }, { status: 400 })),
     () => Promise.resolve(new Response('erro', { status: 500 })),
   ];
-  const esperadas = ['Não foi possível atualizar a tarefa. Tente novamente.', 'Título já existe', 'Não foi possível atualizar a tarefa. Tente novamente.'];
+  const esperadas = ['Não foi possível atualizar a tarefa. Tente novamente.', 'Descrição inválida', 'Não foi possível atualizar a tarefa. Tente novamente.'];
   let tentativa = 0;
   api([todo(1, 'Estudar')], () => (tentativa < falhas.length ? falhas[tentativa]() : undefined));
   render(<TodosPanel />);
   await abrirEdicao('Estudar');
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: 'Novo título' } });
   fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'meu texto' } });
   for (const mensagem of esperadas) {
     salvar('Estudar');
     expect(await within(painel('Estudar')).findByRole('alert')).toHaveTextContent(mensagem);
     tentativa++;
     expect(within(painel('Estudar')).getByRole('button', { name: 'Salvar' })).toBeEnabled();
-    expect(campo('Estudar', 'Título')).toHaveValue('Novo título');
     expect(campo('Estudar', 'Descrição')).toHaveValue('meu texto');
     expect(screen.getByRole('checkbox', { name: 'Estudar' })).toBeInTheDocument();
   }
   salvar('Estudar');
-  expect(await screen.findByRole('button', { name: 'Detalhes de Novo título (com descrição)' })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: 'Detalhes de Estudar (com descrição)' })).toBeInTheDocument();
 });
 
 it('CA-7: com o PATCH em andamento, cliques repetidos enviam um só e Salvar e Cancelar ficam desabilitados', async () => {
@@ -183,18 +157,18 @@ it('CA-7: com o PATCH em andamento, cliques repetidos enviam um só e Salvar e C
   const patches = api([todo(1, 'Estudar')], () => new Promise<Response>((resolve) => { resolver = resolve; }));
   render(<TodosPanel />);
   await abrirEdicao('Estudar');
-  fireEvent.change(campo('Estudar', 'Título'), { target: { value: 'Outro' } });
+  fireEvent.change(campo('Estudar', 'Descrição'), { target: { value: 'outro' } });
   const botaoSalvar = within(painel('Estudar')).getByRole('button', { name: 'Salvar' });
   fireEvent.click(botaoSalvar);
   fireEvent.click(botaoSalvar);
   fireEvent.submit(botaoSalvar.closest('form')!);
   await waitFor(() => expect(botaoSalvar).toBeDisabled());
   expect(within(painel('Estudar')).getByRole('button', { name: 'Cancelar' })).toBeDisabled();
-  fireEvent.keyDown(campo('Estudar', 'Título'), { key: 'Escape' });
-  expect(campo('Estudar', 'Título')).toBeInTheDocument();
+  fireEvent.keyDown(campo('Estudar', 'Descrição'), { key: 'Escape' });
+  expect(campo('Estudar', 'Descrição')).toBeInTheDocument();
   expect(patches).toHaveLength(1);
-  resolver(Response.json({ ...todo(1, 'Outro') }));
-  expect(await screen.findByRole('button', { name: 'Detalhes de Outro' })).toBeInTheDocument();
+  resolver(Response.json({ ...todo(1, 'Estudar', { description: 'outro' }) }));
+  expect(await screen.findByRole('button', { name: 'Detalhes de Estudar (com descrição)' })).toBeInTheDocument();
   expect(patches).toHaveLength(1);
 });
 
@@ -209,14 +183,14 @@ it('CA-8: fechar ou abrir outra tarefa com edição suja pergunta antes; sem alt
 
   // fechar com edição suja: Continuar editando mantém tudo
   await abrirEdicao('Primeira');
-  fireEvent.change(campo('Primeira', 'Título'), { target: { value: 'Primeira!' } });
+  fireEvent.change(campo('Primeira', 'Descrição'), { target: { value: 'rascunho' } });
   fireEvent.click(await botao('Primeira'));
-  const aviso = within(painel('Primeira')).getByRole('alertdialog');
+  const aviso = await screen.findByRole('alertdialog');
   expect(aviso).toHaveTextContent('Descartar alterações?');
-  expect(within(aviso).getByRole('button', { name: 'Continuar editando' })).toHaveFocus();
+  await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Continuar editando' })).toHaveFocus());
   fireEvent.click(within(aviso).getByRole('button', { name: 'Continuar editando' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(campo('Primeira', 'Título')).toHaveValue('Primeira!');
+  expect(campo('Primeira', 'Descrição')).toHaveValue('rascunho');
 
   // abrir outra: Descartar abre a pedida sem salvar
   fireEvent.click(await botao('Segunda'));
@@ -226,37 +200,10 @@ it('CA-8: fechar ou abrir outra tarefa com edição suja pergunta antes; sem alt
 
   // fechar com edição suja: Descartar fecha
   fireEvent.click(within(painel('Segunda')).getByRole('button', { name: 'Editar' }));
-  fireEvent.change(campo('Segunda', 'Título'), { target: { value: 'Segunda!' } });
+  fireEvent.change(campo('Segunda', 'Descrição'), { target: { value: 'outro rascunho' } });
   fireEvent.click(await botao('Segunda'));
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }));
   expect(screen.queryByRole('region', { name: /^Detalhes de/ })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Detalhes de Segunda' })).toHaveFocus();
   expect(patches).toHaveLength(0);
-});
-
-it('CA-9: salvar com data nova abre o Dia novo com o painel em leitura; o dia antigo perde a tarefa e a faixa atualiza', async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  vi.setSystemTime(new Date('2026-01-07T12:00:00'));
-  api([todo(1, 'Mudar', { plannedDate: '2026-01-07' }), todo(2, 'Fica', { plannedDate: '2026-01-07' })]);
-  render(<TodosPanel />);
-  const dia = (rotulo: string) => screen.findByRole('button', { name: new RegExp(`^${rotulo}`) });
-  expect(await dia('quarta-feira, 07/01/2026: 2 tarefas')).toBeInTheDocument();
-  await abrirEdicao('Mudar');
-  fireEvent.change(campo('Mudar', 'Data planejada'), { target: { value: '2026-01-09' } });
-  salvar('Mudar');
-  await waitFor(() => expect(screen.getByRole('button', { name: /^sexta-feira, 09\/01\/2026/ })).toHaveAttribute('aria-pressed', 'true'));
-  await waitFor(() => expect(painel('Mudar').querySelector('form')).toBeNull());
-  const aberto = painel('Mudar');
-  await waitFor(() => expect(aberto).toHaveFocus());
-  expect(within(aberto).getByText('09/01/2026')).toBeInTheDocument();
-  expect(within(aberto).getByRole('button', { name: 'Editar' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Detalhes de Mudar' })).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.queryByRole('checkbox', { name: 'Fica' })).not.toBeInTheDocument();
-  expect(await dia('quarta-feira, 07/01/2026: 1 tarefa')).toBeInTheDocument();
-  expect(await dia('sexta-feira, 09/01/2026: 1 tarefa')).toBeInTheDocument();
-
-  // volta ao dia antigo: a tarefa não aparece mais, só a outra
-  fireEvent.click(screen.getByRole('button', { name: /^quarta-feira, 07\/01\/2026/ }));
-  expect(await screen.findByRole('checkbox', { name: 'Fica' })).toBeInTheDocument();
-  expect(screen.queryByRole('checkbox', { name: 'Mudar' })).not.toBeInTheDocument();
 });

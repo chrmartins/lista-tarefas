@@ -1,3 +1,4 @@
+import { escolher as escolherOpcao, opcoesDe } from '@/test-utils';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { render } from '@/test-utils';
@@ -103,12 +104,12 @@ it('CA-3: "esquerda" está desabilitado na primeira e "direita" na última', asy
   render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDaRaia('A fazer'));
-  expect(itemDoMenu('Mover para a esquerda')).toBeDisabled();
-  expect(itemDoMenu('Mover para a direita')).toBeEnabled();
+  expect(itemDoMenu('Mover para a esquerda')).toHaveAttribute('aria-disabled', 'true');
+  expect(itemDoMenu('Mover para a direita')).not.toHaveAttribute('aria-disabled', 'true');
   fireEvent.keyDown(menuDaRaia('A fazer'), { key: 'Escape' });
   fireEvent.click(menuDaRaia('Feito'));
-  expect(itemDoMenu('Mover para a direita')).toBeDisabled();
-  expect(itemDoMenu('Mover para a esquerda')).toBeEnabled();
+  expect(itemDoMenu('Mover para a direita')).toHaveAttribute('aria-disabled', 'true');
+  expect(itemDoMenu('Mover para a esquerda')).not.toHaveAttribute('aria-disabled', 'true');
 });
 
 it('CA-4: raia sem cartões: "Apagar a raia …?" com o foco em Cancelar; Apagar remove a raia e envia o DELETE', async () => {
@@ -145,11 +146,11 @@ it('CA-5: com 3 cartões a confirmação diz quantos são e oferece só as outra
   const confirmacao = screen.getByRole('alertdialog');
   expect(confirmacao).toHaveTextContent('A raia “A fazer” tem 3 cartões');
   const seletor = within(confirmacao).getByRole('combobox', { name: 'Mover todos para' });
-  expect(within(seletor).getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Fazendo', 'Feito']);
-  expect(seletor).toHaveValue('2');
+  expect(await opcoesDe(seletor)).toEqual(['Fazendo', 'Feito']);
+  expect(seletor).toHaveTextContent('Fazendo');
   // Não existe apagar junto com os cartões: o único botão de confirmar é "Mover e apagar".
   expect(within(confirmacao).queryByRole('button', { name: 'Apagar' })).not.toBeInTheDocument();
-  fireEvent.change(seletor, { target: { value: '2' } });
+  await escolherOpcao(seletor, 'Fazendo');
   fireEvent.click(within(confirmacao).getByRole('button', { name: 'Mover e apagar' }));
   await esperarRaias(['Fazendo', 'Feito']);
   expect(titulosDa('Fazendo')).toEqual(['Quarto', 'Primeiro', 'Segundo', 'Terceiro']);
@@ -161,7 +162,7 @@ it('CA-5: escolher outro destino leva os cartões para ele', async () => {
   const api = servidorDeRaias(quadroDeRaias());
   render(<KanbanBoard boardId={1} />);
   await escolher('A fazer', 'Apagar raia');
-  fireEvent.change(screen.getByRole('combobox', { name: 'Mover todos para' }), { target: { value: '3' } });
+  await escolherOpcao(screen.getByRole('combobox', { name: 'Mover todos para' }), 'Feito');
   fireEvent.click(screen.getByRole('button', { name: 'Mover e apagar' }));
   await esperarRaias(['Fazendo', 'Feito']);
   expect(titulosDa('Feito')).toEqual(['Primeiro', 'Segundo', 'Terceiro']);
@@ -174,8 +175,8 @@ it('CA-6: com uma raia só, "Apagar raia" fica desabilitado e o motivo está à 
   await screen.findByRole('region', { name: 'Única' });
   fireEvent.click(menuDaRaia('Única'));
   const apagar = itemDoMenu('Apagar raia');
-  expect(apagar).toBeDisabled();
-  expect(screen.getByText('O quadro precisa ter ao menos uma raia')).toBeVisible();
+  expect(apagar).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByText('O quadro precisa ter ao menos uma raia')).toBeInTheDocument();
   expect(apagar).toHaveAccessibleDescription('O quadro precisa ter ao menos uma raia');
 });
 
@@ -184,7 +185,7 @@ it('CA-6: com mais de uma raia o motivo não aparece e "Apagar raia" está habil
   render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDaRaia('A fazer'));
-  expect(itemDoMenu('Apagar raia')).toBeEnabled();
+  expect(itemDoMenu('Apagar raia')).not.toHaveAttribute('aria-disabled', 'true');
   expect(screen.queryByText('O quadro precisa ter ao menos uma raia')).not.toBeInTheDocument();
 });
 

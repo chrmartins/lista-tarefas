@@ -19,7 +19,7 @@ export function SearchResults({ search, searchTerm, activeFilters, onOpen }: {
   return (
     <section className="search-results-area" aria-label="Busca">
       {search.status === 'pending' && <p role="status" className="search-status">Buscando…</p>}
-      {search.status === 'error' && <Alert as="p" role="alert" className="todo-error">{SEARCH_ERROR}</Alert>}
+      {search.status === 'error' && <Alert role="alert" className="todo-error">{SEARCH_ERROR}</Alert>}
       {search.status === 'ready' && search.items.length === 0 && (
         <div className="empty-state filtered-empty">
           <EmptyIllustration filtered />

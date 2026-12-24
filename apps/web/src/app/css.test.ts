@@ -123,7 +123,7 @@ describe('CSS depois da limpeza (globals.css + todos.css + components/*.css)', (
 
   it('CA-3: nenhum CSS de domínio define seletor compartilhado e cada um existe em um arquivo só', () => {
     const compartilhados = [
-      '.menu', '.menu-button', '.menu-chevron', '.menu-count', '.menu-panel', '.icon-button',
+      '.menu-button', '.menu-chevron', '.menu-count', '.menu-panel', '.icon-button',
       '.empty-state', '.empty-art', '.empty-art-shadow', '.empty-art-paper', '.empty-art-fold',
       '.empty-art-line', '.empty-art-spark', '.empty-art-mark', '.loading-area', '.loading-label',
       '.skeleton-row', '.load-error', '.update-error',

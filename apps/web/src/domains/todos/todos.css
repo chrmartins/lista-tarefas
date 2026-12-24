@@ -1,363 +1,790 @@
 @reference "tailwindcss/theme.css";
-/* Cartão sem borda nem sombra: as tarefas (superfície) aparecem sobre o fundo. */
+
+/*
+ * Desenho "Fluxo · Repaginação": menos moldura, superfície no lugar de fios, um único acento. Medidas em px porque a
+ * raiz usa 80%; textos em rem (16 px do desenho = 1.25rem).
+ */
+
+/* A página: sem cartão, na largura toda da área de trabalho (pedido do dono). */
 .todos-card {
-  border-color: transparent;
-  background: var(--color-backdrop);
+  width: 100%;
+  max-width: none;
+  gap: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
-.todo-form {
-  margin-block: var(--space-4);
+.todos-card .app-page-title {
+  margin: 0;
 }
 
-/* Barra: Dia/Semana/Mês à esquerda; mês/ano e Filtros (menus) à direita. Quebra na ordem do HTML. */
+/* Barra: visão, mês e Filtros à esquerda; busca na ponta. */
 .agenda-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .agenda-bar-end {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: 8px;
+}
+
+.agenda-bar .menu-button {
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--color-ink);
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+
+.filters-slot {
+  visibility: hidden;
+}
+
+/* Dia / Semana / Mês: controle segmentado. */
+.view-switch {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-hover);
+}
+
+.view-switch button {
+  min-width: 64px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: var(--type-small);
+  font-weight: 400;
+}
+
+.view-switch button[aria-pressed="true"] {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgb(var(--color-shadow) / 0.16);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .view-switch button[aria-pressed="false"]:hover {
+    color: var(--color-ink);
+  }
+}
+
+/* Busca: sem caixa, lupa e texto na ponta da barra. */
+.search-field {
+  position: relative;
+  display: flex;
+  flex: 0 1 200px;
+  align-items: center;
+  min-width: 0;
   margin-left: auto;
 }
 
+.search-icon {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--color-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.search-input {
+  height: 36px;
+  padding: 0 36px 0 33px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: var(--type-small);
+}
+
+.search-input::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.search-input:focus-visible {
+  border-color: var(--color-focus);
+  background: var(--color-surface);
+}
+
+.search-clear {
+  position: absolute;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+/* Navegação da semana e do mês: discreta. */
 .day-navigation {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: 4px;
+  margin-top: 16px;
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.day-navigation button {
+  min-height: 30px;
+  padding: 0 8px;
+  color: var(--color-muted);
+  font-size: var(--type-small);
 }
 
 .day-navigation[data-view="Dia"] {
   display: grid;
-  gap: var(--space-3);
+  margin-top: 20px;
+}
+
+.day-navigation time {
+  font-weight: 500;
 }
 
 .day-strip-row {
+  position: relative;
   display: flex;
-  align-items: stretch;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
-.day-strip-row .today-button {
-  padding-inline: var(--space-3);
+/* Setas fora da coluna: só aparecem com o ponteiro ou o foco na faixa. */
+.day-strip-row .day-previous,
+.day-strip-row .day-next {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 26px;
+  min-width: 26px;
+  padding: 0;
+  opacity: 0;
+  font-size: 1.5rem;
+  transform: translateY(-50%);
+}
+
+.day-strip-row .day-previous {
+  left: -28px;
+}
+
+.day-strip-row .day-next {
+  right: -28px;
+}
+
+.day-strip-row:hover :is(.day-previous, .day-next),
+.day-strip-row:focus-within :is(.day-previous, .day-next) {
+  opacity: 1;
+}
+
+.day-navigation .today-button[data-atual] {
+  display: none;
+}
+
+.day-steps {
+  display: flex;
+  justify-content: space-between;
 }
 
 .day-strip {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(7, minmax(4.5rem, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 8px;
   min-width: 0;
   overflow-x: auto;
 }
 
-/* Lugar da faixa antes de saber o dia (servidor e primeiro quadro): células vazias, sem resposta ao ponteiro. */
+/* Antes de saber o dia (servidor e primeiro quadro): células vazias guardam o lugar. */
 .day-strip[data-placeholder] {
   pointer-events: none;
 }
 
-/* O Filtros fora de uso some da vista mas guarda o lugar, para o mês não pular quando ele aparece. */
-.filters-slot {
-  visibility: hidden;
-}
-
-.day-strip-day {
-  /* Altura do campo de texto: dia da semana e número à esquerda, contagem e ▲ à direita. */
+.day-strip-day,
+.day-navigation .day-strip-day {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas:
-    "weekday . count"
-    "number  . high";
-  align-items: center;
-  column-gap: var(--space-2);
-  row-gap: 0;
-  min-width: 0;
-  min-height: 3.5rem; /* ≈ 45 px, a altura do campo de texto */
-  padding: 0.15rem var(--space-3);
-  text-align: left;
-  font: inherit;
+  grid-template-columns: auto auto;
+  grid-template-areas: "weekday weekday" "number number" "count high";
+  grid-template-rows: auto auto 13px;
+  place-content: center;
+  place-items: center;
+  column-gap: 4px;
+  row-gap: 4px;
+  min-width: 44px;
+  height: 68px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
   cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .day-strip-day:hover {
-    background: var(--color-surface-hover);
-    /* Sobre o hover o secundário (#aaa2b3 sobre #45404f no escuro) fica a 4,06:1; o texto todo vira --color-ink. */
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
+  .day-navigation .day-strip-day:hover {
     color: var(--color-ink);
+    background: var(--color-surface-hover);
   }
-}
-
-.day-strip-day[data-today] {
-  border-color: var(--color-primary-border);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
-}
-
-.day-strip-day[aria-pressed="true"] {
-  border-color: var(--color-primary-border);
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-}
-
-.day-strip-day:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 .day-strip-weekday {
   grid-area: weekday;
-  font-size: var(--type-caption);
-  line-height: 1.1;
-  font-weight: var(--weight-strong);
-  text-transform: uppercase;
-  /* Caixa-alta pequena pede espaçamento positivo para ler bem. */
+  color: var(--color-muted);
+  font-size: 0.859375rem;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .day-strip-number {
   grid-area: number;
-  font-size: 1.25rem;
-  font-weight: var(--weight-strong);
-  line-height: 1;
+  font-size: 1.40625rem;
+  font-weight: 500;
 }
 
 .day-strip-count {
   grid-area: count;
-  justify-self: end;
-  line-height: 1;
-  font-size: 0.85rem;
-  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  font-size: 0.859375rem;
+}
+
+.day-strip-day[data-empty] .day-strip-count {
+  visibility: hidden;
 }
 
 .day-strip-high {
   grid-area: high;
-  justify-self: end;
-  padding: 0 0.3rem;
+  color: var(--color-high);
+  font-size: 0.703125rem;
+}
+
+.day-strip-day[data-today] :is(.day-strip-weekday, .day-strip-number) {
+  color: var(--color-today);
+}
+
+/* Dia aberto: bloco de tinta. */
+.day-strip-day[aria-pressed="true"],
+.day-navigation .day-strip-day[aria-pressed="true"],
+.day-navigation .day-strip-day[aria-pressed="true"]:hover {
+  color: var(--color-backdrop);
+  background: var(--color-ink);
+}
+
+.day-strip-day[aria-pressed="true"] > span:is(.day-strip-weekday, .day-strip-number, .day-strip-count, .day-strip-high) {
+  color: var(--color-backdrop);
+}
+
+/* Nova tarefa: uma caixa só, com o botão dentro. */
+.todo-form {
+  margin-top: 24px;
+}
+
+.day-navigation[data-view="Semana"] + .todo-form,
+.day-navigation[data-view="Semana"] ~ .todo-form {
+  margin-top: 12px;
+}
+
+.todo-form-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 50px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.todo-form-row:has(> input[type="text"]:focus) {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 1px var(--color-focus);
+}
+
+.todo-form-row > input[type="text"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--type-body);
+}
+
+.todo-form-row > input[type="text"]:focus-visible {
+  /* O contorno de foco é o da caixa inteira. */
+  outline: 0;
+}
+
+.todo-form input[type="text"]::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+.add-button {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border-radius: var(--radius-sm);
-  font-size: 0.72rem;
-  font-weight: var(--weight-strong);
+  font-size: var(--type-small);
+  font-weight: 500;
 }
 
-.day-strip-day[aria-pressed="true"] .day-strip-high {
-  color: var(--color-accent-text);
-  background: var(--color-on-primary);
+@media (hover: hover) and (pointer: fine) {
+  .add-button:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
 }
 
-.view-switch {
+.todo-form-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.todo-form-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
 }
 
-.view-switch button[aria-pressed="true"] {
-  border-color: var(--color-primary-border);
-  color: var(--color-on-primary);
+.todo-form-row .todo-form-meta {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.todo-form-meta input[type="date"],
+.todo-form-meta [data-slot="select-trigger"] {
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  color: var(--color-ink);
+  background: transparent;
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-form-meta input[type="date"]:hover,
+  .todo-form-meta [data-slot="select-trigger"]:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+[data-slot="select-trigger"][data-priority="alta"] {
+  color: var(--color-high);
+}
+
+[data-slot="select-trigger"][data-priority="alta"] [data-slot="select-value"]::before {
+  content: "▲\00a0";
+}
+
+/* "Minha lista" */
+.list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin: 20px 0 0;
+  padding: 0 4px;
+}
+
+.list-heading h3 {
+  margin: 0;
+  font-size: var(--type-heading);
+  font-weight: 600;
+}
+
+.task-count {
+  color: var(--color-muted);
+  font-size: var(--type-small);
+}
+
+.clear-completed {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 10px;
+  color: var(--color-ink);
+  font-size: var(--type-small);
+  font-weight: 500;
+}
+
+.clear-completed:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* A lista é uma folha de papel. */
+.todo-list {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sheet);
+  list-style: none;
+}
+
+.todo-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: var(--type-body);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  text-decoration-color: transparent;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1.5px;
+  transition: background-color var(--duration-fast), color var(--duration-normal), opacity var(--duration-normal), text-decoration-color 280ms var(--ease-out), transform var(--duration-normal);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-item:hover:not(.is-exiting):not(:has(.todo-details)) {
+    background: var(--color-surface-hover);
+  }
+}
+
+.todo-item.is-done {
+  color: var(--color-muted);
+  text-decoration-color: var(--color-muted);
+}
+
+.todo-item.is-entering {
+  animation: todo-enter 360ms var(--ease-out) both;
+}
+
+.todo-item.is-exiting {
+  pointer-events: none;
+  animation: todo-exit 220ms var(--ease-out) both;
+}
+
+/* Caixa de concluir: 18 px num lugar de 24. */
+.todo-item > [data-slot="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0 3px;
+  border: 1.5px solid var(--color-control);
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.todo-item > [data-slot="checkbox"][data-checked] {
+  border-color: var(--color-primary);
   background: var(--color-primary);
 }
 
-.day-navigation button {
-  font: inherit;
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
-}
-
-.day-navigation .day-strip-day {
-  /* Vence o padding genérico dos botões da navegação, para caber na altura do campo. */
-  padding: 0.15rem var(--space-3);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .day-navigation button:hover:not(:disabled) {
-    background: var(--color-surface-hover);
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
-    color: var(--color-ink);
-  }
-
-  /* O dia aberto continua bloco no hover, com o texto do bloco: o hover genérico pinta o texto de --color-ink, que
-     no escuro é a mesma cor do --color-primary-hover e o número sumia. */
-  .day-navigation .day-strip-day[aria-pressed="true"]:hover {
-    background: var(--color-primary-hover);
-    border-color: var(--color-primary-hover-border);
-    --color-muted: var(--color-on-primary);
-    --color-faint: var(--color-on-primary);
-    color: var(--color-on-primary);
-  }
-}
-
-/* Resposta ao apertar (toque e mouse), sem esperar soltar. */
-.day-navigation button,
-.view-switch button,
-.month-day,
-.todo-details-button,
-.todo-edit-actions button,
-.todo-edit-button {
-  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
-}
-
-.day-navigation button:active:not(:disabled),
-.view-switch button:active:not(:disabled),
-.month-day:active,
-.todo-details-button:active:not(:disabled),
-.todo-edit-actions button:active:not(:disabled),
-.todo-edit-button:active {
-  transform: scale(0.97);
-}
-
-.day-navigation button:disabled,
-.view-switch button:disabled,
-.todo-filters button:disabled {
+.todo-item > [data-slot="checkbox"][data-disabled] {
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
-/* Campos: fundo próprio e borda discreta. */
-.todo-form input[type="date"],
-.todo-form select,
-.priority-filter select,
-.todo-item select {
-  padding: var(--space-2) var(--space-3);
+.todo-overdue-label {
+  grid-column: 2;
+  justify-self: start;
+  color: var(--color-high);
+  font-size: var(--type-caption);
+  line-height: 1.35;
+  text-decoration: none;
 }
 
-.day-navigation time {
-  font-weight: var(--weight-strong);
+/* Com o atraso embaixo do título, a caixa e as ações ficam no meio das duas linhas. */
+.todo-item:has(> .todo-overdue-label) > :is([data-slot="checkbox"], .todo-actions) {
+  grid-row: span 2;
 }
 
-.week-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+.todo-item:has(> .todo-overdue-label) > .todo-actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
 }
 
-.week-day {
-  min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-surface);
-  border-radius: var(--radius-sm);
-  background: var(--color-canvas);
+/* Detalhes, excluir e importância: em repouso só a importância alta aparece. */
+.todo-actions {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  gap: 2px;
 }
 
-.week-day h4 {
-  display: grid;
-  gap: 0.15rem;
-  min-height: 3.2rem;
-  margin: 0 0 var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-surface);
-  font-size: 0.78rem;
-  overflow-wrap: anywhere;
-}
-
-.week-day h4 span {
-  text-transform: capitalize;
-}
-
-.week-day h4 time {
+.todo-details-button,
+.todo-row-delete {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-radius: 6px;
   color: var(--color-muted);
-  font-size: 0.72rem;
+  background: transparent;
+  transition: opacity var(--duration-fast), color var(--duration-fast), transform 100ms var(--ease-out);
 }
 
-.week-day-list {
-  gap: var(--space-2);
+.todo-details-button[aria-expanded="true"] {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
 }
 
-.week-day-list .todo-item {
-  /* Coluna estreita: título ao lado da caixa em toda a largura; ações embaixo, à direita. */
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.3rem 0.4rem;
-  padding: var(--space-2);
-  font-size: 0.9rem;
+.todo-details-button[data-has-description] {
+  color: var(--color-accent-text);
 }
 
-.week-day-list .todo-item {
-  position: relative;
-  min-height: 0;
-  background: var(--color-surface);
+.todo-details-button svg,
+.todo-row-delete svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.week-day-list .todo-actions {
-  grid-column: 1 / -1;
-  justify-self: end;
-  min-height: 0;
+.todo-details-button .chevron {
+  display: none;
 }
 
-/* Com mouse, na Semana: sem Alta nem descrição, as ações não reservam uma linha; aparecem
-   sobre o canto da tarefa no hover ou no foco. */
+.todo-row-delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) {
-    position: absolute;
-    top: var(--space-2);
-    right: var(--space-2);
+  .todo-row-delete:hover:not(:disabled) {
+    color: var(--color-high);
+    background: transparent;
   }
+}
 
-  .week-day-list .todo-actions:not(:has([data-priority="alta"], [data-has-description])) .todo-details-button {
-    background: var(--color-surface-hover);
-  }
+.todo-actions [data-slot="select-trigger"] {
+  justify-content: flex-end;
+  width: auto;
+  min-width: 56px;
+  height: 30px;
+  min-height: 30px;
+  gap: 0;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  color: var(--color-muted);
+  background: transparent;
+  font-size: var(--type-caption);
+  cursor: pointer;
+}
 
-  /* Só na Semana (coluna estreita) Detalhes sem descrição e Média/Baixa seguem aparecendo no hover ou no foco. */
-  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-details-button:not([data-has-description]),
-  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-actions select:not([data-priority="alta"]) {
+.todo-actions [data-slot="select-trigger"] > svg {
+  display: none;
+}
+
+.todo-actions [data-slot="select-trigger"] [data-slot="select-value"] {
+  flex: 0 0 auto;
+}
+
+.todo-actions [data-slot="select-trigger"][data-priority="alta"] {
+  color: var(--color-high);
+  font-weight: 600;
+}
+
+.todo-priority-text {
+  color: var(--color-high);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .todo-item:not(:hover):not(:focus-within) :is(.todo-details-button:not([aria-expanded="true"]), .todo-row-delete),
+  .todo-item:not(:hover):not(:focus-within) .todo-actions [data-slot="select-trigger"]:not([data-priority="alta"], [data-popup-open]) {
     opacity: 0;
   }
 }
 
-.week-day-list .todo-item input[type="checkbox"] {
-  width: 1.35rem;
-  height: 1.35rem;
+/* O risco da tarefa concluída é só do título: `float` (sem efeito no layout de um item de grade) impede que atravesse o resto. */
+.todo-item .todo-actions,
+.todo-item .todo-row-confirm {
+  float: left;
+}
+
+/* Semana: sete colunas sem caixa; hoje no acento. */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.week-day h4 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px 10px;
+  color: var(--color-muted);
+  font-size: 0.859375rem;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+
+.week-day h4 time {
+  color: var(--color-ink);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.week-day[data-today] h4,
+.week-day[data-today] h4 time {
+  color: var(--color-today);
+}
+
+.week-day-list {
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.week-day-list .todo-item {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 8px;
+  min-height: 0;
+  padding: 8px 6px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-line);
+  font-size: var(--type-small);
+  line-height: 18px;
+}
+
+.week-day-list .todo-item > [data-slot="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  border-radius: 4px;
+}
+
+.week-day-list .todo-item > :is([data-slot="checkbox"], .todo-actions) {
+  grid-row: auto;
+}
+
+.week-day-list .todo-actions {
+  grid-column: 2;
+  grid-row: auto;
+  justify-self: start;
+}
+
+.week-day-list .todo-actions [data-slot="select-trigger"] {
+  order: -1;
+  height: 20px;
+  min-height: 20px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.859375rem;
+}
+
+/* Fora a importância alta, as ações flutuam no canto, sem reservar linha. */
+.week-day-list .todo-actions:not(:has([data-priority="alta"])) {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.week-day-list .todo-actions:has([data-priority="alta"]) .todo-details-button {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .week-day-list .todo-item:not(:hover):not(:focus-within) .todo-actions:not(:has([data-priority="alta"])) {
+    opacity: 0;
+  }
+
+  .week-day-list .todo-item:hover:not(.is-exiting):not(:has(.todo-details)) {
+    background: var(--color-surface-hover);
+  }
 }
 
 .week-day-list .todo-overdue-label {
-  font-size: 0.66rem;
-  white-space: normal;
+  font-size: 0.859375rem;
 }
 
 .week-day-empty {
   margin: 0;
-  color: var(--color-faint);
+  padding: 8px 6px;
+  color: var(--color-muted);
   font-size: var(--type-small);
 }
 
 .week-empty-note {
-  margin: var(--space-3) 0 0;
+  margin: 12px 0 0;
   color: var(--color-muted);
-  font-weight: var(--weight-label);
 }
 
+/* Mês: a mesma linguagem, dias como folhas. */
 .month-picker {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  font-weight: var(--weight-label);
-}
-
-.month-picker label {
-  display: grid;
-  gap: var(--space-1, 0.25rem);
-  font-size: 0.9rem;
-}
-
-.month-picker select {
-  min-width: 10rem;
+  align-items: center;
+  gap: 12px;
 }
 
 .month-picker .month-year {
@@ -366,91 +793,67 @@
   text-align: center;
 }
 
-/* Mesma altura dos botões da barra (filtros e Dia/Semana/Mês). */
-.month-picker select,
-.month-picker .month-year,
-.priority-filter select {
-  box-sizing: border-box;
-  height: 2.55rem;
-  min-height: 2.55rem;
-  padding-block: 0.45rem;
-  font-size: 0.84rem;
-  line-height: 1.2;
-}
-
-.month-picker label,
-.priority-filter {
-  align-items: center;
-}
-
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin-top: var(--space-4);
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .month-weekday {
   color: var(--color-muted);
-  font-size: var(--type-small);
-  font-weight: var(--weight-strong);
+  font-size: 0.859375rem;
+  letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .month-day {
   display: grid;
   align-content: start;
-  gap: 0.2rem;
+  gap: 4px;
   min-width: 0;
-  min-height: 5.5rem;
-  padding: var(--space-2);
-  font: inherit;
-  text-align: left;
+  min-height: 80px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius-md);
   color: var(--color-ink);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 1px var(--color-line);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .month-day:hover {
     background: var(--color-surface-hover);
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
-    color: var(--color-ink);
   }
 }
 
-.month-day[data-today] {
-  border-color: var(--color-primary-border);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.month-day-number {
+  font-weight: 500;
 }
 
-.month-day-number {
-  font-weight: var(--weight-strong);
+.month-day[data-today] .month-day-number {
+  color: var(--color-today);
+  font-weight: 600;
 }
 
 .month-day-count {
   color: var(--color-muted);
-  font-size: 0.85rem;
+  font-size: var(--type-caption);
   font-variant-numeric: tabular-nums;
 }
 
 .month-day-high {
-  width: fit-content;
-  padding: 0 0.3rem;
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-radius: var(--radius-sm);
-  font-size: 0.72rem;
-  font-weight: var(--weight-strong);
+  color: var(--color-high);
+  font-size: var(--type-caption);
+  font-weight: 600;
 }
 
 .month-legend {
-  margin: var(--space-3) 0 0;
+  margin: 12px 0 0;
   color: var(--color-muted);
   font-size: var(--type-small);
 }
@@ -458,142 +861,264 @@
 .priority-filter {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-label);
+  gap: 8px;
 }
 
-/* Ações da linha (Detalhes e selo): coluna própria, sem encolher. */
-.todo-actions {
-  grid-column: 3;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 1.875rem; /* altura da caixa: alinha com a primeira linha do título */
+.month-picker [data-slot="select-trigger"],
+.month-picker .month-year,
+.priority-filter [data-slot="select-trigger"] {
+  height: 36px;
+  min-height: 36px;
+  font-size: var(--type-small);
 }
 
-/* Selo de importância: select nativo com aparência de selo; ao tocar abre a lista. */
-.todo-item select {
-  appearance: none;
-  field-sizing: content;
-  flex: 0 0 auto;
-  min-width: 3.6rem;
-  padding: 0.15rem 0.65rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: var(--weight-strong);
-  line-height: 1.4;
-  text-align: center;
-  cursor: pointer;
-}
-
-/* Selos: Alta em destaque, Média no campo, Baixa no fundo da página (sem borda). */
-.todo-item select[data-priority="alta"] {
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-  border-color: transparent;
-  /* ▲ como na faixa e no Mês (decorativo: não altera valor nem nome acessível). */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1 9.5 9h-9z' fill='%23212433'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: 0.5rem center;
-  background-size: 0.6rem 0.6rem;
-  padding-inline-start: 1.4rem;
-}
-
-.todo-item select[data-priority="media"] {
-  color: var(--color-ink);
-  background: var(--color-field);
-  border-color: transparent;
-}
-
-.todo-item select[data-priority="baixa"] {
-  color: var(--color-muted);
-  background: var(--color-canvas);
-  border-color: transparent;
-}
-
-.day-navigation button:focus-visible,
-.todo-form select:focus-visible,
-.priority-filter select:focus-visible,
-.todo-item select:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.todo-form label {
-  color: var(--color-ink);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.todo-form-row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-3);
-}
-
-.todo-form-row input[type="text"] {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.todo-form input[type="date"],
-.todo-form select {
-  flex: 0 0 auto;
-  /* Mesma altura do campo de texto e do Adicionar. */
-  align-self: stretch;
-  min-height: 3.2rem;
-}
-
-.todo-form input[type="text"] {
-  /* Sem borda visível (pedido do dono): o campo se destaca pelo fundo `--color-field`; a borda fica transparente para
-     não mudar a altura, e o foco continua com o contorno de 2 px. */
-  border-color: transparent;
-  /* Mantém a legibilidade e, com fonte padrão de 16px, evita zoom automático no iOS. */
-  font-size: 1.25rem;
-  transition: border-color var(--duration-fast), background-color var(--duration-normal), box-shadow var(--duration-fast);
-}
-
-.todo-form input[type="text"]::placeholder {
-  color: var(--color-placeholder);
-  opacity: 1;
-}
-
-.todo-form input[type="text"]:focus-visible {
-  /* Uma linha só: o contorno de 2 px fica sobre a própria borda do campo. */
-  border-color: var(--color-focus);
-  box-shadow: none;
-  outline: 2px solid var(--color-focus);
-  outline-offset: -1px;
-}
-
-.add-button {
-  flex: 0 0 auto;
-  transition: background-color var(--duration-fast), color var(--duration-fast), transform var(--duration-fast), box-shadow var(--duration-fast);
-}
-
-.add-button span {
-  font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .add-button:hover:not(:disabled) {
-    border-color: var(--color-primary-hover-border);
-    color: var(--color-on-primary);
-    background: var(--color-primary-hover);
-    box-shadow: 0 0.4rem 1rem rgb(var(--color-shadow) / 0.16);
+@media (max-width: 1100px) {
+  .week-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
 
-.add-button:active:not(:disabled),
-.todo-filters button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
+@media (max-width: 767px) {
+  .agenda-bar {
+    gap: 4px;
+    margin-top: 8px;
+  }
+
+  .view-switch {
+    flex: 1 1 100%;
+    padding: 2px;
+    border-radius: var(--radius-md);
+  }
+
+  .view-switch button {
+    flex: 1 1 0;
+  }
+
+  .month-menu {
+    margin-right: auto;
+  }
+
+  .agenda-bar-end {
+    display: contents;
+  }
+
+  .search-field {
+    flex: 1 1 100%;
+    order: 1;
+  }
+
+  .search-input {
+    height: 44px;
+  }
+
+  .day-navigation[data-view="Dia"] {
+    gap: 0;
+    margin-top: 4px;
+  }
+
+  .day-strip {
+    gap: 4px;
+    overscroll-behavior-x: contain;
+  }
+
+  .todo-form {
+    margin-top: 12px;
+  }
+
+  .todo-form-row {
+    min-height: 56px;
+    padding: 0 5px 0 12px;
+    border-radius: var(--radius-lg);
+  }
+
+  .todo-form-row > input[type="text"] {
+    font-size: 1.25rem;
+  }
+
+  .todo-form-row .add-button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .todo-form-row .add-button > span[aria-hidden] {
+    font-size: 1.875rem;
+    line-height: 1;
+  }
+
+  .todo-form-row .add-button-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Só o campo até ganhar o foco; aí aparecem data, importância e o botão por extenso. */
+  .todo-form:not([data-aberto]) .todo-form-meta {
+    display: none;
+  }
+
+  .todo-form[data-aberto] .todo-form-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .todo-form[data-aberto] .todo-form-label {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 6px;
+    clip-path: none;
+    font-size: var(--type-small);
+    font-weight: 500;
+  }
+
+  .todo-form[data-aberto] .todo-form-meta :is(input[type="date"], [data-slot="select-trigger"]) {
+    width: 100%;
+    height: 48px;
+    border: 1px solid var(--color-control);
+    background: var(--color-surface);
+    font-size: 1.25rem;
+    font-weight: 400;
+  }
+
+  .todo-form > .add-button {
+    width: 100%;
+    height: 44px;
+    margin-top: 16px;
+    font-size: 1.171875rem;
+  }
+
+  .todo-list {
+    margin-top: 4px;
+    padding: 4px;
+  }
+
+  .week-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .month-grid {
+    gap: 3px;
+  }
+
+  .month-day {
+    min-height: 46px;
+    padding: 3px;
+  }
+
+  .month-day-high {
+    font-size: 0.78rem;
+  }
 }
 
-.add-button:disabled {
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .todo-form-meta input[type="date"],
+  .month-picker .month-year,
+  .todo-edit-field input,
+  .todo-edit-field textarea {
+    font-size: max(16px, 1em);
+  }
+
+  .view-switch button {
+    height: 44px;
+    min-height: 44px;
+    font-size: 1.171875rem;
+  }
+
+  .agenda-bar .menu-button,
+  .day-navigation button,
+  .search-input,
+  .clear-completed,
+  .add-button,
+  .todo-form-meta input[type="date"],
+  .todo-form-meta [data-slot="select-trigger"] {
+    min-height: 44px;
+  }
+
+  .day-navigation button,
+  .search-clear {
+    min-width: 44px;
+  }
+
+  .search-clear {
+    width: 44px;
+    height: 44px;
+  }
+
+  .todo-item {
+    column-gap: 4px;
+    min-height: 52px;
+    padding: 4px 0 4px 4px;
+    font-size: 1.25rem;
+  }
+
+  /* 22 px desenhados, 44 px de área de toque. */
+  .todo-item > [data-slot="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 11px;
+  }
+
+  .todo-item > [data-slot="checkbox"]::after {
+    inset: -12px;
+  }
+
+  .todo-details-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .week-day-list .todo-item > [data-slot="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin: 11px 8px 11px 4px;
+  }
+
+  .week-day-list .todo-actions:not(:has([data-priority="alta"])) {
+    position: static;
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .week-day-list .todo-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+/* Resposta ao apertar (toque e mouse), sem esperar soltar. */
+.todo-edit-actions button,
+.todo-edit-button {
+  transition: background-color var(--duration-fast), transform 100ms var(--ease-out);
+}
+
+.todo-edit-actions button:active:not(:disabled),
+.todo-edit-button:active {
+  transform: scale(0.97);
+}
+
+.todo-filters button:disabled {
   cursor: not-allowed;
-  opacity: 0.62;
+  opacity: 0.55;
+}
+
+.todo-filters button:not([aria-pressed="true"]) {
+  background: var(--color-surface);
+}
+
+.todo-filters button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
 }
 
 .todo-error {
@@ -603,75 +1128,8 @@
   color: var(--color-danger);
   background: var(--color-danger-surface);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 400;
   overflow-wrap: anywhere;
-}
-
-.list-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--color-surface);
-}
-
-.list-heading h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.task-count {
-  color: var(--color-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-/* "Limpar concluídas": botão com texto normal e borda fina (não um bloco cheio), à direita de "Minha lista", afastado da contagem; a confirmação ocupa a linha de baixo. */
-.list-heading {
-  flex-wrap: wrap;
-  column-gap: var(--space-5);
-}
-
-.list-heading h3 {
-  margin-right: auto;
-}
-
-.clear-completed {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border-color: var(--color-line);
-  color: var(--color-ink);
-  font-size: 0.85rem;
-}
-
-.clear-completed:disabled {
-  color: var(--color-muted);
-  cursor: not-allowed;
-}
-
-.clear-completed:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.clear-completed-confirm {
-  flex-basis: 100%;
-}
-
-@media (pointer: coarse) {
-  .clear-completed {
-    min-height: 44px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .clear-completed:not(:disabled):hover {
-    background: var(--color-surface-hover);
-    text-decoration: underline;
-  }
 }
 
 .todo-filters {
@@ -691,6 +1149,7 @@
     --color-faint: var(--color-ink);
     color: var(--color-ink);
   }
+
 }
 
 .todo-filters button[aria-pressed="true"] {
@@ -700,147 +1159,8 @@
 }
 
 .filter-selected-mark {
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1;
-}
-
-.todo-list {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.todo-item {
-  /*
-   * Grade: caixa | título | ações. O título é texto direto do <li> (item anônimo da grade) e
-   * fica sempre na coluna flexível: um título longo quebra ao lado da caixa, sem empurrar a
-   * caixa e as ações para linhas soltas. As ações vêm logo depois do título no HTML; o selo
-   * de atraso e o painel ficam sob o título.
-   */
-  /* Linha compacta: respiro vertical menor que o das outras listas (≈ 7 px em vez de 11 px). */
-  --space-row: 0.55rem;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0.25rem 0.85rem;
-  min-height: 3rem;
-  padding: var(--space-row) var(--space-4);
-  min-width: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  font-size: 1.125rem; /* ≈ 14,4 px */
-  overflow-wrap: anywhere;
-  text-decoration-color: transparent;
-  text-decoration-line: line-through;
-  text-decoration-thickness: 1.5px;
-  transition: background-color var(--duration-normal), border-color var(--duration-normal), color var(--duration-normal), opacity var(--duration-normal), text-decoration-color 280ms var(--ease-out), transform var(--duration-normal);
-}
-
-.todo-overdue-label {
-  grid-column: 2;
-  justify-self: start;
-  align-self: center;
-  padding: 0.18rem 0.45rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  color: var(--color-accent-text);
-  background: transparent;
-  font-size: 0.72rem;
-  font-weight: var(--weight-label);
-  line-height: 1.35;
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  /* Dia: cinza neutro discreto sobre o fundo escuro (TESTE-13). */
-  .todo-item:hover:not(.is-exiting) {
-    background: color-mix(in srgb, var(--color-ink) 8%, var(--color-backdrop));
-  }
-
-  /* Semana: mantém o hover azul da superfície. */
-  .week-day-list .todo-item:hover:not(.is-exiting) {
-    background: var(--color-surface-hover);
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
-    color: var(--color-ink);
-  }
-}
-
-.todo-item.is-entering {
-  animation: todo-enter 360ms var(--ease-out) both;
-}
-
-.todo-item.is-exiting {
-  pointer-events: none;
-  animation: todo-exit 220ms var(--ease-out) both;
-}
-
-.todo-item input[type="checkbox"] {
-  position: relative;
-  flex: 0 0 auto;
-  width: 1.875rem;
-  height: 1.875rem;
-  margin: 0.12rem 0 0;
-  appearance: none;
-  border: 1.5px solid var(--color-faint);
-  border-radius: 0.38rem;
-  color: var(--color-on-primary);
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: border-color var(--duration-fast), background-color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast);
-}
-
-.todo-item input[type="checkbox"]::after {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--color-on-primary);
-  content: "✓";
-  font-size: 0.85rem;
-  font-weight: 600;
-  opacity: 0;
-  transform: scale(0.35) rotate(-18deg);
-  transition: opacity var(--duration-fast), transform var(--duration-fast) var(--ease-out);
-}
-
-.todo-item input[type="checkbox"]:checked {
-  border-color: var(--color-primary-border);
-  background: var(--color-primary);
-}
-
-.todo-item input[type="checkbox"]:checked::after {
-  opacity: 1;
-  transform: scale(1) rotate(0);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .todo-item input[type="checkbox"]:hover:not(:disabled) {
-    border-color: var(--color-primary-border);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 15%, transparent);
-  }
-}
-
-.todo-item input[type="checkbox"]:active:not(:disabled) {
-  transform: scale(0.91);
-}
-
-.todo-item input[type="checkbox"]:disabled {
-  cursor: not-allowed;
-  opacity: 0.72;
-}
-
-.todo-item input[type="checkbox"]:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
-}
-
-.todo-item.is-done {
-  color: var(--color-muted);
-  text-decoration-color: var(--color-muted);
 }
 
 .filtered-empty {
@@ -866,103 +1186,6 @@
   to { opacity: 0; transform: translateX(0.6rem) scale(0.985); }
 }
 
-@media (max-width: 480px) {
-  /* O cartão tem a cor do fundo: no celular a margem lateral fica só na página, e a lista ganha largura. */
-  .todos-card {
-    padding-inline: 0.25rem;
-  }
-
-  .day-strip {
-    /* Dia da semana e número à esquerda, contagem à direita: precisa de um pouco mais de largura. */
-    grid-template-columns: repeat(7, 5.6rem);
-    /* Rola na horizontal sem arrastar a página e para num dia inteiro. */
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-  }
-
-  .day-strip-day {
-    scroll-snap-align: center;
-  }
-
-  .todo-form-row {
-    flex-wrap: wrap;
-  }
-
-  .todo-form-row input[type="text"] {
-    flex: 1 1 100%;
-  }
-
-  [data-status] {
-    max-width: 8.5rem;
-    white-space: normal;
-  }
-
-  .add-button {
-    flex: 1 1 auto;
-  }
-}
-
-@media (max-width: 1100px) {
-  .week-grid {
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  }
-}
-
-@media (max-width: 700px) {
-  .week-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .week-day h4 {
-    min-height: auto;
-  }
-}
-
-@media (max-width: 480px) {
-  .month-grid {
-    gap: 0.2rem;
-  }
-
-  .month-day {
-    min-height: 3.6rem;
-    padding: 0.2rem;
-  }
-
-  .month-day-high {
-    font-size: 0.6rem;
-  }
-}
-
-/*
- * Telas de toque. Campos com 16 px ou mais: abaixo disso o iOS dá zoom na página ao focar e
- * não volta (a raiz é 80%, então 1rem = 12,8 px). Alvos pequenos da linha crescem para 32 px (selo e Detalhes) e 36 px (botões do painel).
- */
-@media (pointer: coarse) {
-  input,
-  select,
-  textarea,
-  .todo-form input[type="date"],
-  .todo-form select,
-  .month-picker select,
-  .month-picker .month-year,
-  .priority-filter select,
-  .todo-edit-field input,
-  .todo-edit-field select,
-  .todo-edit-field textarea {
-    font-size: max(16px, 1em);
-  }
-
-  .todo-item select {
-    min-height: 32px;
-    padding-block: 0.1rem;
-    font-size: 16px;
-  }
-
-  .todo-actions {
-    min-height: 32px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -971,54 +1194,6 @@
     animation: none !important;
     transition: none !important;
   }
-}
-
-/* Botão Detalhes (Button ghost icon): folha e seta; aberto, borda caramelo. Borda, raio, fundo e alvo mínimo vêm do Button. */
-.todo-details-button {
-  flex: 0 0 auto;
-  min-width: 24px;
-  min-height: 24px;
-  gap: 0.1rem;
-  padding: 0.2rem 0.3rem;
-  color: var(--color-icon);
-  font: inherit;
-}
-
-/* Toque: alvo de 32 px (DESIGN.md). Depois da base acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
-@media (pointer: coarse) {
-  .todo-details-button {
-    min-width: 32px;
-    min-height: 32px;
-  }
-}
-
-.todo-details-button[data-has-description] {
-  color: var(--color-accent-text);
-}
-
-.todo-details-button[aria-expanded="true"] {
-  border-color: var(--color-primary-border);
-}
-
-.todo-details-button:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.todo-details-button svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.todo-details-button .chevron {
-  width: 0.6rem;
-  height: 0.6rem;
-  stroke-width: 1.6;
 }
 
 /* Painel de detalhes: abaixo da linha, alinhado ao título; a descrição rola e o rodapé fica fixo. */
@@ -1034,8 +1209,8 @@
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--color-ink);
-  background: var(--color-panel);
-  font-size: 1.125rem;
+  background: transparent;
+  font-size: var(--type-body);
   line-height: 1.55;
   /* float não muda o layout num item de grade, mas impede o risco da tarefa concluída de atravessar o painel. */
   float: left;
@@ -1081,10 +1256,8 @@
   justify-content: space-between;
   gap: 0.35rem var(--space-4);
   padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--color-line);
   color: var(--color-muted);
-  /* 11 px (a raiz é 80%): rótulos e valores no mesmo tamanho e peso. */
-  font-size: 0.86rem;
+  font-size: var(--type-caption);
   font-weight: 400;
   line-height: 1.4;
 }
@@ -1136,7 +1309,7 @@
   gap: 0.2rem;
   min-width: 0;
   color: var(--color-muted);
-  font-size: 0.6875rem;
+  font-size: var(--type-caption);
 }
 
 .todo-edit-body > .todo-edit-field {
@@ -1152,14 +1325,14 @@
 .todo-edit-field input,
 .todo-edit-field select,
 .todo-edit-field textarea {
-  min-height: 24px;
-  padding: 0.3rem 0.45rem;
-  border: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-control);
   border-radius: var(--radius-sm);
   color: var(--color-ink);
   background: var(--color-panel-field);
   font: inherit;
-  font-size: 1.125rem;
+  font-size: var(--type-body);
   line-height: 1.55;
 }
 
@@ -1172,42 +1345,16 @@
   white-space: pre-wrap;
 }
 
-/* Importância: mesmo seletor da criação (seta nativa, texto à esquerda), acima do selo `.todo-item select`. */
-.todo-item .todo-edit-field select {
-  appearance: auto;
-  field-sizing: fixed;
-  margin-left: 0;
-  padding: 0.3rem 0.45rem;
-  border: 0;
-  border-radius: 6px;
-  color: var(--color-ink);
-  background: var(--color-panel-field);
-  background-image: none;
-  font-weight: inherit;
-  text-align: left;
-}
-
-.todo-edit-field select option {
-  color: #111;
-}
-
-.todo-edit-field input:focus-visible,
-.todo-edit-field select:focus-visible,
-.todo-edit-field textarea:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 1px;
-}
-
 .todo-edit-field input[aria-invalid="true"] {
-  /* Sem borda no painel: o erro aparece como contorno interno. */
-  box-shadow: inset 0 0 0 2px var(--color-danger);
+  border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
 }
 
 .todo-edit-counter {
   min-height: 1em;
   margin: 0;
   color: var(--color-muted);
-  font-size: 0.6875rem;
+  font-size: var(--type-caption);
   text-align: right;
 }
 
@@ -1219,7 +1366,7 @@
   margin: 0;
   color: var(--color-danger);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 
@@ -1241,24 +1388,26 @@
   padding: 0.2rem 0.7rem;
   border: 0;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--type-small);
 }
 
 .todo-edit-actions button.todo-save-button {
   min-height: 24px;
   padding: 0.2rem 0.9rem;
-  border-color: var(--color-primary-border);
-  font-size: 0.75rem;
-  font-weight: 600;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  font-size: var(--type-small);
+  font-weight: 500;
 }
 
 /* Toque: botões do painel, da confirmação e do aviso de descarte com 36 px (DESIGN.md). Depois das bases acima, para vencer o mínimo de 24 px; fonte e preenchimento não mudam. */
 @media (pointer: coarse) {
   .todo-edit-actions button,
-  .todo-edit-button,
-  .todo-edit-actions button.todo-save-button {
+.todo-edit-button,
+.todo-edit-actions button.todo-save-button {
     min-height: 36px;
   }
+
 }
 
 .todo-edit-actions button:disabled {
@@ -1336,6 +1485,7 @@
     color: var(--color-accent-text-hover);
     text-decoration: underline;
   }
+
 }
 
 .todo-notice-error {
@@ -1353,39 +1503,7 @@
 
 .todo-discard p {
   margin: 0;
-  font-weight: 600;
-}
-
-/* Lixeira da linha (Dia): ícone fantasma ao lado de Detalhes, sempre à vista; abre a mesma confirmação, abaixo da linha. */
-.todo-row-delete {
-  flex: 0 0 auto;
-  padding: 0.2rem;
-  color: var(--color-muted);
-  transition: opacity var(--duration-fast), color var(--duration-fast), transform 100ms var(--ease-out);
-}
-
-.todo-row-delete svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.todo-row-delete:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.todo-row-delete:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.todo-row-delete:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+  font-weight: 400;
 }
 
 .todo-row-confirm {
@@ -1397,364 +1515,6 @@
 
 .todo-row-confirm .todo-edit-actions {
   justify-content: flex-end;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .todo-row-delete:hover:not(:disabled) {
-    color: var(--color-danger);
-  }
-}
-
-@media (pointer: coarse) {
-  .todo-row-delete {
-    min-width: 32px;
-    min-height: 32px;
-  }
-}
-
-/*
- * ===== Visual limpo =====
- * Menos moldura e menos botões à vista: controles fantasma (sem borda) onde o texto basta,
- * um trilho só para Dia/Semana/Mês, mês/ano e filtros em menus, faixa de dias sem caixas,
- * lista num bloco único com separadores e ações da linha que aparecem no hover.
- */
-
-
-/* Dia/Semana/Mês: controle segmentado (um trilho, o selecionado em caramelo). */
-.view-switch {
-  flex-wrap: nowrap;
-  gap: 2px;
-  padding: 2px;
-  /* Sem borda (pedido do dono): o trilho se destaca pelo fundo `--color-surface`. */
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
-
-.view-switch button {
-  min-height: calc(2.55rem - 6px);
-  border-color: transparent;
-  border-radius: 4px;
-  background: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .view-switch button[aria-pressed="false"]:hover {
-    background: var(--color-surface-hover);
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
-    color: var(--color-ink);
-  }
-}
-
-/* Navegação: setas e "Hoje" fantasmas; os dias são colunas de texto, sem caixa. */
-.day-navigation button {
-  border-color: transparent;
-  background: transparent;
-}
-
-.day-navigation .icon-button {
-  color: var(--color-muted);
-}
-
-.day-strip {
-  gap: var(--space-1);
-}
-
-.day-strip-day,
-.day-navigation .day-strip-day {
-  /* Número centrado; a contagem à direita, na linha do número; o ▲ embaixo. */
-  grid-template-columns: 1fr auto 1fr;
-  grid-template-areas:
-    ". weekday ."
-    ". number  count"
-    ". high    .";
-  justify-items: center;
-  column-gap: 0.2rem;
-  row-gap: 0.1rem;
-  padding: 0.3rem 0.2rem;
-  border-color: transparent;
-  background: transparent;
-  text-align: center;
-}
-
-.day-strip-day,
-.day-navigation .day-strip-day {
-  justify-self: center;
-  width: min(100%, 6rem);
-}
-
-.day-strip-day[data-today] {
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--color-today);
-}
-
-.day-strip-day[aria-pressed="true"] {
-  border-color: var(--color-primary-border);
-  color: var(--color-on-primary);
-  background: var(--color-primary);
-}
-
-.day-strip-weekday {
-  color: var(--color-muted);
-  font-size: 0.68rem;
-}
-
-.day-strip-day[data-today] .day-strip-weekday {
-  color: inherit;
-}
-
-.day-strip-day[aria-pressed="true"] .day-strip-weekday {
-  color: inherit;
-}
-
-.day-strip-count {
-  justify-self: end;
-  align-self: center;
-  padding-right: 0.35rem;
-  color: var(--color-muted);
-  font-size: 0.72rem;
-}
-
-.day-strip-day[aria-pressed="true"] .day-strip-count {
-  color: inherit;
-}
-
-/* Dia sem tarefas: o zero não aparece (a contagem continua no nome acessível). */
-.day-strip-day[data-empty] .day-strip-count {
-  visibility: hidden;
-}
-
-.day-strip-high {
-  justify-self: center;
-  padding: 0 0.2rem;
-  font-size: 0.6rem;
-  line-height: 1.3;
-}
-
-/* Nova tarefa: o campo em destaque sozinho; data, importância e Adicionar numa linha discreta abaixo. */
-.todo-form-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.todo-form .todo-form-meta input[type="date"],
-.todo-form .todo-form-meta select {
-  min-height: 2.55rem;
-  border-color: transparent;
-  color: var(--color-muted);
-  background-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .todo-form .todo-form-meta input[type="date"]:hover,
-  .todo-form .todo-form-meta select:hover {
-    background-color: var(--color-surface);
-  }
-}
-
-/* Adicionar dentro do campo, no fim dele; o texto digitado não passa por baixo do botão. */
-.todo-form-row {
-  position: relative;
-}
-
-.todo-form-row input[type="text"] {
-  padding-right: 8.5rem;
-}
-
-.todo-form-row .add-button {
-  position: absolute;
-  top: 0.35rem;
-  right: 0.35rem;
-  bottom: 0.35rem;
-  min-height: 0;
-  padding-block: 0;
-}
-
-/* Minha lista: só espaço separa o título da área de cima. */
-.list-heading {
-  padding-top: var(--space-4);
-  border-top: 0;
-}
-
-/* Lista sem fundo próprio: linhas coladas sobre o fundo escuro, separadas por um fio fino. */
-.todo-list {
-  gap: 0;
-}
-
-.todo-list > .todo-item {
-  border-width: 1px 0 0;
-  border-radius: 0;
-}
-
-.todo-list > .todo-item:first-child {
-  border-top-color: transparent;
-}
-
-.todo-list > .todo-item + .todo-item {
-  border-top-color: color-mix(in srgb, var(--color-line) 40%, var(--color-backdrop));
-}
-
-/* Ações da linha sem moldura e sempre à vista (Detalhes, lixeira e selo), com ou sem hover. */
-.todo-details-button {
-  border-color: transparent;
-  transition: opacity var(--duration-fast), border-color var(--duration-fast), transform 100ms var(--ease-out);
-}
-
-.todo-actions select {
-  transition: opacity var(--duration-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .todo-details-button:hover {
-    border-color: var(--color-line);
-  }
-}
-
-/* No toque, Média e Baixa viram texto discreto, sem selo. */
-@media (pointer: coarse) {
-  .todo-actions select[data-priority="media"],
-  .todo-actions select[data-priority="baixa"] {
-    padding-inline: 0.3rem;
-    color: var(--color-muted);
-    background: transparent;
-  }
-}
-
-/* Mês: dias como blocos sem borda; hoje leva só um contorno fino na cor do "hoje" (lilás vivo no escuro). */
-.month-day {
-  border-color: transparent;
-}
-
-.month-day[data-today] {
-  border-color: var(--color-today);
-  box-shadow: none;
-}
-
-@media (max-width: 480px) {
-  .agenda-bar {
-    gap: var(--space-2);
-  }
-
-  .agenda-bar .view-switch {
-    flex: 1 1 100%;
-  }
-
-  .agenda-bar .view-switch button {
-    flex: 1 1 0;
-  }
-
-  /* O campo de busca desce para uma linha própria, na largura toda, sem mudar a ordem do HTML. */
-  .agenda-bar-end {
-    flex-wrap: wrap;
-    width: 100%;
-    justify-content: space-between;
-    margin-left: 0;
-  }
-
-  .agenda-bar-end .search-field {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-
-  .agenda-bar-end .filters-menu .menu-panel {
-    right: 0;
-  }
-
-  .agenda-bar-end .month-menu .menu-panel {
-    right: auto;
-    left: 0;
-  }
-
-  /* Sem caixas, os sete dias cabem na largura do celular. */
-  .day-strip {
-    grid-template-columns: repeat(7, minmax(2.4rem, 1fr));
-    gap: 0;
-  }
-
-  .day-strip-row .today-button {
-    padding-inline: var(--space-2);
-  }
-
-  .day-strip-day,
-  .day-navigation .day-strip-day {
-    width: 100%;
-  }
-
-}
-
-/* Seletores com respiro à direita: seta própria a 0,9rem da borda (a nativa ficava colada). */
-.todo-form select,
-.priority-filter select,
-.month-picker select,
-.todo-edit-field select {
-  appearance: none;
-  padding-right: 2.6rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23E4DED8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.9rem center;
-  background-size: 0.95rem;
-}
-
-/* Busca: campo fantasma na barra, "×" dentro dele e resultados só leitura num bloco único. */
-.search-field {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 17rem;
-  min-width: 0;
-}
-
-.search-input {
-  min-height: 2.55rem;
-  padding: 0 2.6rem 0 var(--space-3);
-  border: 1px solid transparent;
-  background: var(--color-surface);
-}
-
-.search-input::placeholder {
-  color: var(--color-placeholder);
-  opacity: 1;
-}
-
-.search-input:focus-visible {
-  /* Uma linha só, como o campo de nova tarefa. */
-  border-color: var(--color-focus);
-  background: var(--color-field);
-  outline: 2px solid var(--color-focus);
-  outline-offset: -1px;
-}
-
-.search-clear {
-  position: absolute;
-  top: 50%;
-  right: 0.3rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  background: transparent;
-  font-size: 1.3rem;
-  line-height: 1;
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.search-clear:active {
-  transform: translateY(-50%) scale(0.97);
-}
-
-.search-clear:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -1px;
 }
 
 .search-status {
@@ -1810,6 +1570,7 @@
     --color-faint: var(--color-ink);
     color: var(--color-ink);
   }
+
 }
 
 .search-result-title {
@@ -1827,19 +1588,10 @@
 }
 
 @media (pointer: coarse) {
-  .search-input {
-    font-size: max(16px, 1em);
-    min-height: 36px;
-  }
-
-  .search-clear {
-    width: 36px;
-    height: 36px;
-  }
-
   .search-result {
     min-height: 36px;
   }
+
 }
 
 /* Remanejar por arrasto: ficha compacta flutuante (~240 px) com destino ao vivo e slot tracejado na lista. */
@@ -1854,6 +1606,7 @@ body[data-todo-dragging="true"] * {
   .todo-item[data-draggable] {
     cursor: grab;
   }
+
 }
 
 .todo-row-confirm {
@@ -1911,7 +1664,7 @@ body[data-todo-dragging="true"] * {
   border-color: var(--color-primary-hover-border);
   background: var(--color-primary-hover);
   box-shadow: none;
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -2001,8 +1754,19 @@ body[data-todo-dragging="true"] * {
 
 @media (prefers-reduced-motion: reduce) {
   .todo-drag-chip-body,
-  .day-strip-day[data-drop-over],
-  .day-navigation .day-strip-day[data-drop-over] {
+.day-strip-day[data-drop-over],
+.day-navigation .day-strip-day[data-drop-over] {
     transform: none;
   }
+
+}
+
+/* Sem borda (pedido do dono), em qualquer estado. */
+.todo-filters [data-slot="toggle-group-item"] {
+  border-color: transparent !important;
+}
+
+/* No toque, "Excluir" mora no painel de detalhes. */
+.todo-edit-button.todo-panel-delete {
+  color: var(--color-high);
 }

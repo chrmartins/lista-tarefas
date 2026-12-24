@@ -4,9 +4,9 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { MAX_CARD_DESCRIPTION_LENGTH, MAX_CARD_TITLE_LENGTH } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { SelectField } from '@/components/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { useModoLeitura } from '@/domains/conta';
 import type { CardValues } from '../dados/use-card-actions';
@@ -43,22 +43,18 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
   const sent = useRef(false);
   const laneFieldId = useId();
   const focusDelete = useRef(false);
-  const headingId = useId();
   const titleId = useId();
   const descriptionId = useId();
   const errorId = useId();
 
-  // Depois do `showModal` (efeito do Dialog, filho, que roda antes deste): o foco começa no título (cartão novo)
-  // ou na descrição, com o cursor no fim (cartão existente).
-  useEffect(() => {
-    if (card) {
-      const field = descriptionRef.current;
-      field?.focus();
-      field?.setSelectionRange(field.value.length, field.value.length);
-    } else {
-      titleRef.current?.focus();
-    }
-  }, []);
+  // O foco começa no título (cartão novo) ou na descrição, com o cursor no fim (cartão existente). Quem chama é o
+  // `Dialog`, quando o conteúdo já está na tela (ele monta num portal, um render depois).
+  function initialFocus() {
+    if (!card) return titleRef.current;
+    const field = descriptionRef.current;
+    field?.setSelectionRange(field.value.length, field.value.length);
+    return field;
+  }
 
   // O botão Excluir só volta ao DOM depois que a confirmação some: o foco espera esse render.
   useEffect(() => {
@@ -95,10 +91,11 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
   }
 
   return (
-    <Dialog labelledBy={headingId} onRequestClose={requestClose} variant="fullscreen" className="kanban-dialog">
+    <Dialog open onOpenChange={(open) => { if (!open) requestClose(); }}>
+      <DialogContent showCloseButton={false} aria-modal="true" initialFocus={initialFocus} className="kanban-dialog">
       <form onSubmit={submit} onKeyDown={onFormKeyDown} noValidate className="kanban-dialog-form">
         <div className="kanban-dialog-bar">
-          <h2 id={headingId} className="kanban-dialog-heading">{card ? 'Cartão' : 'Novo cartão'}</h2>
+          <DialogTitle className="kanban-dialog-heading">{card ? 'Cartão' : 'Novo cartão'}</DialogTitle>
           <Button variant="ghost" className="icon-button kanban-dialog-close" aria-label="Fechar" onClick={requestClose}><span aria-hidden="true">✕</span></Button>
         </div>
         <div className="kanban-dialog-main">
@@ -118,14 +115,13 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
               aria-describedby={draft.error ? errorId : undefined}
               className="kanban-dialog-title-input"
             />
-            {draft.error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{draft.error}</Alert>}
+            {draft.error && <Alert id={errorId} role="alert" className="kanban-alert kanban-form-error">{draft.error}</Alert>}
             <div className="kanban-dialog-props">
               {!card && lanes && (
                 <>
                   <label htmlFor={laneFieldId} className="kanban-dialog-prop-label">Raia</label>
-                  <Select id={laneFieldId} value={laneId} onChange={(event) => setLaneId(Number(event.target.value))} className="kanban-dialog-chip">
-                    {lanes.map((lane) => <option key={lane.id} value={lane.id}>{lane.name}</option>)}
-                  </Select>
+                  <SelectField id={laneFieldId} value={String(laneId)} options={lanes.map((lane) => ({ value: String(lane.id), label: lane.name }))}
+                    onValueChange={(next) => setLaneId(Number(next))} className="kanban-dialog-chip" />
                 </>
               )}
               {card && laneName && (
@@ -160,12 +156,13 @@ export function CardDialog({ card, lanes, laneName, onSave, onDelete, onClose }:
             <div className="kanban-dialog-actions">
               {onDelete && <Button ref={deleteRef} variant="destructive" className="kanban-dialog-delete" onClick={() => setPrompt('delete')}>Excluir cartão</Button>}
               <span className="kanban-dialog-hint" aria-hidden="true"><kbd>Ctrl</kbd> ou <kbd>⌘</kbd> + <kbd>Enter</kbd> salva</span>
-              <Button type="submit">Salvar</Button>
+              <Button className="add-button" type="submit">Salvar</Button>
               <Button variant="ghost" onClick={requestClose}>Cancelar</Button>
             </div>
           )}
         </div>
       </form>
+      </DialogContent>
     </Dialog>
   );
 }

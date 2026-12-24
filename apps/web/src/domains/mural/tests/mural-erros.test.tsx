@@ -44,7 +44,7 @@ const acoes: Array<[string, () => Promise<void>, string, string, string[], strin
     'mudar a cor',
     async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ações do recado' }));
-      fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('button', { name: 'Cor Rosa' }));
+      fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('menuitemradio', { name: 'Cor Rosa' }));
     },
     'PATCH', 'Não foi possível mudar a cor do recado “Ligar”.', ['amarelo:Ligar'], [],
   ],
@@ -52,7 +52,7 @@ const acoes: Array<[string, () => Promise<void>, string, string, string[], strin
     'excluir',
     async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ações do recado' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }));
     },
     'DELETE', 'Não foi possível excluir o recado “Ligar”.', ['amarelo:Ligar'], [],
   ],
@@ -96,7 +96,7 @@ it('CA-10: depois do 404 a lista buscada de novo é a do servidor', async () => 
   render(<MuralBoard />);
   await screen.findByRole('article', { name: 'Ligar' });
   fireEvent.click(within(recado('Ligar')).getByRole('button', { name: 'Ações do recado' }));
-  fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('button', { name: 'Cor Céu' }));
+  fireEvent.click(within(screen.getByRole('group', { name: 'Mudar cor' })).getByRole('menuitemradio', { name: 'Cor Céu' }));
   await screen.findByRole('alert');
   await waitFor(() => expect(api.gets()).toBe(2));
   // O servidor falso ainda tem os dois: a tela mostra o que ele devolveu.

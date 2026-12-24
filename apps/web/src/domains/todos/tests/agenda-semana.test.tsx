@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { botaoFiltro, campoImportancia, render } from '@/test-utils';
+import { botaoFiltro, campoImportancia, render, escolher } from '@/test-utils';
 import { TodosPanel } from '../todos-panel';
 
 function todo(id: number, title: string, plannedDate: string, options: Partial<Todo> = {}): Todo {
@@ -109,11 +109,11 @@ it('CA-2: combina filtros e mantém prioridade e criação ordenadas dentro de c
   expect(titles()).toEqual(['Alta antiga', 'Alta recente', 'Média', 'Baixa concluída']);
 
   fireEvent.click(botaoFiltro('Pendentes'));
-  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
+  await escolher(campoImportancia(), 'Alta');
   expect(titles()).toEqual(['Alta antiga', 'Alta recente']);
 
   fireEvent.click(botaoFiltro('Concluídas'));
-  fireEvent.change(campoImportancia(), { target: { value: 'alta' } });
+  await escolher(campoImportancia(), 'Alta');
   expect(screen.getByText('Nenhuma tarefa corresponde ao filtro')).toBeInTheDocument();
   expect(today.queryAllByRole('checkbox')).toHaveLength(0);
 });
@@ -131,11 +131,11 @@ it('CA-3: projeta somente pendências na semana atual e preserva a coluna de ori
   const source = within(screen.getByRole('region', { name: 'quarta-feira, 04/03/2026' }));
   expect(today.getByRole('checkbox', { name: withinWeek.title })).toBeInTheDocument();
   expect(screen.getAllByRole('checkbox', { name: withinWeek.title })).toHaveLength(2);
-  expect(today.getByText('Atrasada desde 04/03/2026')).toBeInTheDocument();
+  expect(today.getByText('Atrasada desde qua, 04/03')).toBeInTheDocument();
   expect(source.queryByText(/^Atrasada desde/)).not.toBeInTheDocument();
   expect(today.getByRole('checkbox', { name: beforeWeek.title })).toBeInTheDocument();
   expect(screen.getAllByRole('checkbox', { name: beforeWeek.title })).toHaveLength(1);
-  expect(today.getByText('Atrasada desde 01/03/2026')).toBeInTheDocument();
+  expect(today.getByText('Atrasada desde dom, 01/03')).toBeInTheDocument();
   expect(fetchMockUrlCalls()).toContain('/api/todos');
 
   fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
@@ -178,7 +178,7 @@ it('CA-4: confirma conclusão nas origens, remove projeções e mantém pendênc
   fireEvent.click(today.getByRole('checkbox', { name: rejected.title }));
   await settle();
   expect(today.getByRole('checkbox', { name: rejected.title })).not.toBeChecked();
-  expect(today.getByText('Atrasada desde 02/03/2026')).toBeInTheDocument();
+  expect(today.getByText('Atrasada desde seg, 02/03')).toBeInTheDocument();
   expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível atualizar a tarefa.');
 
   fireEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
@@ -256,7 +256,7 @@ it('CA-7: reavalia a projeção na meia-noite de domingo para segunda sem altera
     .toHaveAttribute('datetime', '2026-03-09');
   const monday = within(screen.getByRole('region', { name: 'segunda-feira, 09/03/2026' }));
   expect(monday.getByRole('checkbox', { name: task.title })).toBeInTheDocument();
-  expect(monday.getByText('Atrasada desde 08/03/2026')).toBeInTheDocument();
+  expect(monday.getByText('Atrasada desde dom, 08/03')).toBeInTheDocument();
   expect(task.plannedDate).toBe('2026-03-08');
 });
 

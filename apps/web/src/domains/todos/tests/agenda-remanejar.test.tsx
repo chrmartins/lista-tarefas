@@ -215,7 +215,7 @@ it('Dia: permite arrastar uma tarefa atrasada para o próprio dia aberto (hoje) 
   await settle();
 
   const item = screen.getByText('Atrasada de terça', { selector: 'li' });
-  expect(screen.getByText('Atrasada desde 30/12/2025')).toBeInTheDocument();
+  expect(screen.getByText('Atrasada desde ter, 30/12/2025')).toBeInTheDocument();
 
   // Soltar na própria terça-feira original (30/12/2025) não envia requisição.
   dragAndDrop(item, stripDay('2025-12-30'));
@@ -224,7 +224,7 @@ it('Dia: permite arrastar uma tarefa atrasada para o próprio dia aberto (hoje) 
 
   // Soltar em hoje (01/01/2026, dia aberto) remaneja para hoje e remove o selo de atraso.
   dragAndDrop(item, stripDay('2026-01-01'));
-  await waitFor(() => expect(screen.queryByText('Atrasada desde 30/12/2025')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Atrasada desde ter, 30/12/2025')).not.toBeInTheDocument());
   expect(patches).toEqual([{ id: 1, body: { plannedDate: '2026-01-01' } }]);
   expect(screen.getByRole('checkbox', { name: 'Atrasada de terça' })).toBeInTheDocument();
   expect(stripDay('2025-12-30')).toHaveAccessibleName('terça-feira, 30/12/2025: 0 tarefas');
@@ -302,7 +302,7 @@ it('ignora toque (celular), campos internos, edição suja e PATCH já em voo', 
   fireEvent.click(screen.getByRole('button', { name: 'Detalhes de Protegida' }));
   const painel = screen.getByRole('region', { name: 'Detalhes de Protegida' });
   fireEvent.click(within(painel).getByRole('button', { name: 'Editar' }));
-  fireEvent.change(within(painel).getByLabelText('Título'), { target: { value: 'Rascunho não salvo' } });
+  fireEvent.change(within(painel).getByLabelText('Descrição'), { target: { value: 'Rascunho não salvo' } });
 
   dragAndDrop(linhaProtegida, sexta);
   expect(patches).toHaveLength(0);

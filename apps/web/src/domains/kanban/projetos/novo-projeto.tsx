@@ -1,42 +1,32 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { MAX_PROJECT_NAME_LENGTH } from '@lista-tarefas/contracts';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useModoLeitura } from '@/domains/conta';
 import type { ProjectResult } from './use-project-actions';
 
 export const EMPTY_PROJECT_NAME_MESSAGE = 'Dê um nome ao projeto';
 
 /**
- * "+ Novo projeto" no fim da lista: o botão vira o campo "Nome do projeto" (Enter cria, Esc cancela e devolve o foco ao botão).
- * Quem abre e fecha é a lista (`open`), porque o estado vazio também abre. O texto e o erro ficam aqui, para sobreviver a uma
- * falha do servidor: o campo continua aberto com o que a pessoa digitou.
+ * O diálogo "Novo projeto" (Enter cria, Esc cancela). Quem abre e fecha é o menu "Kanban" (`open`), porque o estado vazio
+ * também abre. O texto e o erro sobrevivem a uma falha do servidor: o diálogo continua aberto com o que a pessoa digitou.
  */
-export function NovoProjeto({ open, onOpenChange, onCreate }: {
+export function NovoProjeto({ open, onOpenChange, onCreate, finalFocus }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (name: string) => Promise<ProjectResult>;
+  /** Para onde o foco vai ao fechar (ver `DialogContent`). */
+  finalFocus: () => HTMLElement | boolean | null;
 }) {
-  const leitura = useModoLeitura();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const refocusButton = useRef(false);
   const inputId = useId();
   const errorId = useId();
 
-  // Abrir leva o foco ao campo; cancelar devolve ao botão. Criar não devolve: o foco vai ao título do projeto novo.
-  useEffect(() => {
-    if (open) input.current?.focus();
-    else if (refocusButton.current) button.current?.focus();
-    refocusButton.current = false;
-  }, [open]);
-
-  function cancel() {
-    refocusButton.current = true;
+  function close() {
     onOpenChange(false);
     setName('');
     setError(null);
@@ -54,44 +44,45 @@ export function NovoProjeto({ open, onOpenChange, onCreate }: {
     setError(null);
     try {
       const result = await onCreate(trimmed);
-      if (result.ok) {
-        onOpenChange(false);
-        setName('');
-      } else {
-        setError(result.message);
-      }
+      if (result.ok) close();
+      else setError(result.message);
     } finally {
       busy.current = false;
     }
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    cancel();
-  }
-
-  if (!open) {
-    return <Button ref={button} variant="ghost" className="project-new" disabled={leitura} onClick={() => onOpenChange(true)}>+ Novo projeto</Button>;
-  }
   return (
-    <form className="project-new-form" onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown} noValidate>
-      <label htmlFor={inputId} className="sr-only">Nome do projeto</label>
-      <Input
-        ref={input}
-        id={inputId}
-        autoComplete="off"
-        maxLength={MAX_PROJECT_NAME_LENGTH}
-        placeholder="Nome do projeto"
-        value={name}
-        onChange={(event) => {
-          setName(event.target.value);
-          setError(null);
-        }}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-      />
-      {error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
-    </form>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
+      <DialogContent showCloseButton={false} initialFocus={input} finalFocus={finalFocus} onKeyDown={(event) => {
+        // No Next a raiz do React é o `document`: a gaveta do celular só sabe que o Esc já foi usado pelo `preventDefault`.
+        if (event.key === 'Escape') event.preventDefault();
+      }}>
+        <form className="project-new-form" onSubmit={(event) => void submit(event)} noValidate>
+          <DialogHeader>
+            <DialogTitle>Novo projeto</DialogTitle>
+          </DialogHeader>
+          <label htmlFor={inputId} className="sr-only">Nome do projeto</label>
+          <Input
+            ref={input}
+            id={inputId}
+            autoComplete="off"
+            maxLength={MAX_PROJECT_NAME_LENGTH}
+            placeholder="Nome do projeto"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError(null);
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+          />
+          {error && <Alert id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close}>Cancelar</Button>
+            <Button type="submit" className="add-button">Criar projeto</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

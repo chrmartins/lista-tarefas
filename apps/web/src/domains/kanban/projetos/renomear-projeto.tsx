@@ -59,9 +59,9 @@ export function RenomearProjeto({ name, onSave, onCancel }: { name: string; onSa
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
       />
-      {error && <Alert as="p" id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
+      {error && <Alert id={errorId} role="alert" className="kanban-alert kanban-form-error">{error}</Alert>}
       <div className="kanban-form-actions">
-        <Button type="submit">Salvar</Button>
+        <Button className="add-button" type="submit">Salvar</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
       </div>
     </form>

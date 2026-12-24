@@ -59,7 +59,7 @@ logado('CA-5, CA-6: a sessão encerrada por fora leva a /entrar na próxima cham
   // Hoje as rotas de dados ainda não exigem sessão: quem recebe o 401 é o "Sair" da própria tela.
   await campo.fill('rascunho');
   await page.getByRole('button', { name: 'Ana Souza' }).click();
-  await page.getByRole('button', { name: 'Sair', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sair', exact: true }).click();
   await expect(page).toHaveURL('/entrar?volta=%2Ftarefas');
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeEnabled();
 });

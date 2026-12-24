@@ -55,7 +55,7 @@ for (const estado of ['vazia', 'com-tarefas', 'carregando', 'erro'] as const) {
         }
         if (visao === 'semana' && estado === 'vazia') await expect(page.getByRole('navigation', { name: 'Navegação da semana' })).toBeVisible();
         if (visao === 'semana' && estado === 'com-tarefas') {
-          await expect(page.getByRole('region', { name: 'quinta-feira, 01/01/2026' }).getByText('Atrasada desde 31/12/2025')).toBeVisible();
+          await expect(page.getByRole('region', { name: 'quinta-feira, 01/01/2026' }).getByText('Atrasada desde qua, 31/12/2025')).toBeVisible();
           await expect(page.getByRole('region', { name: 'quarta-feira, 31/12/2025' }).getByRole('checkbox', { name: 'Revisar agenda' })).toBeVisible();
         }
         if (visao === 'semana' && estado === 'carregando') await expect(page.getByRole('status', { name: 'Carregando tarefas' })).toBeVisible();
@@ -69,10 +69,10 @@ for (const estado of ['vazia', 'com-tarefas', 'carregando', 'erro'] as const) {
         if (estado === 'vazia') await expect(page.getByText('Nenhuma tarefa ainda')).toBeVisible();
         if (estado === 'com-tarefas') {
           await expect(page.getByRole('checkbox', { name: 'Pagar a conta de luz' })).toBeChecked();
-          await expect(page.getByRole('combobox', { name: 'Importância de Comprar pão' })).toHaveValue('alta');
+          await expect(page.getByRole('combobox', { name: 'Importância de Comprar pão' })).toContainText('Alta');
           await expect(page.getByRole('combobox', { name: 'Importância de Ler um livro' })).toHaveValue('baixa');
           await expect(page.getByRole('checkbox', { name: 'Revisar agenda' })).toBeVisible();
-          await expect(page.getByText('Atrasada desde 31/12/2025')).toBeVisible();
+          await expect(page.getByText('Atrasada desde qua, 31/12/2025')).toBeVisible();
         }
         if (estado === 'carregando') await expect(page.getByRole('status', { name: 'Carregando tarefas' })).toBeVisible();
         if (estado === 'erro') await expect(page.getByText('Não foi possível carregar as tarefas.')).toBeVisible();
@@ -143,18 +143,18 @@ for (const estado of ['edicao-campos', 'edicao-contador', 'edicao-descartar', 'e
       await page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' }).click();
       const painel = page.getByRole('region', { name: 'Detalhes de Preparar a reunião' });
       await painel.getByRole('button', { name: 'Editar' }).click();
-      await expect(painel.getByLabel('Título')).toBeFocused();
+      await expect(painel.getByLabel('Descrição')).toBeFocused();
       if (estado === 'edicao-contador') {
         await painel.getByLabel('Descrição').fill('a'.repeat(49500));
         await expect(painel.getByText('49.500/50.000')).toBeVisible();
       }
       if (estado === 'edicao-descartar') {
-        await painel.getByLabel('Título').fill('Preparar a reunião de segunda');
+        await painel.getByLabel('Descrição').fill('Preparar a reunião de segunda');
         await page.getByRole('button', { name: 'Detalhes de Preparar a reunião (com descrição)' }).click();
-        await expect(painel.getByRole('alertdialog')).toBeVisible();
+        await expect(page.getByRole('alertdialog')).toBeVisible();
       }
       if (estado === 'edicao-erro') {
-        await painel.getByLabel('Título').fill('Preparar a reunião de segunda');
+        await painel.getByLabel('Descrição').fill('Preparar a reunião de segunda');
         await painel.getByRole('button', { name: 'Salvar' }).click();
         await expect(painel.getByRole('alert')).toContainText('Não foi possível atualizar a tarefa');
       }

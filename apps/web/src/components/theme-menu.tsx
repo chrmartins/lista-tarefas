@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { MenuButton } from '@/components/menu-button';
-import { Button } from '@/components/ui/button';
+import { ActionMenu } from '@/components/menu-button';
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu';
 import {
   applyTheme,
   LIGHT_QUERY,
@@ -47,10 +47,10 @@ const ICONS: Record<ThemeChoice, string> = {
 };
 
 /**
- * Seletor do tema no cabeçalho: Claro, Escuro ou Sistema (padrão). A escolha vale na hora (atributo `data-theme`
+ * Seletor do tema (no cabeçalho do celular, só o ícone; na barra lateral, com o texto): Claro, Escuro ou Sistema (padrão). A escolha vale na hora (atributo `data-theme`
  * no `<html>`), fica salva no navegador e, em "Sistema", acompanha a troca de tema do sistema com a página aberta.
  */
-export function ThemeMenu() {
+export function ThemeMenu({ showLabel = false }: { showLabel?: boolean }) {
   const choice = useThemeChoice();
   const current = THEME_CHOICES.find((item) => item.value === choice)!;
 
@@ -63,32 +63,29 @@ export function ThemeMenu() {
   }, [choice]);
 
   return (
-    <MenuButton
-      className="theme-menu"
+    <ActionMenu
+      className={showLabel ? 'theme-menu theme-menu-row' : 'theme-menu'}
+      contentClassName="theme-menu-options"
       accessibleLabel={`Tema: ${current.label}`}
       label={(
-        <svg className="theme-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d={ICONS[choice]} />
-        </svg>
+        <>
+          <svg className="theme-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d={ICONS[choice]} />
+          </svg>
+          {showLabel && <span>Tema: {current.label}</span>}
+        </>
       )}
     >
-      {(close) => (
-        <div role="group" aria-label="Tema" className="theme-menu-options">
-          {THEME_CHOICES.map((item) => (
-            <Button
-              key={item.value}
-              variant="ghost"
-              aria-pressed={item.value === choice}
-              onClick={() => { chooseTheme(item.value); close(); }}
-            >
-              <svg className="theme-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d={ICONS[item.value]} />
-              </svg>
-              {item.label}
-            </Button>
-          ))}
-        </div>
-      )}
-    </MenuButton>
+      <DropdownMenuRadioGroup aria-label="Tema" value={choice} onValueChange={(value) => chooseTheme(value as ThemeChoice)}>
+        {THEME_CHOICES.map((item) => (
+          <DropdownMenuRadioItem key={item.value} value={item.value} closeOnClick>
+            <svg className="theme-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d={ICONS[item.value]} />
+            </svg>
+            {item.label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </ActionMenu>
   );
 }

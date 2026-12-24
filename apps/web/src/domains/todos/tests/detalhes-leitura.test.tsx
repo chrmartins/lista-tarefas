@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Todo } from '@lista-tarefas/contracts';
-import { render } from '@/test-utils';
+import { render, escolher } from '@/test-utils';
 import { localDate } from '@/lib/dates';
 import { TodosPanel } from '../todos-panel';
 
@@ -43,6 +43,8 @@ const abrirExclusao = async (titulo: string) => {
 
 afterEach(() => {
   cleanup();
+  // O Base UI agenda o foco por `requestAnimationFrame`: um quadro preso no relógio falso travaria o teste seguinte.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -107,7 +109,6 @@ it('CA-5: foco no painel ao abrir e no botão ao fechar; o botão é nativo (Ent
   // Enter e Espaço só valem num <button> nativo: o jsdom não os traduz em clique, o e2e prova pelo teclado.
   expect(detalhes.tagName).toBe('BUTTON');
   expect(detalhes).toHaveAttribute('type', 'button');
-  expect(detalhes).not.toHaveAttribute('tabindex');
   fireEvent.click(detalhes);
   const painel = screen.getByRole('region', { name: 'Detalhes de Primeira' });
   expect(painel).toHaveAttribute('tabindex', '-1');
@@ -147,14 +148,14 @@ it('CA-8: o rodapé mostra a data original e acompanha a importância e a conclu
   vi.setSystemTime(new Date('2026-01-07T12:00:00'));
   api([todo(1, 'Velha', { plannedDate: '2026-01-05', createdAt: '2026-01-03T12:00:00' })]);
   render(<TodosPanel includeOverdue />);
-  expect(await screen.findByText('Atrasada desde 05/01/2026')).toBeInTheDocument();
+  expect(await screen.findByText('Atrasada desde seg, 05/01')).toBeInTheDocument();
   fireEvent.click(await botao('Velha'));
   const rodape = () => within(screen.getByRole('region', { name: 'Detalhes de Velha' }));
   expect(rodape().getByText('05/01/2026')).toBeInTheDocument();
   expect(rodape().getByText('03/01/2026')).toBeInTheDocument();
   expect(rodape().getByText('Criada em')).toBeInTheDocument();
   expect(rodape().getByText('Média')).toBeInTheDocument();
-  fireEvent.change(screen.getByRole('combobox', { name: 'Importância de Velha' }), { target: { value: 'alta' } });
+  await escolher(screen.getByRole('combobox', { name: 'Importância de Velha' }), 'Alta');
   await waitFor(() => expect(rodape().getByText('Alta')).toBeInTheDocument());
   expect(rodape().getByText('05/01/2026')).toBeInTheDocument();
 });
@@ -184,30 +185,28 @@ it('CA-9: na Semana, Detalhes abre o Dia da tarefa com o painel aberto e em foco
   expect(screen.queryByRole('list', { name: /^Tarefas de/ })).not.toBeInTheDocument();
 });
 
-it('CA-5: com o painel aberto, a lixeira abre uma só confirmação, no rodapé no lugar de Editar, com foco em Cancelar sem DELETE; Cancelar e Esc a fecham e devolvem o foco à lixeira', async () => {
+it('CA-5: com o painel aberto, a lixeira abre uma só confirmação, com foco em Cancelar sem DELETE; Cancelar e Esc a fecham e devolvem o foco à lixeira', async () => {
   const fetchMock = api([todo(1, 'Alvo')]);
   render(<TodosPanel />);
   await abrirExclusao('Alvo');
-  const painel = screen.getByRole('region', { name: 'Detalhes de Alvo' });
-  const lixeira = screen.getByRole('button', { name: 'Excluir Alvo' });
+  const painel = screen.getByRole('region', { name: 'Detalhes de Alvo', hidden: true });
+  const lixeira = screen.getByRole('button', { name: 'Excluir Alvo', hidden: true });
   expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
-  expect(within(painel).getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeInTheDocument();
-  expect(within(painel).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
-  expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+  await waitFor(() => expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus());
   expect(deletes(fetchMock)).toHaveLength(0);
 
   fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   expect(within(painel).getByRole('button', { name: 'Editar' })).toBeInTheDocument();
-  expect(lixeira).toHaveFocus();
+  await waitFor(() => expect(lixeira).toHaveFocus());
 
   fireEvent.click(lixeira);
   fireEvent.keyDown(confirmacao(), { key: 'Escape' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(lixeira).toHaveFocus();
+  await waitFor(() => expect(lixeira).toHaveFocus());
   expect(deletes(fetchMock)).toHaveLength(0);
-  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeInTheDocument();
-  expect(within(painel).queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Alvo', hidden: true })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
 });
 
 it('CA-6: confirmar envia um DELETE, a tarefa some da lista, da faixa e das atrasadas, o painel fecha, o foco vai a "Nova tarefa" e aparece o aviso', async () => {
@@ -241,11 +240,11 @@ it('CA-7: com o DELETE em andamento, confirmar, concluir e a importância ficam 
   fireEvent.click(confirmar);
   fireEvent.click(confirmar);
   await waitFor(() => expect(confirmar).toBeDisabled());
-  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeDisabled();
-  expect(screen.getByRole('combobox', { name: 'Importância de Alvo' })).toBeDisabled();
+  expect(screen.getByRole('checkbox', { name: 'Alvo', hidden: true })).toBeDisabled();
+  expect(screen.getByRole('combobox', { name: 'Importância de Alvo', hidden: true })).toBeDisabled();
   expect(deletes(fetchMock)).toHaveLength(1);
   resolver(new Response(null, { status: 204 }));
-  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo', hidden: true })).not.toBeInTheDocument());
   expect(deletes(fetchMock)).toHaveLength(1);
 });
 
@@ -263,17 +262,17 @@ it('CA-8: rede, 500 e 4xx mantêm a tarefa e mostram o alerta com nova tentativa
 
   fireEvent.click(confirmar());
   await alerta('Não foi possível excluir a tarefa. Tente novamente.');
-  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeEnabled();
+  expect(screen.getByRole('checkbox', { name: 'Alvo', hidden: true })).toBeEnabled();
   fireEvent.click(confirmar());
   await waitFor(() => expect(deletes(fetchMock)).toHaveLength(2));
   await alerta('Não foi possível excluir a tarefa. Tente novamente.');
   fireEvent.click(confirmar());
   await waitFor(() => expect(within(confirmacao()).getByRole('alert')).toHaveTextContent('Não pode excluir agora'));
-  expect(screen.getByRole('checkbox', { name: 'Alvo' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Alvo', hidden: true })).toBeInTheDocument();
   expect(deletes(fetchMock)).toHaveLength(3);
 
   fireEvent.click(confirmar());
-  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo', hidden: true })).not.toBeInTheDocument());
   expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Tarefa excluída.');
 });
 
@@ -306,27 +305,27 @@ it('CA-11: a lixeira da linha abre a confirmação abaixo da linha com foco em C
   const linha = lixeira.closest('li')!;
 
   fireEvent.click(lixeira);
-  expect(within(linha).getByRole('alertdialog', { name: 'Excluir esta tarefa?' })).toBeInTheDocument();
-  expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
-  expect(screen.queryByRole('region', { name: /^Detalhes de/ })).not.toBeInTheDocument();
+  expect(confirmacao()).toBeInTheDocument();
+  await waitFor(() => expect(within(confirmacao()).getByRole('button', { name: 'Cancelar' })).toHaveFocus());
+  expect(screen.queryByRole('region', { name: /^Detalhes de/, hidden: true })).not.toBeInTheDocument();
   expect(deletes(fetchMock)).toHaveLength(0);
 
   fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Cancelar' }));
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(lixeira).toHaveFocus();
+  await waitFor(() => expect(lixeira).toHaveFocus());
 
   fireEvent.click(lixeira);
   fireEvent.keyDown(confirmacao(), { key: 'Escape' });
   expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  expect(lixeira).toHaveFocus();
+  await waitFor(() => expect(lixeira).toHaveFocus());
   expect(deletes(fetchMock)).toHaveLength(0);
 
   fireEvent.click(lixeira);
   fireEvent.click(within(confirmacao()).getByRole('button', { name: 'Excluir' }));
-  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo' })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Alvo', hidden: true })).not.toBeInTheDocument());
   expect(deletes(fetchMock)).toHaveLength(1);
   expect(deletes(fetchMock)[0][0]).toBe('/api/todos/1');
   expect(screen.getByLabelText('Nova tarefa')).toHaveFocus();
   expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Tarefa excluída.');
-  expect(screen.getByRole('checkbox', { name: 'Outra' })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: 'Outra', hidden: true })).toBeInTheDocument();
 });

@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 export function CartaoDaConta({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <main className="conta-pagina">
-      <Card className="conta-cartao">
+      <Card role="region" className="todos-card conta-cartao">
         <LogoFluxo className="conta-marca" />
         <h1 className="conta-titulo">{titulo}</h1>
         {children}

@@ -14,7 +14,7 @@ export function useNewTodoForm({ date, setDate, error, submitting, addTodo, date
   todosRef: MutableRefObject<Todo[]>;
   setCreatedIds: Dispatch<SetStateAction<Set<number>>>;
 }) {
-  const { register, getValues, setValue, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
+  const { control, register, getValues, setValue, setError, clearErrors, reset, formState: { errors } } = useForm<CreateTodoInput>({
     defaultValues: { title: '', plannedDate: date, priority: 'media' },
   });
   const formError = errors.title?.message ?? error;
@@ -56,5 +56,5 @@ export function useNewTodoForm({ date, setDate, error, submitting, addTodo, date
     if (/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) && value !== date) setDate(value);
   }
 
-  return { register, errors, formError, submitTodo, openPlannedDate };
+  return { control, register, errors, formError, submitTodo, openPlannedDate };
 }

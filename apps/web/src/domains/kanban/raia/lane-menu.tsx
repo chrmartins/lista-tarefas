@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
-import { MenuButton } from '@/components/menu-button';
+import { ActionMenu } from '@/components/menu-button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 export const LAST_LANE_REASON = 'O quadro precisa ter ao menos uma raia';
 
@@ -23,23 +23,13 @@ export function LaneMenu({ laneId, canMoveLeft, canMoveRight, canDelete, onRenam
   const reasonId = useId();
   return (
     <div className="kanban-lane-menu" data-lane-menu={laneId}>
-      <MenuButton floating label={<span aria-hidden="true">⋯</span>} accessibleLabel="Ações da raia">
-        {(close) => {
-          const act = (action: () => void) => () => {
-            close();
-            action();
-          };
-          return (
-            <div className="kanban-menu-items">
-              <Button variant="ghost" className="kanban-menu-item" onClick={act(onRename)}>Renomear</Button>
-              <Button variant="ghost" className="kanban-menu-item" disabled={!canMoveLeft} onClick={act(() => onMove('left'))}>Mover para a esquerda</Button>
-              <Button variant="ghost" className="kanban-menu-item" disabled={!canMoveRight} onClick={act(() => onMove('right'))}>Mover para a direita</Button>
-              <Button variant="destructive" className="kanban-menu-item" disabled={!canDelete} aria-describedby={canDelete ? undefined : reasonId} onClick={act(onDelete)}>Apagar raia</Button>
-              {!canDelete && <p id={reasonId} className="kanban-menu-reason">{LAST_LANE_REASON}</p>}
-            </div>
-          );
-        }}
-      </MenuButton>
+      <ActionMenu label={<span aria-hidden="true">⋯</span>} accessibleLabel="Ações da raia">
+        <DropdownMenuItem className="kanban-menu-item" onClick={onRename}>Renomear</DropdownMenuItem>
+        <DropdownMenuItem className="kanban-menu-item" disabled={!canMoveLeft} onClick={() => onMove('left')}>Mover para a esquerda</DropdownMenuItem>
+        <DropdownMenuItem className="kanban-menu-item" disabled={!canMoveRight} onClick={() => onMove('right')}>Mover para a direita</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" className="kanban-menu-item" disabled={!canDelete} aria-describedby={canDelete ? undefined : reasonId} onClick={onDelete}>Apagar raia</DropdownMenuItem>
+        {!canDelete && <p id={reasonId} className="kanban-menu-reason">{LAST_LANE_REASON}</p>}
+      </ActionMenu>
     </div>
   );
 }

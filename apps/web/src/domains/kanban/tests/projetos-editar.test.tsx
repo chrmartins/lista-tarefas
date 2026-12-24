@@ -17,36 +17,26 @@ const campo = () => screen.getByRole('textbox', { name: 'Nome do projeto' });
 async function abrirRenomear() {
   await screen.findByRole('region', { name: 'A fazer' });
   fireEvent.click(menuDoProjeto());
-  fireEvent.click(screen.getByRole('button', { name: 'Renomear' }));
   return campo();
 }
 
-it('CA-5: o ⋯ "Ações do projeto" e a lixeira "Excluir projeto" estão à vista, o menu tem "Renomear" e Esc devolve o foco ao ⋯', async () => {
+it('CA-5: o lápis "Renomear projeto" e a lixeira "Excluir projeto" estão à vista, ao lado do nome', async () => {
   servidorDeProjetos(lista());
   render(<KanbanBoard boardId={1} />);
   await screen.findByRole('region', { name: 'A fazer' });
   const botao = menuDoProjeto();
   expect(botao).toBeVisible();
-  expect(botao).toHaveAttribute('aria-expanded', 'false');
   // ao lado do nome, depois dele no HTML (o Tab segue a leitura)
   const nome = await titulo('Reforma');
   expect(nome.compareDocumentPosition(botao) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(botao.closest('.kanban-heading')).toBe(nome.parentElement);
-  fireEvent.click(botao);
-  expect(botao).toHaveAttribute('aria-expanded', 'true');
-  const lixeira = screen.getByRole('button', { name: 'Excluir projeto' });
-  expect(lixeira).toBeVisible();
-  const itens = within(botao.parentElement!.parentElement!).getAllByRole('button').filter((item) => item !== botao && item !== lixeira);
-  expect(itens.map((item) => item.textContent)).toEqual(['Renomear']);
-  fireEvent.keyDown(itens[0]!, { key: 'Escape' });
-  expect(botao).toHaveAttribute('aria-expanded', 'false');
-  expect(botao).toHaveFocus();
+  expect(screen.getByRole('button', { name: 'Excluir projeto' })).toBeVisible();
 });
 
 it.each([
   ['Enter', () => fireEvent.submit(campo().closest('form')!)],
   ['"Salvar"', () => fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))],
-])('CA-6: %s renomeia: PATCH com o nome aparado, título e lista com o nome novo, campo fechado e foco no ⋯', async (_como, confirmar) => {
+])('CA-6: %s renomeia: PATCH com o nome aparado, título e lista com o nome novo, campo fechado e foco no lápis', async (_como, confirmar) => {
   const api = servidorDeProjetos(lista());
   render(<><ProjectList /><KanbanBoard boardId={1} /></>);
   const entrada = await abrirRenomear();
@@ -64,7 +54,7 @@ it.each([
 it.each([
   ['Esc', () => fireEvent.keyDown(campo(), { key: 'Escape' })],
   ['"Cancelar"', () => fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))],
-])('CA-7: %s fecha sem enviar nem mudar nada e devolve o foco ao ⋯', async (_como, cancelar) => {
+])('CA-7: %s fecha sem enviar nem mudar nada e devolve o foco ao lápis', async (_como, cancelar) => {
   const api = servidorDeProjetos(lista());
   render(<><ProjectList /><KanbanBoard boardId={1} /></>);
   fireEvent.change(await abrirRenomear(), { target: { value: 'Outro nome' } });

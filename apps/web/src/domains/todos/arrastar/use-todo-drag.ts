@@ -23,7 +23,7 @@ export function formatDropTargetLabel(day: string): string {
 
 /** Campos, links, painel de detalhes e confirmação de exclusão mantêm clique e seleção próprios. */
 export function isDragBlockedTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && Boolean(target.closest('input, select, textarea, a, .todo-details, .todo-row-confirm'));
+  return target instanceof Element && Boolean(target.closest('input, select, textarea, a, [role="checkbox"], [role="combobox"], [role="listbox"], [role="menu"], .todo-details, [role="alertdialog"]'));
 }
 
 function findDropDayElement(clientX: number, clientY: number): HTMLElement | null {

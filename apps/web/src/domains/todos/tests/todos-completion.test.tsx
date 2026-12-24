@@ -27,7 +27,7 @@ function mockApi(initial: Todo[], patch?: (id: number, done: boolean) => Promise
   return fetchMock;
 }
 
-const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
+const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('[role="checkbox"]')?.getAttribute('aria-label'));
 const filter = (name: 'Todas' | 'Pendentes' | 'Concluídas') => fireEvent.click(botaoFiltro(name));
 
 afterEach(() => {

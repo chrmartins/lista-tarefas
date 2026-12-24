@@ -1,8 +1,12 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme inline {
+  /* Os componentes do shadcn/ui usam `font-medium` e `font-semibold`: valem os pesos finos daqui. */
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
   --color-ui-surface: var(--color-surface);
   --color-ui-surface-raised: var(--color-surface-raised);
   --color-ui-ink: var(--color-ink);
@@ -18,88 +22,144 @@
   --radius-control: var(--radius-sm);
   --radius-card: var(--radius-lg);
   --radius-pill: 999px;
+
+  /* Tema do shadcn/ui com as cores do Fluxo. `inline`: as classes leem o token direto e não mexem nos `--color-*`
+     que o CSS do projeto usa (`--color-muted` aqui é cor de texto; `bg-muted` do shadcn é o hover). */
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-canvas);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-surface-hover);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-surface-hover);
+  --color-muted-foreground: var(--color-muted);
+  --color-accent: var(--color-surface-hover);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-line);
+  --color-input: var(--color-control);
+  --color-ring: var(--color-focus);
+  --color-sidebar: var(--color-backdrop);
+  --color-sidebar-foreground: var(--color-ink);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-on-primary);
+  --color-sidebar-accent: var(--color-surface);
+  --color-sidebar-accent-foreground: var(--color-ink);
+  --color-sidebar-border: var(--color-separator);
+  --color-sidebar-ring: var(--color-focus);
+  /* A raiz é 80%: estas medidas devolvem os tamanhos em pixels que o shadcn espera. */
+  --spacing: 0.3125rem;
+  --text-xs: 0.9375rem;
+  --text-sm: 1.0625rem;
+  --text-base: 1.25rem;
+}
+
+/* O escuro é o padrão do Fluxo; o claro vem de `data-theme`, não do sistema. */
+@custom-variant dark (&:where(:root:not([data-theme="light"]) *));
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+}
+
+/* O `Button` do shadcn/ui anima tudo (`transition-all`): o contorno de foco tem de aparecer na hora, na cor certa. */
+[data-slot="button"] {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+}
+
+/* Fundo sólido nos campos (o do shadcn/ui é translúcido e tira contraste do contorno de foco). `:where` não soma
+   especificidade: o CSS de um domínio continua valendo sobre isto. */
+:where([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  background: var(--color-field);
+}
+
+/* No toque, os controles do shadcn/ui têm ao menos 44 px (a medida deles é de 32 px). */
+@layer base {
+  @media (pointer: coarse) {
+    [data-slot="button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="select-item"],
+    [data-slot="dropdown-menu-item"], [data-slot="alert-dialog-cancel"] {
+      min-height: 44px;
+    }
+  }
 }
 
 :root {
-  /* Tema escuro é o padrão; o claro (`[data-theme="light"]`, abaixo) redefine só os tokens de cor. */
+  /* Escuro é o padrão sem preferência; o claro (`[data-theme="light"]`, abaixo) redefine só os tokens de cor. */
   color-scheme: dark;
+  --color-backdrop: #141416; /* fundo da página */
+  --color-nav: #101012; /* barra lateral, mais apagada que o trabalho */
+  --color-surface: #1d1d20; /* folha da lista, cartões, menus, campos */
+  --color-surface-raised: #1d1d20;
+  --color-canvas: #1d1d20;
+  --color-field: #1d1d20;
+  --color-surface-hover: #26262a; /* seleção neutra: item atual, hover, trilho do segmentado */
+  --color-ink: #ecebe7;
+  --color-muted: #a19e97;
+  --color-faint: #a19e97;
+  --color-placeholder: #a19e97;
+  --color-line: #29292d; /* fio decorativo */
+  --color-control: #77746e; /* borda de campo e de caixa de marcar: 3:1 */
+  --color-primary: #8ea0ff; /* acento único: ação, hoje, marcado, foco, links */
+  --color-on-primary: #101012;
+  --color-primary-hover: #a9b6ff;
+  --color-primary-border: #8ea0ff;
+  --color-primary-hover-border: #a9b6ff;
+  --color-high: #ff9466; /* importância alta (sempre com ▲) e atraso */
+  --color-success: #5fcb8b;
+  --color-danger: #ff9466;
+  --color-danger-surface: #33211b;
+  --color-shadow: 0 0 0;
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --shadow-sheet: 0 1px 3px rgb(var(--color-shadow) / 0.4);
+  --shadow-card: 0 1px 2px rgb(var(--color-shadow) / 0.4), 0 0 0 1px var(--color-line);
+  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.45), 0 6px 14px -10px rgb(var(--color-shadow) / 0.6);
+  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.45), 0 18px 36px -12px rgb(var(--color-shadow) / 0.6);
   /* Escala a interface sem interferir no zoom ou no tamanho preferido do navegador. */
   font-size: 80%;
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", sans-serif;
-  --type-caption: 0.72rem;
-  --type-small: 0.84rem;
-  --type-body: 1rem;
-  --type-heading: clamp(1.55rem, 4.8vw, 2rem);
+  --font-ui: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* A raiz é 80% (1rem = 12,8 px): os valores abaixo valem 12, 13, 15, 17 e 28 px. */
+  --type-caption: 0.9375rem;
+  --type-small: 1.015625rem;
+  --type-body: 1.171875rem;
+  --type-heading: 1.328125rem;
+  --type-title: 2.1875rem;
   --type-display: clamp(2rem, 6.4vw, 3.25rem);
-  --weight-medium: 600;
-  --weight-label: 600;
+  --weight-medium: 500;
+  --weight-label: 500;
   --weight-strong: 600;
-  /* Paleta (só estas seis cores, sem misturas): #17151c quase preto, #292531 ameixa escuro, #45404f ameixa médio,
-     #716879 lilás acinzentado, #aaa2b3 lilás claro, #e2dde7 lavanda. Escuro: página #17151c < superfícies e cartões
-     #292531 < hover #45404f; texto #e2dde7 (13,6:1), secundário #aaa2b3 (6,1:1 na superfície); o selecionado é o bloco
-     #aaa2b3 com texto #17151c (7,4:1). Bordas de controle em #aaa2b3, porque #716879 fica a 2,8:1 da superfície.
-     Exceção: o vermelho do erro, fora da paleta, para o erro continuar parecendo erro. */
-  --color-canvas: #292531;
-  --color-backdrop: #17151c; /* fundo da página e do cartão principal */
-  --color-surface: #292531;
-  --color-surface-raised: #292531;
-  --color-surface-hover: #45404f;
-  --color-field: #292531;
-  --color-ink: #e2dde7;
-  --color-muted: #aaa2b3;
-  --color-faint: #aaa2b3;
-  --color-placeholder: #aaa2b3;
-  --color-line: #aaa2b3;
-  --color-primary: #aaa2b3;
-  --color-on-primary: #17151c;
-  --color-primary-hover: #e2dde7;
-  --color-danger: #ffaaa0;
-  --color-danger-surface: #482b29;
-  /* Acento lilás vivo (pedido do dono, só em detalhes; fora das seis cores): #b79cf0 no foco, no "hoje" e nos links
-     (7,8:1 na página, 6,4:1 na superfície, 4,3:1 no hover); na contagem das raias, sobre o #45404f, um passo mais
-     claro, #bfa6f2 (4,7:1), porque o #b79cf0 ficaria em 4,3:1, abaixo de 4,5:1 para texto. */
-  --color-focus: #b79cf0;
-  /* Raia lilás da marca Fluxo: só enfeite, igual nos dois temas. */
-  --color-brand-accent: #b79cf0;
-  --color-today: #b79cf0;
-  --color-link: #b79cf0;
-  --color-lane-count: #bfa6f2;
-  --color-shadow: 0 0 0;
-  /* Fundo escurecido atrás da gaveta e dos diálogos. */
-  --color-scrim: color-mix(in srgb, #17151c 70%, transparent);
-  /* Painel de detalhes do Dia, as bordas dos controles dele e o ícone de Detalhes. */
-  --color-panel: #292531;
-  --color-panel-line: #aaa2b3;
-  /* Faixas de topo e rodapé do diálogo (sem linhas, separadas pela cor): um degrau acima do miolo. */
-  --color-surface-band: #45404f;
-  /* Cabeçalho das raias do Kanban: faixa escura nos dois temas, com texto lavanda. */
-  --color-lane-header: #45404f;
-  --color-lane-header-ink: #e2dde7;
-  --color-lane-header-hover: #292531;
-  /* Papel dos recados do Mural, igual nos dois temas (pedido do dono, TESTE-18): exceção consciente às seis cores, só
-     para o papel. Texto #17151c sobre Amarelo 14,0:1, Rosa 12,2:1, Menta 13,3:1, Céu 12,5:1, Pêssego 12,5:1. */
-  --color-note-amarelo: #efe3ac;
-  --color-note-rosa: #f0cad6;
-  --color-note-menta: #c5e4d4;
-  --color-note-ceu: #c6d8ee;
-  --color-note-pessego: #f3d0b8;
-  --color-note-ink: #17151c;
-  /* Pontos decorativos do fundo do mural (1,5:1 na superfície, abaixo de 3:1 de propósito). */
-  --color-mural-dot: #45404f;
-  /* Sombra do papel (parado e levantado), com os alfas do protótipo aprovado. */
-  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.45), 0 6px 14px rgb(var(--color-shadow) / 0.35);
-  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.4), 0 18px 36px rgb(var(--color-shadow) / 0.5);
-  /* Campos do painel de edição, sem borda: um degrau acima do painel. */
-  --color-panel-field: #45404f;
-  --color-icon: #aaa2b3;
-  /* Linhas decorativas: a que separa cabeçalho e barra lateral, e as divisórias dentro de raias e do diálogo. */
-  --color-separator: #45404f;
-  --color-divider: #716879;
-  /* Texto de destaque e a borda dos blocos selecionados (a própria cor do bloco). */
-  --color-accent-text: #aaa2b3;
-  --color-accent-text-hover: #e2dde7;
-  --color-primary-border: #aaa2b3;
-  --color-primary-hover-border: #e2dde7;
+  --color-focus: var(--color-primary);
+  /* Raia da marca Fluxo. */
+  --color-brand-accent: var(--color-primary);
+  --color-today: var(--color-primary);
+  --color-today-surface: var(--color-surface-hover);
+  --color-menu-item: var(--color-ink);
+  --color-link: var(--color-primary);
+  --color-lane-count: var(--color-muted);
+  --color-panel: var(--color-surface);
+  --color-panel-line: var(--color-line);
+  --color-panel-field: var(--color-surface);
+  --color-surface-band: var(--color-surface);
+  --color-lane-header: var(--color-backdrop);
+  --color-lane-header-ink: var(--color-ink);
+  --color-lane-header-hover: var(--color-surface-hover);
+  --color-icon: var(--color-muted);
+  --color-separator: var(--color-line);
+  --color-divider: var(--color-line);
+  --color-accent-text: var(--color-primary);
+  --color-accent-text-hover: var(--color-primary-hover);
+  /* Papel dos recados do Mural, igual nos dois temas. */
+  --color-note-amarelo: #f5ebc0;
+  --color-note-rosa: #f2dadd;
+  --color-note-menta: #d9e9da;
+  --color-note-ceu: #dce4f1;
+  --color-note-pessego: #f5dfcb;
+  --color-note-ink: #1d1c1a;
+  --color-mural-dot: color-mix(in srgb, var(--color-control) 55%, transparent);
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -110,8 +170,8 @@
   --space-10: 2.5rem;
   --space-row: 0.85rem;
   --space-control-inline: 0.9rem;
-  --radius-sm: 6px;
-  --radius-md: 1rem;
+  --radius-sm: 8px;
+  --radius-md: 10px;
   --radius-lg: 12px;
   --radius-pill: 999px;
   --duration-fast: 150ms;
@@ -119,57 +179,37 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/*
- * Tema claro com as mesmas seis cores, papéis invertidos: página, cartões e campos em #e2dde7, superfícies (raias, faixa
- * de dias, diálogo) e hover em #aaa2b3; texto #17151c (13,6:1 na página, 7,4:1 na superfície), secundário #292531
- * (6,1:1 na superfície); bordas de controle #45404f (4,1:1 na superfície); o selecionado é o bloco #292531 com texto
- * #e2dde7 (11,2:1). Exceção: o vermelho do erro. O atributo vem do script do `<head>` (`lib/theme.ts`).
- */
+/* Tema claro: o principal do desenho. O atributo vem do script do `<head>` (`lib/theme.ts`). */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-canvas: #e2dde7;
-  --color-backdrop: #e2dde7;
-  --color-surface: #aaa2b3;
-  --color-surface-raised: #aaa2b3;
-  --color-surface-hover: #aaa2b3;
-  --color-field: #aaa2b3; /* campos sem borda: precisam de um fundo diferente da página */
-  --color-ink: #17151c;
-  --color-muted: #292531;
-  --color-faint: #292531;
-  --color-placeholder: #292531; /* 6,1:1 no campo #aaa2b3 */
-  --color-line: #45404f;
-  --color-primary: #292531;
-  --color-on-primary: #e2dde7;
-  --color-primary-hover: #45404f;
-  --color-danger: #482b29;
-  --color-danger-surface: color-mix(in srgb, #ffaaa0 35%, #ffffff);
-  /* No claro o lilás vivo some nos fundos claros (1,1 a 1,7:1): foco, hoje e links seguem no #292531; o lilás fica
-     só na contagem das raias, sobre o cabeçalho escuro #292531 (6,4:1). */
-  --color-focus: #292531;
-  --color-brand-accent: #b79cf0;
-  --color-today: #292531;
-  --color-link: #292531;
-  --color-lane-count: #b79cf0;
-  --color-shadow: 23 21 28;
-  --color-scrim: color-mix(in srgb, #17151c 40%, transparent);
-  --color-panel: #aaa2b3;
-  --color-panel-line: #45404f;
-  --color-panel-field: #e2dde7;
-  --color-surface-band: #e2dde7;
-  --color-lane-header: #292531;
-  --color-lane-header-ink: #e2dde7;
-  --color-lane-header-hover: #45404f;
-  /* Pontos do mural no claro: #9b93a4, mistura fora das seis cores, aprovada pelo dono (TESTE-18; 1,2:1, decorativos). */
-  --color-mural-dot: #9b93a4;
-  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.22), 0 6px 14px rgb(var(--color-shadow) / 0.18);
-  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.2), 0 18px 36px rgb(var(--color-shadow) / 0.28);
-  --color-icon: #45404f;
-  --color-separator: #aaa2b3;
-  --color-divider: #716879;
-  --color-accent-text: #292531;
-  --color-accent-text-hover: #17151c;
-  --color-primary-border: #292531;
-  --color-primary-hover-border: #45404f;
+  --color-backdrop: #faf9f6; /* fundo da página */
+  --color-nav: #f2f0ea; /* barra lateral, mais apagada que o trabalho */
+  --color-surface: #ffffff; /* folha da lista, cartões, menus, campos */
+  --color-surface-raised: #ffffff;
+  --color-canvas: #ffffff;
+  --color-field: #ffffff;
+  --color-surface-hover: #eae7df; /* seleção neutra: item atual, hover, trilho do segmentado */
+  --color-ink: #1d1c1a;
+  --color-muted: #66635c;
+  --color-faint: #66635c;
+  --color-placeholder: #66635c;
+  --color-line: #ece9e2; /* fio decorativo */
+  --color-control: #8a867d; /* borda de campo e de caixa de marcar: 3:1 */
+  --color-primary: #3a52cc; /* acento único: ação, hoje, marcado, foco, links */
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #2e42a8;
+  --color-primary-border: #3a52cc;
+  --color-primary-hover-border: #2e42a8;
+  --color-high: #b4400e; /* importância alta (sempre com ▲) e atraso */
+  --color-success: #1c7a45;
+  --color-danger: #b4400e;
+  --color-danger-surface: #fbece4;
+  --color-shadow: 29 28 26;
+  --color-scrim: rgb(0 0 0 / 0.4);
+  --shadow-sheet: 0 1px 3px rgb(var(--color-shadow) / 0.07);
+  --shadow-card: 0 1px 2px rgb(var(--color-shadow) / 0.08), 0 0 0 1px var(--color-line);
+  --shadow-note: 0 1px 2px rgb(var(--color-shadow) / 0.1), 0 6px 14px -10px rgb(var(--color-shadow) / 0.3);
+  --shadow-note-lift: 0 4px 8px rgb(var(--color-shadow) / 0.1), 0 18px 36px -12px rgb(var(--color-shadow) / 0.3);
 }
 
 * {
@@ -194,6 +234,9 @@ body {
   background: var(--color-backdrop);
   font-family: var(--font-ui);
   font-size: var(--type-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   line-height: 1.55;
   transition: background-color var(--duration-normal) var(--ease-out), color var(--duration-normal) var(--ease-out);
 }
@@ -221,62 +264,25 @@ button {
   user-select: none;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 3px;
+/* Foco visível em todo controle: contorno de 2 px no acento, afastado 2 px. */
+:where(a, button, input, textarea, select, [tabindex], [data-slot]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
-/* Layout do app: cabeçalho no topo; barra lateral e área central embaixo. A ordem do HTML é a ordem visual. */
+/* Os componentes do shadcn/ui têm anel próprio; o contorno acima basta, sem dobrar. */
+[data-slot]:focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* Layout do app: barra lateral e área central (no celular, um cabeçalho em cima). A ordem do HTML é a ordem visual. */
 .app-shell {
-  --app-header-h: calc(4.5rem + env(safe-area-inset-top, 0px));
+  --app-header-h: 0px;
   min-height: 100vh;
   min-height: 100dvh;
 }
 
 .app-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  /* Com viewport-fit=cover, o conteúdo se afasta do entalhe e da barra de início. */
-  /* Altura fixa: a barra lateral desconta exatamente isto da janela. */
-  box-sizing: border-box;
-  height: var(--app-header-h);
-  padding-block: env(safe-area-inset-top, 0px) 0;
-  /* O título começa no mesmo x do texto dos itens da barra (recuo da barra + recuo do item). */
-  padding-inline: calc(var(--space-3) + 0.75rem) calc(1rem + clamp(1.15rem, 4vw, 2.5rem) + 1px);
-  background: var(--color-backdrop);
-  /* Linha fina azul da paleta separa o cabeçalho da barra lateral e do conteúdo. */
-  border-bottom: 1px solid var(--color-separator);
-  /* Parado no topo ao rolar; acima do conteúdo, abaixo do fundo escurecido (10) e da gaveta (20) do celular. */
-  position: sticky;
-  top: 0;
-  z-index: 5;
-}
-
-.app-title {
-  display: flex;
-  align-items: center;
-  flex: 1 1 auto;
-  max-width: 100%;
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: var(--type-heading);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.035em;
-  line-height: 1.08;
-  overflow-wrap: anywhere;
-}
-
-/* Marca no cabeçalho: ≈ 24 px de altura (≈ 20 px no celular), largura proporcional. */
-.app-logo {
-  display: block;
-  width: auto;
-  height: 1.9rem;
-  flex: 0 0 auto;
-}
-
-.app-menu-toggle {
   display: none;
 }
 
@@ -285,94 +291,74 @@ input:focus-visible {
   align-items: flex-start;
 }
 
+/* 232 px, mais apagada que a área de trabalho, sem linha. */
 .app-sidebar {
-  flex: 0 0 14rem;
-  width: 14rem;
-  padding: var(--space-3);
-  padding-left: max(var(--space-3), env(safe-area-inset-left, 0px));
-  /* Mesmo fundo da página; só a linha azul fina a separa do conteúdo. */
-  background: var(--color-backdrop);
-  border-right: 1px solid var(--color-separator);
-}
-
-.app-sidebar {
-  /* Do fim do cabeçalho ao fim da janela, parada ao rolar. */
   position: sticky;
-  top: var(--app-header-h);
-  height: calc(100vh - var(--app-header-h));
-  height: calc(100dvh - var(--app-header-h));
-  box-sizing: border-box;
-  overflow-y: auto;
+  top: 0;
   display: flex;
+  flex: 0 0 232px;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
+  box-sizing: border-box;
+  width: 232px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 20px 12px 12px;
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  background: var(--color-nav);
 }
 
-/* Em coluna, os itens não encolhem quando a lista de projetos passa da altura: a barra rola. */
+/* Em coluna, os itens não encolhem quando a lista passa da altura: a barra rola. */
 .app-sidebar > * {
   flex-shrink: 0;
 }
 
+.app-brand {
+  display: flex;
+  margin: 0;
+  padding: 0 10px 24px;
+}
+
 .app-nav-link {
-  display: block;
-  padding: 0.6rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 0 10px;
   border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  font-size: var(--type-body);
-  font-weight: var(--weight-medium);
-  line-height: 1.3;
+  color: var(--color-muted);
+  font-size: 1.09375rem; /* 14 px */
+  font-weight: 400;
+  line-height: 1;
   text-decoration: none;
 }
 
-/* Página atual e hover discretos, iguais aos da lista de projetos (pedido do dono: o bloco cheio era exagerado): um véu da
-   tinta sobre o fundo, que funciona nos dois temas; o hover é mais fraco que o atual. */
 .app-nav-link[aria-current="page"] {
   color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  background: var(--color-surface-hover);
+  font-weight: 500;
 }
 
-/* Com um projeto aberto, o bloco forte fica só no projeto; "Kanban" vira o cabeçalho da seção (texto, sem bloco):
-   dois blocos iguais empilhados não diziam onde a pessoa está. */
-.app-nav-group:has(.project-link[aria-current="page"]) .app-nav-link[aria-current="page"] {
-  color: var(--color-ink);
-  background: transparent;
+.app-nav-count {
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Kanban com submenu de projetos, no padrão do Sidebar do shadcn/ui (SidebarMenuAction + SidebarMenuSub): o link e, à direita,
-   a seta que abre e fecha; o submenu fica recuado, com uma linha vertical à esquerda ligando os projetos ao Kanban. */
-.app-nav-group {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.app-nav-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.app-nav-row .app-nav-link {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.app-nav-toggle {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  padding: 0;
+/* "Kanban" é o gatilho do menu de projetos: um botão com a cara dos itens de página e a seta à direita. */
+.app-nav-menu {
+  width: 100%;
   border: 0;
-  border-radius: var(--radius-sm);
-  color: var(--color-muted);
   background: transparent;
+  text-align: left;
+  cursor: pointer;
 }
 
-.app-nav-toggle svg {
-  width: 16px;
-  height: 16px;
+.app-nav-menu svg {
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -381,63 +367,42 @@ input:focus-visible {
   transition: transform var(--duration-normal) var(--ease-out);
 }
 
-.app-nav-toggle[data-state="open"] svg {
+.app-nav-menu[data-popup-open] svg {
   transform: rotate(90deg);
-}
-
-.app-nav-toggle:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .app-nav-toggle:hover {
-    color: var(--color-ink);
-    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  }
-}
-
-.app-nav-sub {
-  margin-left: 1.1rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--color-separator);
-}
-
-.app-nav-link:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 @media (hover: hover) {
   .app-nav-link:not([aria-current="page"]):hover {
-    background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-    /* Sobre o hover o texto todo vira --color-ink, como antes. */
-    --color-muted: var(--color-ink);
-    --color-faint: var(--color-ink);
     color: var(--color-ink);
+    background: var(--color-surface-hover);
   }
 }
 
-.app-main {
-  /* ~1200 px: a raiz usa font-size 80%. */
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 94rem;
-  margin-inline: auto;
-  padding-block: 0 calc(3rem + env(safe-area-inset-bottom, 0px));
-  padding-inline: var(--space-4) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+/* Pé da barra: tema e conta. */
+.app-sidebar-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  margin-top: auto;
+  background: var(--color-nav);
 }
 
-.app-page {
-  padding-inline: calc(clamp(1.15rem, 4vw, 2.5rem) + 1px);
+.app-main {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 36px 32px calc(36px + env(safe-area-inset-bottom, 0px));
+  padding-right: calc(32px + env(safe-area-inset-right, 0px));
 }
 
 .app-page-title {
   margin: 0 0 var(--space-2);
-  font-family: var(--font-ui);
-  font-size: var(--type-heading);
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.035em;
+  font-size: var(--type-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.214; /* 34 px */
+  overflow-wrap: anywhere;
 }
 
 .app-page-note {
@@ -445,14 +410,39 @@ input:focus-visible {
   color: var(--color-muted);
 }
 
+@media (pointer: coarse) {
+  .app-nav-link {
+    min-height: 44px;
+    font-size: 1.25rem; /* 16 px */
+  }
+}
+
 @media (max-width: 767px) {
+  .app-shell {
+    --app-header-h: calc(56px + env(safe-area-inset-top, 0px));
+  }
+
+  /* Parado no topo ao rolar; abaixo do fundo escurecido (10) e da gaveta (20). */
   .app-header {
-    gap: var(--space-2);
-    padding-inline: calc(var(--space-2) + env(safe-area-inset-left, 0px)) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: var(--app-header-h);
+    padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
+    background: var(--color-backdrop);
+  }
+
+  .app-title {
+    display: flex;
+    flex: 1 1 auto;
+    margin: 0;
   }
 
   .app-menu-toggle {
-    display: inline-flex;
     flex: 0 0 auto;
     width: 44px;
     height: 44px;
@@ -460,21 +450,13 @@ input:focus-visible {
   }
 
   .app-menu-toggle svg {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 2;
+    stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-
-  .app-title {
-    font-size: 1.25rem;
-  }
-
-  .app-logo {
-    height: 1.6rem;
   }
 
   .app-body {
@@ -487,11 +469,9 @@ input:focus-visible {
     left: 0;
     z-index: 20;
     height: auto;
-    width: min(18rem, 85vw);
-    padding-top: max(var(--space-4), env(safe-area-inset-top, 0px));
-    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
-    border-radius: 0;
-    overflow-y: auto;
+    width: min(288px, 85vw);
+    padding-top: max(18px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
     transition: transform var(--duration-normal), visibility 0s linear var(--duration-normal);
   }
 
@@ -505,15 +485,8 @@ input:focus-visible {
   }
 
   .app-nav-link {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-  }
-
-  /* 44 px em px: a raiz tem font-size 80%. */
-  .app-nav-toggle {
-    width: 44px;
-    height: 44px;
+    min-height: 44px;
+    font-size: 1.25rem;
   }
 
   .app-backdrop {
@@ -524,27 +497,19 @@ input:focus-visible {
   }
 
   .app-main {
-    padding-inline: calc(var(--space-4) + env(safe-area-inset-left, 0px)) calc(var(--space-4) + env(safe-area-inset-right, 0px));
+    padding: 0 calc(16px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   }
 }
 
 @media (max-width: 480px) {
-  .app-header {
-    padding-inline: calc(var(--space-2) + env(safe-area-inset-left, 0px)) calc(var(--space-3) + env(safe-area-inset-right, 0px));
-  }
-
   .app-main {
-    padding-inline: calc(0.625rem + env(safe-area-inset-left, 0px)) calc(0.625rem + env(safe-area-inset-right, 0px));
-  }
-
-  .app-page {
-    padding-inline: calc(0.25rem + 1px);
+    padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-sidebar,
-  .app-nav-toggle svg {
+  .app-nav-menu svg {
     transition: none;
   }
 }
@@ -561,7 +526,7 @@ input:focus-visible {
   color: var(--color-muted);
   background: var(--color-surface);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.3;
   transition: color var(--duration-normal), background-color var(--duration-normal), border-color var(--duration-normal);
 }
@@ -642,7 +607,7 @@ input:focus-visible {
 
 .empty-state p {
   margin: 0;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .empty-state > span {
@@ -720,52 +685,26 @@ input:focus-visible {
   border: 0;
 }
 
-/* Diálogo modal (`components/ui/dialog.tsx`): painel centralizado sobre o fundo escurecido, quase da largura da tela no celular. */
-.ui-dialog {
-  width: min(32rem, calc(100vw - var(--space-4)));
-  max-height: calc(100dvh - var(--space-4));
-  padding: 0;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  color: var(--color-ink);
-  background: var(--color-surface);
-  overflow: auto;
+/* Diálogos sem linha nem faixa no rodapé (pedido do dono). */
+[data-slot="alert-dialog-footer"],
+[data-slot="dialog-footer"] {
+  border-top: 0;
+  background: transparent;
 }
 
-.ui-dialog::backdrop {
-  background: var(--color-scrim);
+/* Botões sem borda. Campos e seletores de formulário têm borda de controle; a caixa de concluir também. */
+[data-slot="button"],
+[data-slot="alert-dialog-cancel"] {
+  border-color: transparent !important;
 }
 
-.ui-dialog-body {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
+/* Menus sem linhas (pedido do dono): o separador continua como respiro. */
+[data-slot="dropdown-menu-separator"] {
+  background: transparent;
 }
 
-/* Variante cheia: margem de 24 px (48 px de cada lado somados; em px, porque o rem do app não é 16 px) em volta no desktop; tela inteira, sem borda nem raio, até 767 px. O corpo vira uma coluna que ocupa o painel (quem usa divide em faixas). */
-.ui-dialog-fullscreen {
-  /* Sem borda (pedido do dono): o painel se separa da página pelo fundo escurecido. */
-  border: 0;
-  width: calc(100dvw - 48px);
-  max-width: none;
-  height: calc(100dvh - 48px);
-  max-height: none;
-  overflow: hidden;
-}
-
-.ui-dialog-fullscreen .ui-dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  height: 100%;
-  padding: 0;
-}
-
-@media (max-width: 767px) {
-  .ui-dialog-fullscreen {
-    width: 100dvw;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
-  }
+/* O contorno já começa no acento: os componentes do shadcn animam `outline-color`, e partindo de `currentColor` uma borda
+   clara piscava a cada clique. */
+:where(a, button, input, textarea, select, [tabindex], [data-slot]) {
+  outline-color: var(--color-focus);
 }

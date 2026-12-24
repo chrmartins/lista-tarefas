@@ -70,12 +70,12 @@ test.describe('raias esticadas (1280 px)', () => {
 test.describe('raias no celular (375 px)', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('CA-15: a 375 px a raia tem min(20rem, 85vw) e o quadro encaixa no início de cada raia', async ({ page }) => {
+  test('CA-15: a 375 px a raia tem min(316px, 85vw) e o quadro encaixa no início de cada raia', async ({ page }) => {
     await simular(page, 3);
     await page.goto('/kanban/1');
     await expect(page.getByRole('region')).toHaveCount(3);
     const raias = await larguras(page, '.kanban-lane');
-    for (const raia of raias) expect(Math.abs(raia.w - Math.min(await vinteRem(page), 375 * 0.85))).toBeLessThanOrEqual(1);
+    for (const raia of raias) expect(Math.abs(raia.w - Math.min(316, 375 * 0.85))).toBeLessThanOrEqual(1);
     const encaixe = await page.locator('.kanban-board').evaluate((el) => ({
       tipo: getComputedStyle(el).scrollSnapType,
       alinha: getComputedStyle(el.querySelector('.kanban-lane')!).scrollSnapAlign,

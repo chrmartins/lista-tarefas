@@ -44,7 +44,7 @@ function mockApi({ get, post = () => Promise.reject(new Error('sem POST')) }: Ap
 /** Cria a tarefa `id` com o title enviado (201), como a api faria. */
 const created = (id: number) => (title: string) => Promise.resolve(Response.json(todo(id, title), { status: 201 }));
 
-const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('input')?.getAttribute('aria-label'));
+const titles = () => screen.queryAllByRole('listitem').map((item) => item.querySelector('[role="checkbox"]')?.getAttribute('aria-label'));
 
 function submit(text: string) {
   fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: text } });

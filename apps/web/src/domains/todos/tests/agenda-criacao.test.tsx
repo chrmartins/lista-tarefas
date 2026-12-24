@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { mudarDia, render } from '@/test-utils';
+import { mudarDia, render, escolher } from '@/test-utils';
 import { localDate } from '@/lib/dates';
 import { TodosPanel } from '../todos-panel';
 
@@ -25,7 +25,7 @@ it('CA-2: cria com a data aberta ou outra data e importância escolhida, recusan
   await screen.findByText('Nenhuma tarefa ainda');
   const date = screen.getByLabelText('Data planejada');
   expect(date).toHaveValue(localDate());
-  expect(screen.getByLabelText('Importância')).toHaveValue('media');
+  expect(screen.getByLabelText('Importância')).toHaveTextContent('Média');
   mudarDia(1);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -46,7 +46,7 @@ it('CA-2: cria com a data aberta ou outra data e importância escolhida, recusan
   expect(screen.getByRole('alert')).toHaveTextContent('Informe uma data válida.');
   expect(posts).toHaveLength(1);
   fireEvent.change(date, { target: { value: '2027-05-04' } });
-  fireEvent.change(screen.getByLabelText('Importância'), { target: { value: 'alta' } });
+  await escolher(screen.getByLabelText('Importância'), 'Alta');
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   await waitFor(() => expect(posts).toHaveLength(2));
   expect(posts[1]).toEqual({ title: 'Outra', plannedDate: '2027-05-04', priority: 'alta' });
@@ -105,11 +105,11 @@ it('CA-2: permite escolher importância baixa e envia baixa no POST', async () =
   render(<TodosPanel />);
   await screen.findByText('Nenhuma tarefa ainda');
   fireEvent.change(screen.getByLabelText('Nova tarefa'), { target: { value: 'Prioridade baixa' } });
-  fireEvent.change(screen.getByLabelText('Importância'), { target: { value: 'baixa' } });
+  await escolher(screen.getByLabelText('Importância'), 'Baixa');
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
   expect(await screen.findByRole('checkbox', { name: 'Prioridade baixa' })).toBeInTheDocument();
   expect(fetchMock).toHaveBeenCalledWith('/api/todos', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ title: 'Prioridade baixa', plannedDate: localDate(), priority: 'baixa' }),
   }));
-  expect(screen.getByLabelText('Importância de Prioridade baixa')).toHaveValue('baixa');
+  expect(screen.getByLabelText('Importância de Prioridade baixa')).toHaveTextContent('Baixa');
 });

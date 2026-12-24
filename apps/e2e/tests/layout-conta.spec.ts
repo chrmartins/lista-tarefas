@@ -62,7 +62,7 @@ async function textoDoBotao(page: Page, name: string) {
       return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
     };
     const estilo = getComputedStyle(botao);
-    const fundo = getComputedStyle(botao.closest('section')!).backgroundColor;
+    const fundo = getComputedStyle(botao.closest('[data-slot="card"]')!).backgroundColor;
     const [claro, escuro] = [luminancia(estilo.color), luminancia(fundo)].sort((a, b) => b - a);
     return { cor: estilo.color, opacidade: estilo.opacity, contraste: (claro! + 0.05) / (escuro! + 0.05) };
   });

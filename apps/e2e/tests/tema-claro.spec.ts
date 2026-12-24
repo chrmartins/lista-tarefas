@@ -1,3 +1,4 @@
+import { abrirKanban, fecharMenu } from './kanban-menu.js';
 import { expect, type Page } from '@playwright/test';
 import { test } from './conta.js';
 import { criarProjeto, quadroUrl } from './projetos.js';
@@ -9,7 +10,7 @@ const botaoTema = (page: Page) => page.getByRole('button', { name: /^Tema:/ });
 
 async function escolher(page: Page, opcao: 'Claro' | 'Escuro' | 'Sistema') {
   await botaoTema(page).click();
-  await page.getByRole('group', { name: 'Tema' }).getByRole('button', { name: opcao }).click();
+  await page.getByRole('menuitemradio', { name: opcao }).click();
 }
 
 test('"Sistema" é o padrão e acompanha o tema do sistema, também com a página aberta', async ({ page }) => {
@@ -48,9 +49,9 @@ test('o menu de tema marca a opção escolhida e fecha com Esc devolvendo o foco
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/tarefas');
   await botaoTema(page).click();
-  const grupo = page.getByRole('group', { name: 'Tema' });
-  await expect(grupo.getByRole('button', { name: 'Sistema' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(grupo.getByRole('button', { name: 'Claro' })).toHaveAttribute('aria-pressed', 'false');
+  const grupo = page.getByRole('menu');
+  await expect(grupo.getByRole('menuitemradio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true');
+  await expect(grupo.getByRole('menuitemradio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');
   await expect(grupo).toBeHidden();
   await expect(botaoTema(page)).toBeFocused();
@@ -101,10 +102,18 @@ test('no claro, o quadro e o diálogo do cartão passam AA contra o fundo real',
   }, propriedade);
 
   expect(await tema(page)).toBe('light');
-  for (const seletor of ['.kanban-lane-name', '.kanban-lane-count', '.kanban-lane-empty', '.kanban-card', '.app-nav-link[aria-current="page"]', '.project-link[aria-current="page"]', '.project-link:not([aria-current="page"])', '.project-link:not([aria-current="page"]) .project-link-count', '[data-status]']) {
+  for (const seletor of ['.kanban-lane-name', '.kanban-lane-count', '.kanban-lane-empty', '.kanban-card', '.app-nav-link[aria-current="page"]', '[data-status]']) {
     expect(await razao(seletor), seletor).toBeGreaterThanOrEqual(4.5);
   }
-  expect(await razao('.kanban-card', 'borderTopColor'), 'borda do cartão').toBeGreaterThanOrEqual(3);
+  // Os projetos ficam no menu "Kanban" da barra lateral.
+  await abrirKanban(page);
+  for (const seletor of ['.project-link[aria-current="page"]', '.project-link:not([aria-current="page"])', '.project-link:not([aria-current="page"]) .project-link-count']) {
+    expect(await razao(seletor), seletor).toBeGreaterThanOrEqual(4.5);
+  }
+  await fecharMenu(page);
+  // Sem borda (pedido do dono): o cartão se distingue da raia pelo fundo.
+  const fundo = (seletor: string) => page.locator(seletor).first().evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await fundo('.kanban-card'), 'fundo do cartão').not.toBe(await fundo('.kanban-lane'));
 
   await page.getByRole('button', { name: 'Novo cartão' }).click();
   const dialogo = page.getByRole('dialog');
@@ -117,7 +126,7 @@ test('no claro, o quadro e o diálogo do cartão passam AA contra o fundo real',
       const s = c / 255;
       return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     }).reduce((soma, c, i) => soma + c * [0.2126, 0.7152, 0.0722][i], 0);
-    const fundo = getComputedStyle(node.closest('dialog')!).backgroundColor;
+    const fundo = getComputedStyle(node.closest('[role="dialog"]')!).backgroundColor;
     const [alto, baixo] = [luz(getComputedStyle(node, '::placeholder').color), luz(fundo)].sort((a, b) => b - a);
     return (alto + 0.05) / (baixo + 0.05);
   });

@@ -29,7 +29,7 @@ it('CA-4: em leitura "Nova raia" e "Novo cartão" ficam desabilitados e nenhum �
   expect(screen.getByRole('button', { name: /Nova raia/ })).toBeDisabled();
   expect(screen.queryByRole('button', { name: 'Ações do cartão' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Ações da raia' })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Ações do projeto' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Renomear projeto' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Excluir projeto' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Reforma' })).toBeInTheDocument();
 });
@@ -66,7 +66,8 @@ it('CA-4: em leitura o cartão abre só para leitura: título e descrição trav
 it('CA-4: em leitura "+ Novo projeto" da lista fica desabilitado', async () => {
   servidorDeProjetos([projeto(1, 'Reforma')]);
   renderEmLeitura(<ProjectList />);
-  expect(await screen.findByRole('button', { name: '+ Novo projeto' })).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Kanban' }));
+  expect(await screen.findByRole('menuitem', { name: '+ Novo projeto' })).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('CA-4: em leitura "Novo projeto" do estado vazio fica desabilitado', async () => {

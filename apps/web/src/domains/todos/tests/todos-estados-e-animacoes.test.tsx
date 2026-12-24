@@ -163,10 +163,10 @@ describe('estados e animações da lista (TESTE-2)', () => {
     const saindo = item('B');
     expect(saindo).toHaveClass('is-exiting');
     expect(saindo).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('input')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('[role="checkbox"]')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
 
     fimDaAnimacao(saindo, 'todo-exit');
     await waitFor(() => expect(screen.queryByText('B', { selector: 'li' })).not.toBeInTheDocument());
-    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('input')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
+    expect(screen.getAllByRole('listitem').map((li) => li.querySelector('[role="checkbox"]')?.getAttribute('aria-label'))).toEqual(['A', 'C']);
   });
 });

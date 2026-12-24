@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
-import { MenuButton } from '@/components/menu-button';
+import { ActionMenu } from '@/components/menu-button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 
 export type MoveRequest = { cardId: number; laneId: number; position: number; announcement: string };
 
@@ -17,44 +17,31 @@ export function CardMenu({ cardId, laneId, index, count, otherLanes, onMove }: {
 }) {
   return (
     <div className="kanban-card-menu" data-card-menu={cardId}>
-      <MenuButton floating label={<span aria-hidden="true">⋯</span>} accessibleLabel="Ações do cartão">
-        {(close) => {
-          const move = (request: MoveRequest) => {
-            close();
-            onMove(request);
-          };
-          return (
-            <div className="kanban-menu-items">
-              {otherLanes.map((lane) => (
-                <Button
-                  key={lane.id}
-                  variant="ghost"
-                  className="kanban-menu-item"
-                  onClick={() => move({ cardId, laneId: lane.id, position: lane.count, announcement: `Cartão movido para ${lane.name}` })}
-                >
-                  Mover para {lane.name}
-                </Button>
-              ))}
-              <Button
-                variant="ghost"
-                className="kanban-menu-item"
-                disabled={index === 0}
-                onClick={() => move({ cardId, laneId, position: index - 1, announcement: 'Cartão movido para cima' })}
-              >
-                Subir
-              </Button>
-              <Button
-                variant="ghost"
-                className="kanban-menu-item"
-                disabled={index === count - 1}
-                onClick={() => move({ cardId, laneId, position: index + 1, announcement: 'Cartão movido para baixo' })}
-              >
-                Descer
-              </Button>
-            </div>
-          );
-        }}
-      </MenuButton>
+      <ActionMenu label={<span aria-hidden="true">⋯</span>} accessibleLabel="Ações do cartão">
+        {otherLanes.map((lane) => (
+          <DropdownMenuItem
+            key={lane.id}
+            className="kanban-menu-item"
+            onClick={() => onMove({ cardId, laneId: lane.id, position: lane.count, announcement: `Cartão movido para ${lane.name}` })}
+          >
+            Mover para {lane.name}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem
+          className="kanban-menu-item"
+          disabled={index === 0}
+          onClick={() => onMove({ cardId, laneId, position: index - 1, announcement: 'Cartão movido para cima' })}
+        >
+          Subir
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="kanban-menu-item"
+          disabled={index === count - 1}
+          onClick={() => onMove({ cardId, laneId, position: index + 1, announcement: 'Cartão movido para baixo' })}
+        >
+          Descer
+        </DropdownMenuItem>
+      </ActionMenu>
     </div>
   );
 }
